@@ -1,0 +1,210 @@
+/* Desktop stub (M1b). Warm graphite + teal palette; system fonts only. */
+:root {
+    --dsk-wallpaper: #1f2b2a;
+    --dsk-wallpaper-edge: #141b1a;
+    --dsk-ink: #e8e1d3;
+    --dsk-muted: #a59d8e;
+    --dsk-accent: #3f8f86;
+    --dsk-accent-ink: #f4efe4;
+    --dsk-panel: #d9d2c3;
+    --dsk-panel-ink: #2a2622;
+    --dsk-panel-shade: #a8a092;
+    --dsk-bar: #2b2724;
+    --dsk-bar-edge: #47403a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#desktop-root {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    background: var(--dsk-wallpaper);
+    color: var(--dsk-ink);
+    font-family: Tahoma, Verdana, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    user-select: none;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.dsk-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.dsk-surface {
+    position: relative;
+    flex: 1;
+    background: radial-gradient(
+        ellipse at 50% 40%,
+        var(--dsk-wallpaper) 55%,
+        var(--dsk-wallpaper-edge) 100%
+    );
+}
+
+/* Icons */
+.dsk-icons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    width: max-content;
+}
+
+.dsk-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 112px;
+    padding: 10px 6px;
+    background: none;
+    border: 1px dotted transparent;
+}
+
+.dsk-icon svg {
+    fill: none;
+    stroke: var(--dsk-ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+}
+
+.dsk-icon span {
+    padding: 1px 4px;
+    text-shadow: 0 1px 0 #000;
+}
+
+.dsk-icon:hover span,
+.dsk-icon:focus-visible span {
+    background: var(--dsk-accent);
+    color: var(--dsk-accent-ink);
+    text-shadow: none;
+}
+
+.dsk-icon:focus-visible {
+    outline: none;
+    border-color: var(--dsk-muted);
+}
+
+/* Windows */
+.dsk-window {
+    position: absolute;
+    width: 520px;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    border: 2px solid;
+    border-color: #f2ecdf var(--dsk-panel-shade) var(--dsk-panel-shade) #f2ecdf;
+    box-shadow: 4px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.dsk-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 4px 4px 10px;
+    background: var(--dsk-panel-shade);
+    color: var(--dsk-panel-ink);
+    font-weight: bold;
+}
+
+.dsk-window.is-active .dsk-titlebar {
+    background: var(--dsk-accent);
+    color: var(--dsk-accent-ink);
+}
+
+.dsk-close {
+    width: 24px;
+    height: 22px;
+    line-height: 1;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    border: 1px solid var(--dsk-panel-ink);
+}
+
+.dsk-window-body {
+    padding: 16px 18px 20px;
+    line-height: 1.5;
+}
+
+.dsk-window-body p {
+    margin: 0 0 6px;
+}
+
+.dsk-muted {
+    color: #6d665c;
+}
+
+/* Taskbar */
+.dsk-taskbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 10px;
+    background: var(--dsk-bar);
+    border-top: 2px solid var(--dsk-bar-edge);
+}
+
+.dsk-owner {
+    padding: 4px 12px;
+    background: var(--dsk-accent);
+    color: var(--dsk-accent-ink);
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.dsk-tasks {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    overflow: hidden;
+}
+
+.dsk-task {
+    padding: 4px 12px;
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: transparent;
+    border: 1px solid var(--dsk-bar-edge);
+}
+
+.dsk-task.is-active {
+    background: var(--dsk-bar-edge);
+}
+
+.dsk-clock {
+    padding: 4px 10px;
+    border: 1px solid var(--dsk-bar-edge);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Narrow screens (standalone on phones): windows become full-width sheets */
+@media (max-width: 600px) {
+    .dsk-icons {
+        flex-direction: row;
+        flex-wrap: wrap;
+        width: auto;
+    }
+
+    .dsk-window {
+        top: 8px !important;
+        left: 8px !important;
+        right: 8px;
+        width: auto;
+    }
+}
