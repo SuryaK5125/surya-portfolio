@@ -131,6 +131,10 @@ const Desktop: React.FC = () => {
                     ref={surfaceRef}
                     onMouseDown={() => setMenuOpen(false)}
                 >
+                    <div className="dsk-signature" aria-hidden="true">
+                        <strong>{profile.name}</strong>
+                        <span>Personal workspace</span>
+                    </div>
                     <nav className="dsk-icons" aria-label="Applications">
                         {APPS.filter((app) => app.onDesktop).map((app) => (
                             <button

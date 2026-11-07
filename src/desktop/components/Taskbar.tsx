@@ -12,7 +12,18 @@ const Clock: React.FC = () => {
         const interval = setInterval(() => setTime(formatTime()), 10000);
         return () => clearInterval(interval);
     }, []);
-    return <span className="dsk-clock">{time}</span>;
+    return (
+        <time className="dsk-clock" dateTime={new Date().toISOString()}>
+            <span>{time}</span>
+            <small>
+                {new Date().toLocaleDateString([], {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                })}
+            </small>
+        </time>
+    );
 };
 
 type TaskbarProps = {
@@ -35,11 +46,15 @@ const Taskbar: React.FC<TaskbarProps> = ({
     <footer className="dsk-taskbar">
         <button
             className={`dsk-start${menuOpen ? ' is-open' : ''}`}
+            aria-label={`Open ${owner}'s Start menu`}
+            title="Start"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={onToggleMenu}
         >
-            {owner}
+            <span className="dsk-start-mark" aria-hidden="true">
+                S
+            </span>
         </button>
         <div className="dsk-tasks">
             {windows.map((w) => {

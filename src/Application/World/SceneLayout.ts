@@ -67,8 +67,9 @@ export const CAMERA = {
     near: 5,
     far: 20000,
     desk: {
-        position: v(-50, 540, 1230),
-        focalPoint: v(-50, 70, -170),
+        // Frame the full A3/A4 poster stack as well as the laptop.
+        position: v(-50, 620, 1500),
+        focalPoint: v(-50, 220, -170),
         // Parallax (mm) at the edges of the viewport
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
         // Dolly back on viewports narrower than the reference aspect
