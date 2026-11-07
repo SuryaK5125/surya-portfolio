@@ -7,6 +7,7 @@ import Lighting from './Lighting';
 import Stage from './Stage';
 import DeskAndChair from './DeskAndChair';
 import Speakers from './Speakers';
+import LegoPorsche from './LegoPorsche';
 import AudioManager from '../Audio/AudioManager';
 
 export default class World {
@@ -19,6 +20,7 @@ export default class World {
     stage: Stage;
     deskAndChair: DeskAndChair;
     speakers: Speakers;
+    porsche: LegoPorsche;
     laptop: Laptop;
     monitorScreen: MonitorScreen;
     audioManager: AudioManager;
@@ -33,6 +35,7 @@ export default class World {
             this.stage = new Stage();
             this.deskAndChair = new DeskAndChair();
             this.speakers = new Speakers();
+            this.porsche = new LegoPorsche();
             this.laptop = new Laptop();
             this.monitorScreen = new MonitorScreen(this.laptop.screenFrame);
             this.lighting.addScreenLight(this.laptop.screenFrame);

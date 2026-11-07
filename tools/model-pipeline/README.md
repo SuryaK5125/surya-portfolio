@@ -40,6 +40,18 @@ The script:
 - downsamples colour textures to 512² and normal maps to 256²;
 - quantizes the geometry.
 
+## LEGO Porsche 911
+
+This one needs Blender for the geometry; packaging stays in Node. The full workflow, the budget choice and the CC BY change list are in [PORSCHE.md](PORSCHE.md).
+
+```bash
+blender -b --factory-startup --python tools/model-pipeline/blender/optimize_porsche.py -- \
+    --source assets-source/lego-porsche/scene.gltf --out assets-source/lego-porsche/build
+node tools/model-pipeline/build-porsche.js
+```
+
+Output: `static/models/Porsche/porsche.glb` (100k triangles, 2.2 MB, one mesh per LEGO colour).
+
 ## Desk texture cleanup (temporary desk)
 
 The original project's baked desk texture has black footprints where its desk objects used to sit. `clean-desk-texture.js` lifts the desk-top region to its own fitted, unshadowed lighting (lighten-only), so it stays seamless. JPEG isn't readable with Node built-ins, so it runs through PNG:

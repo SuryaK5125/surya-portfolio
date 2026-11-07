@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { FLOOR_Y, FRAGRANCE_DISPLAY, LEGO_CAR, WALL_Z } from './SceneLayout';
+import { FLOOR_Y, FRAGRANCE_DISPLAY, WALL_Z } from './SceneLayout';
 
 /**
- * TEMPORARY placeholder geometry: room wall and floor, the stepped fragrance
- * display and the LEGO car. Simple primitives in flat colours, only to hold
+ * TEMPORARY placeholder geometry: room wall and floor, and the stepped
+ * fragrance display. Simple primitives in flat colours, only to hold
  * composition, scale and lighting until the authored models land. Every
  * object here is named `temp:*` and flagged `userData.temporary`.
  */
@@ -21,8 +21,6 @@ const MATERIALS = {
     standWood: material(0x9a7552, 0.5),
     bottleGlass: material(0xd8c9a8, 0.15, { transparent: true, opacity: 0.55 }),
     bottleCap: material(0x1e1e1e, 0.35, { metalness: 0.6 }),
-    carBody: material(0x9da3a8, 0.5),
-    carCabin: material(0x2a2d31, 0.4),
 };
 
 const box = (w: number, h: number, d: number, mat: THREE.Material) => {
@@ -60,7 +58,6 @@ export default class Stage {
         this.group.add(
             this.createRoom(),
             this.createFragranceDisplay(),
-            this.createLegoCar()
         );
         this.scene.add(this.group);
     }
@@ -108,18 +105,4 @@ export default class Stage {
         return display;
     }
 
-    createLegoCar() {
-        const car = tempGroup('lego-porsche-911');
-        const { x: length, y: height, z: width } = LEGO_CAR.size;
-
-        const body = box(length, height * 0.5, width, MATERIALS.carBody);
-        body.position.y = height * 0.3;
-        const cabin = box(length * 0.42, height * 0.42, width * 0.82, MATERIALS.carCabin);
-        cabin.position.set(-length * 0.05, height * 0.76, 0);
-
-        car.add(body, cabin);
-        car.position.copy(LEGO_CAR.position);
-        car.rotation.y = LEGO_CAR.rotationY;
-        return car;
-    }
 }

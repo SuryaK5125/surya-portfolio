@@ -7,6 +7,13 @@ const sources: Resource[] = [
         path: 'models/Laptop/laptop.glb',
     },
     {
+        // LEGO 10295 Porsche 911 by Sleepy Sea Otter, CC-BY-4.0 (see ASSETS.md);
+        // built by tools/model-pipeline/blender/optimize_porsche.py + build-porsche.js
+        name: 'porscheModel',
+        type: 'gltfModel',
+        path: 'models/Porsche/porsche.glb',
+    },
+    {
         // Bookshelf speaker by rendysix, CC-BY-4.0 (see ASSETS.md);
         // built by tools/model-pipeline/build-speaker.js
         name: 'speakerModel',

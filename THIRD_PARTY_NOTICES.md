@@ -32,6 +32,22 @@ This work is based on "Speaker Bookshelf V2 - Optimized" (https://sketchfab.com/
 - merged meshes, re-oriented the model, and scaled it to millimetres
 - downsampled textures
 
+### LEGO Porsche 911: `static/models/Porsche/porsche.glb`
+
+This work is based on "LEGO 10295 Porsche 911 (Turbo)" (https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52) by Sleepy Sea Otter (https://sketchfab.com/sleepyseaotter), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+
+**Changes made** (by `tools/model-pipeline/blender/optimize_porsche.py` and `build-porsche.js`; details in [PORSCHE.md](tools/model-pipeline/PORSCHE.md)):
+- removed the embossed LEGO logo from every stud
+- removed parts and faces that aren't visible from above the desk (interior chassis, brick interiors, covered studs)
+- merged duplicate colour materials, and all parts into one mesh per colour
+- simplified from 15 million to 100,000 triangles
+- re-oriented the model and scaled it to millimetres
+- converted the colours to linear and adjusted roughness and metalness
+
+The same credit is shown on the site under *About this site*, and is embedded in the GLB's `asset` metadata.
+
+LEGO is a trademark of the LEGO Group. Porsche, 911 and the Porsche crest are trademarks of Dr. Ing. h.c. F. Porsche AG. This project is not affiliated with or endorsed by either.
+
 ### Desk and chair (temporary): `static/models/World/environment.glb`
 
 From Henry Heffernan's portfolio (henryjeff/portfolio-website, MIT License, Copyright 2024 Henry Heffernan). The baked texture's desk top has been cleaned of the original desk objects' footprints (`baked_environment_desk.jpg`). Whether the MIT grant covers these 3D assets is unconfirmed; see [ASSETS.md](ASSETS.md) before deploying.

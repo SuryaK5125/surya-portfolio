@@ -54,9 +54,8 @@ export const FRAGRANCE_DISPLAY = {
     rotationY: deg(12),
 };
 
+// LEGO 10295 Porsche 911 (GLB is real size: about 356 × 160 × 109 mm, nose +X)
 export const LEGO_CAR = {
-    // LEGO 10295 is about 350 × 150 × 100 mm
-    size: v(350, 100, 150),
     position: v(430, 0, 80),
     rotationY: deg(-18),
 };

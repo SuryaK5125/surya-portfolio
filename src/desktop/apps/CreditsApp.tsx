@@ -60,11 +60,32 @@ const CreditsApp: React.FC = () => (
                 downsampled, re-scaled for this scene.
             </p>
             <p>
+                LEGO car: “LEGO 10295 Porsche 911 (Turbo)” by{' '}
+                <ExternalLink href="https://sketchfab.com/sleepyseaotter">
+                    Sleepy Sea Otter
+                </ExternalLink>
+                , licensed under{' '}
+                <ExternalLink href="http://creativecommons.org/licenses/by/4.0/">
+                    CC BY 4.0
+                </ExternalLink>
+                .{' '}
+                <ExternalLink href="https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52">
+                    Source
+                </ExternalLink>
+            </p>
+            <p className="dsk-muted">
+                Modified: stud logos and hidden parts removed, simplified,
+                meshes merged by colour, colours adjusted, re-scaled for this
+                scene. LEGO is a trademark of the LEGO Group; Porsche and the
+                Porsche crest are trademarks of Dr. Ing. h.c. F. Porsche AG.
+                This site is not affiliated with or endorsed by either.
+            </p>
+            <p>
                 Desk and chair (temporary): from Henry Heffernan's portfolio
                 (MIT License).
             </p>
             <p className="dsk-muted">
-                The fragrance display and car are temporary placeholders.
+                The fragrance display is a temporary placeholder.
             </p>
         </Section>
 
