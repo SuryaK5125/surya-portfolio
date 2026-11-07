@@ -183,6 +183,11 @@ const Desktop: React.FC = () => {
                     menuOpen={menuOpen}
                     onToggleMenu={() => setMenuOpen((open) => !open)}
                     onTaskClick={onTaskClick}
+                    onOpenApp={openApp}
+                    onShowDesktop={() => {
+                        setMenuOpen(false);
+                        setWindows((current) => current.map((w) => ({ ...w, minimized: true })));
+                    }}
                 />
             </div>
         </DesktopContext.Provider>
