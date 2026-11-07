@@ -3,6 +3,14 @@ import * as THREE from 'three';
 import UIEventBus from '../UI/EventBus';
 import { Vector3 } from 'three';
 
+// Sound positions on the laptop (mm, see World/SceneLayout.ts)
+const TRACKPAD_POSITION = new THREE.Vector3(0, 12, 95);
+const KEYBOARD_POSITION = new THREE.Vector3(0, 16, 10);
+
+// Ambience follows the camera's distance from the desk (mm)
+const AMBIENCE_FILTER_RANGE = 2500;
+const AMBIENCE_VOLUME_NEAR = 300;
+
 export class AudioSource {
     manager: AudioManager;
 
@@ -23,7 +31,7 @@ export class ComputerAudio extends AudioSource {
             if (event.inComputer) {
                 this.manager.playAudio('mouseDown', {
                     volume: 0.8,
-                    position: new THREE.Vector3(800, -300, 1200),
+                    position: TRACKPAD_POSITION,
                 });
             }
         });
@@ -33,7 +41,7 @@ export class ComputerAudio extends AudioSource {
             if (event.inComputer) {
                 this.manager.playAudio('mouseUp', {
                     volume: 0.8,
-                    position: new THREE.Vector3(800, -300, 1200),
+                    position: TRACKPAD_POSITION,
                 });
             }
         });
@@ -61,7 +69,7 @@ export class ComputerAudio extends AudioSource {
             if (event.inComputer) {
                 this.manager.playAudio('keyboardKeydown', {
                     volume: 0.8,
-                    position: new THREE.Vector3(-300, -400, 1200),
+                    position: KEYBOARD_POSITION,
                 });
             }
         });
@@ -114,9 +122,21 @@ export class AmbienceAudio extends AudioSource {
         // calculate distance to origin
         const distance = Math.sqrt(x * x + y * y + z * z);
 
-        const freq = this.mapValues(distance, 0, 10000, 100, 22000);
+        const freq = this.mapValues(
+            distance,
+            0,
+            AMBIENCE_FILTER_RANGE,
+            100,
+            22000
+        );
 
-        const volume = this.mapValues(distance, 1200, 10000, 0, 0.2);
+        const volume = this.mapValues(
+            distance,
+            AMBIENCE_VOLUME_NEAR,
+            AMBIENCE_FILTER_RANGE,
+            0,
+            0.2
+        );
         const volumeClamped = Math.min(Math.max(volume, 0.05), 0.1);
 
         this.manager.setAudioFilterFrequency(this.poolKey, freq - 3000);

@@ -40,7 +40,12 @@ module.exports = {
                             '**/audio/radio/**',
                             '**/audio/computer/**',
                             '**/audio/atmosphere/office.ogg',
-                            '**/models/Decor/baked_decor.jpg',
+                            // Original project's models and screen layers,
+                            // no longer used by the scene (see ASSETS.md)
+                            '**/models/Computer/**',
+                            '**/models/Decor/**',
+                            '**/models/World/**',
+                            '**/textures/monitor/**',
                             // No DRACOLoader yet; re-include when compressed
                             // models land (M5)
                             '**/draco/**',

@@ -17,6 +17,8 @@ import {
     DeskKeyframe,
     OrbitControlsStart,
 } from './CameraKeyframes';
+import { CAMERA } from '../World/SceneLayout';
+import { ScreenFrame } from '../World/ScreenFrame';
 
 export enum CameraKey {
     IDLE = 'idle',
@@ -124,10 +126,10 @@ export default class Camera extends EventEmitter {
 
     setInstance() {
         this.instance = new THREE.PerspectiveCamera(
-            35,
+            CAMERA.fov,
             this.sizes.width / this.sizes.height,
-            10,
-            900000
+            CAMERA.near,
+            CAMERA.far
         );
         this.currentKeyframe = CameraKey.LOADING;
 
@@ -187,6 +189,11 @@ export default class Camera extends EventEmitter {
         });
     }
 
+    /** Called once the laptop is loaded, so the monitor view can frame its display. */
+    setScreenFrame(frame: ScreenFrame) {
+        (this.keyframes.monitor as MonitorKeyframe).setScreenFrame(frame);
+    }
+
     resize() {
         this.instance.aspect = this.sizes.width / this.sizes.height;
         this.instance.updateProjectionMatrix();
@@ -209,8 +216,10 @@ export default class Camera extends EventEmitter {
         );
         this.orbitControls.dampingFactor = 0.05;
         this.orbitControls.maxPolarAngle = Math.PI / 2;
-        this.orbitControls.minDistance = 4000;
-        this.orbitControls.maxDistance = 29000;
+        this.orbitControls.minDistance = CAMERA.orbit.minDistance;
+        this.orbitControls.maxDistance = CAMERA.orbit.maxDistance;
+        this.orbitControls.minAzimuthAngle = -CAMERA.orbit.maxAzimuth;
+        this.orbitControls.maxAzimuthAngle = CAMERA.orbit.maxAzimuth;
 
         this.orbitControls.update();
     }

@@ -1,19 +1,17 @@
 import * as THREE from 'three';
 import { CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
-import GUI from 'lil-gui';
 import Application from '../Application';
-import Debug from '../Utils/Debug';
-import Resources from '../Utils/Resources';
-import Sizes from '../Utils/Sizes';
 import Camera from '../Camera/Camera';
 import EventEmitter from '../Utils/EventEmitter';
+import { ScreenFrame } from './ScreenFrame';
 
-const SCREEN_SIZE = { w: 1280, h: 1024 };
-const IFRAME_PADDING = 32;
-const IFRAME_SIZE = {
-    w: SCREEN_SIZE.w - IFRAME_PADDING,
-    h: SCREEN_SIZE.h - IFRAME_PADDING,
-};
+// CSS resolution of the desktop. The height follows the panel's aspect ratio,
+// and the CSS plane is scaled to the panel's physical size (mm).
+const SCREEN_CSS_WIDTH = 1600;
+
+// Lift the screen layers off the lid's display surface to avoid z-fighting (mm)
+const SURFACE_OFFSET = 0.35;
+const GLASS_OFFSET = 0.6;
 
 // Same-origin desktop app (src/desktop), emitted at public/desktop/index.html.
 // Relative so it stays same-origin on localhost, a LAN IP or a subpath.
@@ -83,46 +81,74 @@ function validateBridgeMessage(
     return null;
 }
 
+/** Soft, static reflection on the panel glass: a faint diagonal sheen. */
+const GLASS_VERTEX = /* glsl */ `
+varying vec2 vUv;
+void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const GLASS_FRAGMENT = /* glsl */ `
+uniform float uStrength;
+varying vec2 vUv;
+void main() {
+    float band = smoothstep(0.0, 0.55, vUv.x + vUv.y * 0.6 - 0.15)
+        * (1.0 - smoothstep(0.55, 1.25, vUv.x + vUv.y * 0.6));
+    float edge = smoothstep(0.75, 1.0, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0);
+    float alpha = uStrength * (0.55 * band + 0.25 * edge);
+    gl_FragColor = vec4(vec3(1.0), alpha);
+}
+`;
+
+/**
+ * The laptop display: the same-origin desktop in a CSS3D iframe, placed
+ * exactly on the model's "Screen" frame, with a WebGL occluder (so the
+ * laptop correctly hides it), a glass sheen and a viewing-angle dimmer.
+ */
 export default class MonitorScreen extends EventEmitter {
     application: Application;
     scene: THREE.Scene;
     cssScene: THREE.Scene;
-    resources: Resources;
-    debug: Debug;
-    sizes: Sizes;
-    debugFolder: GUI;
-    screenSize: THREE.Vector2;
-    position: THREE.Vector3;
-    rotation: THREE.Euler;
     camera: Camera;
+    frame: ScreenFrame;
+    cssSize: { w: number; h: number };
+    group: THREE.Group;
     prevInComputer: boolean;
     shouldLeaveMonitor: boolean;
     inComputer: boolean;
     mouseClickInProgress: boolean;
-    dimmingPlane: THREE.Mesh;
-    videoTextures: { [key in string]: THREE.VideoTexture };
+    dimmer: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 
-    constructor() {
+    constructor(frame: ScreenFrame) {
         super();
         this.application = new Application();
         this.scene = this.application.scene;
         this.cssScene = this.application.cssScene;
-        this.sizes = this.application.sizes;
-        this.resources = this.application.resources;
-        this.screenSize = new THREE.Vector2(SCREEN_SIZE.w, SCREEN_SIZE.h);
         this.camera = this.application.camera;
-        this.position = new THREE.Vector3(0, 950, 255);
-        this.rotation = new THREE.Euler(-3 * THREE.MathUtils.DEG2RAD, 0, 0);
-        this.videoTextures = {};
+        this.frame = frame;
         this.mouseClickInProgress = false;
         this.shouldLeaveMonitor = false;
 
-        // Create screen
+        this.cssSize = {
+            w: SCREEN_CSS_WIDTH,
+            h: Math.round((SCREEN_CSS_WIDTH * frame.height) / frame.width),
+        };
+
+        // All screen layers live in the panel's own frame
+        this.group = new THREE.Group();
+        this.group.name = 'ScreenLayers';
+        this.group.position.copy(frame.position);
+        this.group.quaternion.copy(frame.quaternion);
+        this.scene.add(this.group);
+
         this.initializeScreenEvents();
         this.createIframe();
-        const maxOffset = this.createTextureLayers();
-        this.createEnclosingPlanes(maxOffset);
-        this.createPerspectiveDimmer(maxOffset);
+        this.createGlass();
+        this.createDimmer();
+
+        this.camera.setScreenFrame(frame);
     }
 
     initializeScreenEvents() {
@@ -218,8 +244,8 @@ export default class MonitorScreen extends EventEmitter {
             if (message.type === 'mousemove') {
                 const { top, left, width, height } =
                     iframe.getBoundingClientRect();
-                const widthRatio = width / IFRAME_SIZE.w;
-                const heightRatio = height / IFRAME_SIZE.h;
+                const widthRatio = width / this.cssSize.w;
+                const heightRatio = height / this.cssSize.h;
 
                 // @ts-ignore
                 evt.clientX = Math.round(
@@ -239,350 +265,115 @@ export default class MonitorScreen extends EventEmitter {
     }
 
     /**
-     * Creates the iframe for the computer screen
+     * Creates the desktop iframe and places it on the screen frame.
      */
     createIframe() {
-        // Create container
-        const container = document.createElement('div');
-        container.style.width = this.screenSize.width + 'px';
-        container.style.height = this.screenSize.height + 'px';
-        container.style.opacity = '1';
-        container.style.background = '#1d2e2f';
+        const { w, h } = this.cssSize;
 
-        // Create iframe
+        const container = document.createElement('div');
+        container.style.width = w + 'px';
+        container.style.height = h + 'px';
+        container.style.background = '#000';
+
         const iframe = document.createElement('iframe');
 
         // Bubble validated desktop input events into the main application, so
         // we can affect the camera and play sounds. Registered once.
         this.initializeMessageBridge(iframe);
 
-        // Set iframe attributes
         iframe.src = DESKTOP_SRC;
-        iframe.style.width = this.screenSize.width + 'px';
-        iframe.style.height = this.screenSize.height + 'px';
-        iframe.style.padding = IFRAME_PADDING + 'px';
+        iframe.style.width = w + 'px';
+        iframe.style.height = h + 'px';
         iframe.style.boxSizing = 'border-box';
-        iframe.style.opacity = '1';
-        iframe.className = 'jitter';
+        iframe.style.border = '0';
+        iframe.style.display = 'block';
         iframe.id = 'computer-screen';
-        iframe.frameBorder = '0';
         iframe.title = 'Desktop';
 
-        // Add iframe to container
         container.appendChild(iframe);
-
-        // Create CSS plane
         this.createCssPlane(container);
     }
 
     /**
-     * Creates a CSS plane and GL plane to properly occlude the CSS plane
-     * @param element the element to create the css plane for
+     * Places the element on the screen frame (scaled from CSS px to mm) and
+     * adds a matching WebGL plane that "punches through" the canvas, so the
+     * laptop geometry in front of the screen correctly occludes it.
      */
     createCssPlane(element: HTMLElement) {
-        // Create CSS3D object
+        this.group.updateMatrixWorld(true);
+
         const object = new CSS3DObject(element);
-
-        // copy monitor position and rotation
-        object.position.copy(this.position);
-        object.rotation.copy(this.rotation);
-
-        // Add to CSS scene
+        object.position.copy(
+            this.group.localToWorld(new THREE.Vector3(0, 0, SURFACE_OFFSET))
+        );
+        object.quaternion.copy(this.frame.quaternion);
+        object.scale.setScalar(this.frame.width / this.cssSize.w);
         this.cssScene.add(object);
 
-        // Create GL plane
-        const material = new THREE.MeshLambertMaterial();
-        material.side = THREE.DoubleSide;
-        material.opacity = 0;
-        material.transparent = true;
-        // NoBlending allows the GL plane to occlude the CSS plane
-        material.blending = THREE.NoBlending;
-
-        // Create plane geometry
-        const geometry = new THREE.PlaneGeometry(
-            this.screenSize.width,
-            this.screenSize.height
+        // NoBlending writes transparent black, revealing the CSS layer below
+        const occluder = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
+            new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0,
+                blending: THREE.NoBlending,
+                fog: false,
+            })
         );
-
-        // Create the GL plane mesh
-        const mesh = new THREE.Mesh(geometry, material);
-
-        // Copy the position, rotation and scale of the CSS plane to the GL plane
-        mesh.position.copy(object.position);
-        mesh.rotation.copy(object.rotation);
-        mesh.scale.copy(object.scale);
-
-        // Add to gl scene
-        this.scene.add(mesh);
+        occluder.name = 'ScreenOccluder';
+        // Explicit order: occluder, then glass, then dimmer (they're < 1 mm apart)
+        occluder.renderOrder = 1;
+        occluder.position.z = SURFACE_OFFSET;
+        this.group.add(occluder);
     }
 
-    /**
-     * Creates the texture layers for the computer screen
-     * @returns the maximum offset of the texture layers
-     */
-    createTextureLayers() {
-        const textures = this.resources.items.texture;
-
-        this.getVideoTextures('video-1');
-        this.getVideoTextures('video-2');
-
-        // Scale factor to multiply depth offset by
-        const scaleFactor = 4;
-
-        // Construct the texture layers
-        const layers = {
-            smudge: {
-                texture: textures.monitorSmudgeTexture,
+    createGlass() {
+        const glass = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
+            new THREE.ShaderMaterial({
+                vertexShader: GLASS_VERTEX,
+                fragmentShader: GLASS_FRAGMENT,
+                uniforms: { uStrength: { value: 0.07 } },
+                transparent: true,
+                depthWrite: false,
                 blending: THREE.AdditiveBlending,
-                opacity: 0.12,
-                offset: 24,
-            },
-            innerShadow: {
-                texture: textures.monitorShadowTexture,
-                blending: THREE.NormalBlending,
-                opacity: 1,
-                offset: 5,
-            },
-            video: {
-                texture: this.videoTextures['video-1'],
-                blending: THREE.AdditiveBlending,
-                opacity: 0.5,
-                offset: 10,
-            },
-            video2: {
-                texture: this.videoTextures['video-2'],
-                blending: THREE.AdditiveBlending,
-                opacity: 0.1,
-                offset: 15,
-            },
-        };
-
-        // Declare max offset
-        let maxOffset = -1;
-
-        // Add the texture layers to the screen
-        for (const [_, layer] of Object.entries(layers)) {
-            const offset = layer.offset * scaleFactor;
-            this.addTextureLayer(
-                layer.texture,
-                layer.blending,
-                layer.opacity,
-                offset
-            );
-            // Calculate the max offset
-            if (offset > maxOffset) maxOffset = offset;
-        }
-
-        // Return the max offset
-        return maxOffset;
-    }
-
-    getVideoTextures(videoId: string) {
-        const video = document.getElementById(videoId);
-        if (!video) {
-            setTimeout(() => {
-                this.getVideoTextures(videoId);
-            }, 100);
-        } else {
-            this.videoTextures[videoId] = new THREE.VideoTexture(
-                video as HTMLVideoElement
-            );
-        }
-    }
-
-    /**
-     * Adds a texture layer to the screen
-     * @param texture the texture to add
-     * @param blending the blending mode
-     * @param opacity the opacity of the texture
-     * @param offset the offset of the texture, higher values are further from the screen
-     */
-    addTextureLayer(
-        texture: THREE.Texture,
-        blendingMode: THREE.Blending,
-        opacity: number,
-        offset: number
-    ) {
-        // Create material
-        const material = new THREE.MeshBasicMaterial({
-            map: texture,
-            blending: blendingMode,
-            side: THREE.DoubleSide,
-            opacity,
-            transparent: true,
-        });
-
-        // Create geometry
-        const geometry = new THREE.PlaneGeometry(
-            this.screenSize.width,
-            this.screenSize.height
+            })
         );
+        glass.name = 'ScreenGlass';
+        glass.renderOrder = 2;
+        glass.position.z = GLASS_OFFSET;
+        this.group.add(glass);
+    }
 
-        // Create mesh
-        const mesh = new THREE.Mesh(geometry, material);
-
-        // Copy position and apply the depth offset
-        mesh.position.copy(
-            this.offsetPosition(this.position, new THREE.Vector3(0, 0, offset))
+    /** Darkens the panel when viewed off-axis or from far away. */
+    createDimmer() {
+        this.dimmer = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
+            new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                fog: false,
+            })
         );
-
-        // Copy rotation
-        mesh.rotation.copy(this.rotation);
-
-        this.scene.add(mesh);
-    }
-
-    /**
-     * Creates enclosing planes for the computer screen
-     * @param maxOffset the maximum offset of the texture layers
-     */
-    createEnclosingPlanes(maxOffset: number) {
-        // Create planes, lots of boiler plate code here because I'm lazy
-        const planes = {
-            left: {
-                size: new THREE.Vector2(maxOffset, this.screenSize.height),
-                position: this.offsetPosition(
-                    this.position,
-                    new THREE.Vector3(
-                        -this.screenSize.width / 2,
-                        0,
-                        maxOffset / 2
-                    )
-                ),
-                rotation: new THREE.Euler(0, 90 * THREE.MathUtils.DEG2RAD, 0),
-            },
-            right: {
-                size: new THREE.Vector2(maxOffset, this.screenSize.height),
-                position: this.offsetPosition(
-                    this.position,
-                    new THREE.Vector3(
-                        this.screenSize.width / 2,
-                        0,
-                        maxOffset / 2
-                    )
-                ),
-                rotation: new THREE.Euler(0, 90 * THREE.MathUtils.DEG2RAD, 0),
-            },
-            top: {
-                size: new THREE.Vector2(this.screenSize.width, maxOffset),
-                position: this.offsetPosition(
-                    this.position,
-                    new THREE.Vector3(
-                        0,
-                        this.screenSize.height / 2,
-                        maxOffset / 2
-                    )
-                ),
-                rotation: new THREE.Euler(90 * THREE.MathUtils.DEG2RAD, 0, 0),
-            },
-            bottom: {
-                size: new THREE.Vector2(this.screenSize.width, maxOffset),
-                position: this.offsetPosition(
-                    this.position,
-                    new THREE.Vector3(
-                        0,
-                        -this.screenSize.height / 2,
-                        maxOffset / 2
-                    )
-                ),
-                rotation: new THREE.Euler(90 * THREE.MathUtils.DEG2RAD, 0, 0),
-            },
-        };
-
-        // Add each of the planes
-        for (const [_, plane] of Object.entries(planes)) {
-            this.createEnclosingPlane(plane);
-        }
-    }
-
-    /**
-     * Creates a plane for the enclosing planes
-     * @param plane the plane to create
-     */
-    createEnclosingPlane(plane: EnclosingPlane) {
-        const material = new THREE.MeshBasicMaterial({
-            side: THREE.DoubleSide,
-            color: 0x48493f,
-        });
-
-        const geometry = new THREE.PlaneGeometry(plane.size.x, plane.size.y);
-        const mesh = new THREE.Mesh(geometry, material);
-
-        mesh.position.copy(plane.position);
-        mesh.rotation.copy(plane.rotation);
-
-        this.scene.add(mesh);
-    }
-
-    createPerspectiveDimmer(maxOffset: number) {
-        const material = new THREE.MeshBasicMaterial({
-            side: THREE.DoubleSide,
-            color: 0x000000,
-            transparent: true,
-            blending: THREE.AdditiveBlending,
-        });
-
-        const plane = new THREE.PlaneGeometry(
-            this.screenSize.width,
-            this.screenSize.height
-        );
-
-        const mesh = new THREE.Mesh(plane, material);
-
-        mesh.position.copy(
-            this.offsetPosition(
-                this.position,
-                new THREE.Vector3(0, 0, maxOffset - 5)
-            )
-        );
-
-        mesh.rotation.copy(this.rotation);
-
-        this.dimmingPlane = mesh;
-
-        this.scene.add(mesh);
-    }
-
-    /**
-     * Offsets a position vector by another vector
-     * @param position the position to offset
-     * @param offset the offset to apply
-     * @returns the new offset position
-     */
-    offsetPosition(position: THREE.Vector3, offset: THREE.Vector3) {
-        const newPosition = new THREE.Vector3();
-        newPosition.copy(position);
-        newPosition.add(offset);
-        return newPosition;
+        this.dimmer.name = 'ScreenDimmer';
+        this.dimmer.renderOrder = 3;
+        this.dimmer.position.z = GLASS_OFFSET + 0.1;
+        this.group.add(this.dimmer);
     }
 
     update() {
-        if (this.dimmingPlane) {
-            const planeNormal = new THREE.Vector3(0, 0, 1);
-            const viewVector = new THREE.Vector3();
-            viewVector.copy(this.camera.instance.position);
-            viewVector.sub(this.position);
-            viewVector.normalize();
+        if (!this.dimmer) return;
+        const cameraPosition = this.camera.instance.position;
+        const toCamera = cameraPosition.clone().sub(this.frame.position);
+        const distance = toCamera.length();
+        const facing = Math.max(toCamera.normalize().dot(this.frame.normal), 0);
 
-            const dot = viewVector.dot(planeNormal);
-
-            // calculate the distance from the camera vector to the plane vector
-            const dimPos = this.dimmingPlane.position;
-            const camPos = this.camera.instance.position;
-
-            const distance = Math.sqrt(
-                (camPos.x - dimPos.x) ** 2 +
-                    (camPos.y - dimPos.y) ** 2 +
-                    (camPos.z - dimPos.z) ** 2
-            );
-
-            const opacity = 1 / (distance / 10000);
-
-            const DIM_FACTOR = 0.7;
-
-            // @ts-ignore
-            this.dimmingPlane.material.opacity =
-                (1 - opacity) * DIM_FACTOR + (1 - dot) * DIM_FACTOR;
-        }
+        const angleDim = Math.pow(1 - facing, 1.5) * 0.85;
+        const distanceDim =
+            THREE.MathUtils.smoothstep(distance, 600, 1800) * 0.12;
+        this.dimmer.material.opacity = Math.min(0.85, angleDim + distanceDim);
     }
 }

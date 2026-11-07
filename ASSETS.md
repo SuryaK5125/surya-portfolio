@@ -11,19 +11,32 @@ Every visual and audio asset the site ships must appear here with its origin and
 
 | Asset | Path | Author / tool | Source | License | Reviewed |
 |---|---|---|---|---|---|
+| Laptop model (Dell Latitude 5400) | `static/models/Laptop/laptop.glb` | Yolala1232; converted by `tools/model-pipeline/build-laptop.js` | [Sketchfab](https://sketchfab.com/3d-models/laptop-dell-latitude-5400-c3dfc53a600e427c9db9be83aec9860d) | CC-BY-4.0. Credit is on the site, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the GLB metadata. Shows Dell logos (trademark). | Yes |
+| Desk, wall, speakers, amplifier, fragrance display, car (temporary) | `src/Application/World/Stage.ts` | Primitive geometry in code | Original | Project (MIT) | Yes |
+| Scene lighting and reflections | `src/Application/World/Lighting.ts` | three.js lights + procedural `RoomEnvironment` | Original code | Project (MIT) | Yes |
+| Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
 | Desktop icons (line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths in code | Original | Project (MIT) | Yes |
 | Desktop styling (colours, layout) | `src/desktop/desktop.css` | Hand-written CSS | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |
 | Public resume | `static/desktop/resume.pdf` | *Pending: provided by Surya K* | Own document | — | — |
 
+## Downloaded sources (not shipped)
+
+Kept under `assets-source/`, which is gitignored except for each `license.txt`.
+
+| Source | License | Status |
+|---|---|---|
+| `assets-source/dell-latitude-5400/`: "Laptop Dell Latitude 5400" by Yolala1232 | CC-BY-4.0 | Built into `laptop.glb` |
+| `assets-source/lego-porsche/`: "LEGO 10295 Porsche 911 (Turbo)" by Sleepy Sea Otter ([Sketchfab](https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52)) | CC-BY-4.0 | Not used yet (M8). The source is 440 MB and needs heavy optimisation. LEGO and Porsche trademarks apply. |
+
 ## Inherited assets: temporary, do not deploy publicly
 
-All files under `static/` except `static/draco/` came from the original project, and their provenance or redistribution rights are unknown. They are kept only so local development keeps working. The full inventory is in [BASELINE.md §5](BASELINE.md).
+These files under `static/` came from the original project, and their provenance or redistribution rights are unknown. The full inventory is in [BASELINE.md §5](BASELINE.md).
 
-| Group | Replaced in |
+| Group | Status |
 |---|---|
-| `static/models/**` (computer, decor, environment and their baked textures) | M3–M8 |
-| `static/textures/monitor/**` (screen layers, static videos) | M9 |
-| `static/audio/**` | M10 (CC0 or self-recorded) |
-| `static/textures/UI/*.svg` | M11 |
-| `static/images/**` (favicons, preview images) | M13 |
+| `static/models/{Computer,Decor,World}/**` | No longer used by the scene, and excluded from the build |
+| `static/textures/monitor/**` (screen layers, static videos) | No longer used by the scene, and excluded from the build |
+| `static/audio/**` | **Still shipped.** Replace in M10 (CC0 or self-recorded) |
+| `static/textures/UI/*.svg` | **Still shipped.** Replace in M11 |
+| `static/images/favicon.ico` | **Still shipped.** Replace in M13 |

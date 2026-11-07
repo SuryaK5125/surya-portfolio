@@ -4,7 +4,8 @@ import { AmbienceAudio, ComputerAudio } from './AudioSources';
 import UIEventBus from '../UI/EventBus';
 
 const POS_DEBUG = false;
-const DEFAULT_REF_DISTANCE = 10000;
+// World units are millimetres
+const DEFAULT_REF_DISTANCE = 1500;
 export default class Audio {
     application: Application;
     listener: THREE.AudioListener;
@@ -89,7 +90,7 @@ export default class Audio {
                   }
                 : {};
 
-            const sphere = new THREE.SphereGeometry(100, 8, 8);
+            const sphere = new THREE.SphereGeometry(10, 8, 8);
             const material = new THREE.MeshBasicMaterial({
                 color: 0xff0000,
                 ...extraMaterialOptions,
