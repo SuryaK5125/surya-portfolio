@@ -24,6 +24,32 @@ What the script does:
 
 The script fails loudly if the source changes shape: an unmapped material, a screen quad that isn't 4 vertices, or a screen normal that doesn't face +Z.
 
+## Speaker
+
+```bash
+# Download the glTF version of "Speaker Bookshelf V2 - Optimized" (CC-BY-4.0):
+#   https://sketchfab.com/3d-models/speaker-bookshelf-v2-optimized-cbb87dee55e84a389cbccb4ddc0036e0
+# into assets-source/speaker_bookshelf_v2_-_optimized/, then:
+node tools/model-pipeline/build-speaker.js
+```
+
+The script:
+- re-orients the speaker (front faces +Z) and scales it to 300 mm tall, which makes it about 189 × 224 mm;
+- sets realistic roughness and metalness (satin veneer, rubber surrounds, aluminium cones);
+- merges the meshes per material;
+- downsamples colour textures to 512² and normal maps to 256²;
+- quantizes the geometry.
+
+## Desk texture cleanup (temporary desk)
+
+The original project's baked desk texture has black footprints where its desk objects used to sit. `clean-desk-texture.js` lifts the desk-top region to its own fitted, unshadowed lighting (lighten-only), so it stays seamless. JPEG isn't readable with Node built-ins, so it runs through PNG:
+
+```bash
+powershell -File tools/model-pipeline/convert-image.ps1 static/models/World/baked_environment.jpg tmp.png
+node tools/model-pipeline/clean-desk-texture.js tmp.png clean.png
+powershell -File tools/model-pipeline/convert-image.ps1 clean.png static/models/World/baked_environment_desk.jpg 92
+```
+
 ## Checking a build
 
 `rectangleFitErrorMm` in the report is how far the original quad's corners deviate from the fitted rectangle. Anything under about 1 mm is invisible at the closest camera distance.

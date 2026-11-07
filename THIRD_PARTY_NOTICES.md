@@ -22,6 +22,20 @@ The same credit is shown on the site under *About this site*, and is embedded in
 
 Dell and the Dell logo are trademarks of Dell Inc. This project is not affiliated with or endorsed by Dell.
 
+### Speakers: `static/models/Speaker/speaker.glb`
+
+This work is based on "Speaker Bookshelf V2 - Optimized" (https://sketchfab.com/3d-models/speaker-bookshelf-v2-optimized-cbb87dee55e84a389cbccb4ddc0036e0) by rendysix (https://sketchfab.com/ironmenleader), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+
+**Changes made** (by `tools/model-pipeline/build-speaker.js`):
+- adjusted material roughness and metalness
+- dropped unused attributes and `KHR_materials_specular`
+- merged meshes, re-oriented the model, and scaled it to millimetres
+- downsampled textures
+
+### Desk and chair (temporary): `static/models/World/environment.glb`
+
+From Henry Heffernan's portfolio (henryjeff/portfolio-website, MIT License, Copyright 2024 Henry Heffernan). The baked texture's desk top has been cleaned of the original desk objects' footprints (`baked_environment_desk.jpg`). Whether the MIT grant covers these 3D assets is unconfirmed; see [ASSETS.md](ASSETS.md) before deploying.
+
 ## Bundled libraries
 
 The production JavaScript bundles include these libraries. Webpack also extracts their license comments into `*.LICENSE.txt` next to each bundle.

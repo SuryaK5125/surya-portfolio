@@ -16,33 +16,49 @@ export const LAPTOP = {
     rotationY: 0,
 };
 
-// Temporary placeholder geometry (replaced by authored models in M5–M8)
-export const DESK = { width: 1900, depth: 760, thickness: 32, centerZ: -20 };
-export const WALL_Z = -420;
-export const FLOOR_Y = -740;
+/**
+ * TEMPORARY: the original project's desk and chair (environment.glb).
+ * Its units map to millimetres at 263.53 mm/unit, which makes the desk
+ * 740 mm tall, 1776 × 816 mm; its old monitor position becomes x = 0 and its
+ * desk top becomes y = 0. Source desk-top bounds: x −3.986…2.757,
+ * z −1.274…1.821, top y −0.502.
+ */
+const HENRY_UNIT_MM = 263.53;
+const HENRY_DESK_TOP_Y = -0.502;
+const HENRY_Z_OFFSET = 0.834; // puts the desk's front edge 120 mm in front of the laptop
+export const HENRY_DESK = {
+    scale: HENRY_UNIT_MM,
+    position: v(0, -HENRY_DESK_TOP_Y * HENRY_UNIT_MM, -HENRY_Z_OFFSET * HENRY_UNIT_MM),
+    // Desk-top rectangle in world space (for the contact-shadow catcher)
+    top: {
+        minX: -3.986 * HENRY_UNIT_MM,
+        maxX: 2.757 * HENRY_UNIT_MM,
+        minZ: (-1.274 - HENRY_Z_OFFSET) * HENRY_UNIT_MM,
+        maxZ: (1.821 - HENRY_Z_OFFSET) * HENRY_UNIT_MM,
+    },
+};
 
+// Room placeholders: wall just behind the desk, floor under the chair's feet
+export const WALL_Z = -600;
+export const FLOOR_Y = -743;
+
+// Bookshelf speakers (≈189 × 300 × 224 mm) flanking the laptop, slight toe-in
 export const SPEAKERS = {
-    size: v(190, 320, 240),
-    left: { position: v(-740, 0, -230), rotationY: deg(14) },
-    right: { position: v(740, 0, -230), rotationY: deg(-14) },
+    left: { position: v(-470, 0, -320), rotationY: deg(10) },
+    right: { position: v(470, 0, -320), rotationY: deg(-10) },
 };
 
-export const AMPLIFIER = {
-    size: v(435, 110, 290),
-    position: v(-440, 0, -185),
-    rotationY: deg(4),
-};
-
+// Temporary placeholder geometry (replaced by authored models later)
 export const FRAGRANCE_DISPLAY = {
-    position: v(330, 0, -285),
-    rotationY: deg(-8),
+    position: v(-770, 0, -360),
+    rotationY: deg(12),
 };
 
 export const LEGO_CAR = {
     // LEGO 10295 is about 350 × 150 × 100 mm
     size: v(350, 100, 150),
-    position: v(445, 0, -55),
-    rotationY: deg(-24),
+    position: v(430, 0, 80),
+    rotationY: deg(-18),
 };
 
 // Camera framing
@@ -51,19 +67,19 @@ export const CAMERA = {
     near: 5,
     far: 20000,
     desk: {
-        position: v(0, 520, 1380),
-        focalPoint: v(0, 130, -110),
+        position: v(-50, 540, 1230),
+        focalPoint: v(-50, 70, -170),
         // Parallax (mm) at the edges of the viewport
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
-        // Dolly back on narrow viewports so the desk still fits
+        // Dolly back on viewports narrower than the reference aspect
         referenceAspect: 16 / 9,
     },
     idle: {
-        focalPoint: v(0, 140, -120),
-        radius: 1950,
-        height: 720,
+        focalPoint: v(-120, 120, -150),
+        radius: 2000,
+        height: 760,
         heightBob: 140,
-        sweep: deg(38),
+        sweep: deg(36),
     },
     loading: {
         position: v(-2600, 2600, 3600),
@@ -71,7 +87,7 @@ export const CAMERA = {
     },
     orbitStart: {
         position: v(-1300, 900, 1500),
-        focalPoint: v(0, 140, -120),
+        focalPoint: v(-120, 120, -150),
     },
     orbit: {
         minDistance: 350,

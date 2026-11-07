@@ -41,8 +41,30 @@ const CreditsApp: React.FC = () => (
                 Dell is a trademark of Dell Inc.; this site is not affiliated
                 with or endorsed by Dell.
             </p>
+            <p>
+                Speakers: “Speaker Bookshelf V2 - Optimized” by{' '}
+                <ExternalLink href="https://sketchfab.com/ironmenleader">
+                    rendysix
+                </ExternalLink>
+                , licensed under{' '}
+                <ExternalLink href="http://creativecommons.org/licenses/by/4.0/">
+                    CC BY 4.0
+                </ExternalLink>
+                .{' '}
+                <ExternalLink href="https://sketchfab.com/3d-models/speaker-bookshelf-v2-optimized-cbb87dee55e84a389cbccb4ddc0036e0">
+                    Source
+                </ExternalLink>
+            </p>
             <p className="dsk-muted">
-                The other desk objects are temporary placeholders.
+                Modified: materials adjusted, meshes merged, textures
+                downsampled, re-scaled for this scene.
+            </p>
+            <p>
+                Desk and chair (temporary): from Henry Heffernan's portfolio
+                (MIT License).
+            </p>
+            <p className="dsk-muted">
+                The fragrance display and car are temporary placeholders.
             </p>
         </Section>
 

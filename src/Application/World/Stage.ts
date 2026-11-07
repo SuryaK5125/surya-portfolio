@@ -1,21 +1,12 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import {
-    AMPLIFIER,
-    DESK,
-    FLOOR_Y,
-    FRAGRANCE_DISPLAY,
-    LEGO_CAR,
-    SPEAKERS,
-    WALL_Z,
-} from './SceneLayout';
+import { FLOOR_Y, FRAGRANCE_DISPLAY, LEGO_CAR, WALL_Z } from './SceneLayout';
 
 /**
- * TEMPORARY placeholder geometry for everything except the laptop: desk,
- * wall, speakers, amplifier, fragrance display and the LEGO car. Simple
- * primitives in flat colours, only to lock composition, scale and lighting
- * until the authored models land (M5–M8). Every object here is named
- * `temp:*` and flagged `userData.temporary`.
+ * TEMPORARY placeholder geometry: room wall and floor, the stepped fragrance
+ * display and the LEGO car. Simple primitives in flat colours, only to hold
+ * composition, scale and lighting until the authored models land. Every
+ * object here is named `temp:*` and flagged `userData.temporary`.
  */
 
 const material = (
@@ -25,20 +16,8 @@ const material = (
 ) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
 
 const MATERIALS = {
-    desk: material(0x6a4a33, 0.55),
-    wall: material(0x3a332d, 0.95),
-    floor: material(0x1a1613, 0.9),
-    veneer: material(0x7a5232, 0.5),
-    baffle: material(0x1c1a18, 0.8),
-    driver: material(0x0f0f10, 0.4),
-    ampBody: material(0x2b2c2e, 0.45, { metalness: 0.4 }),
-    ampFace: material(0x3b3d40, 0.4, { metalness: 0.5 }),
-    knob: material(0x8d8f93, 0.3, { metalness: 0.9 }),
-    led: new THREE.MeshStandardMaterial({
-        color: 0x331a00,
-        emissive: 0xffa040,
-        emissiveIntensity: 2.2,
-    }),
+    wall: material(0x4a423b, 0.95),
+    floor: material(0x1f1a16, 0.9),
     standWood: material(0x9a7552, 0.5),
     bottleGlass: material(0xd8c9a8, 0.15, { transparent: true, opacity: 0.55 }),
     bottleCap: material(0x1e1e1e, 0.35, { metalness: 0.6 }),
@@ -80,9 +59,6 @@ export default class Stage {
 
         this.group.add(
             this.createRoom(),
-            this.createSpeaker('speaker-left', SPEAKERS.left),
-            this.createSpeaker('speaker-right', SPEAKERS.right),
-            this.createAmplifier(),
             this.createFragranceDisplay(),
             this.createLegoCar()
         );
@@ -92,73 +68,17 @@ export default class Stage {
     createRoom() {
         const room = tempGroup('room');
 
-        const desk = box(DESK.width, DESK.thickness, DESK.depth, MATERIALS.desk);
-        desk.position.set(0, -DESK.thickness / 2, DESK.centerZ);
-        desk.castShadow = false;
-
-        const wall = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3200), MATERIALS.wall);
-        wall.position.set(0, 1600 + FLOOR_Y, WALL_Z);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(7000, 3400), MATERIALS.wall);
+        wall.position.set(0, FLOOR_Y + 1700, WALL_Z);
         wall.receiveShadow = true;
 
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 4000), MATERIALS.floor);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(7000, 5000), MATERIALS.floor);
         floor.rotation.x = -Math.PI / 2;
-        floor.position.set(0, FLOOR_Y, 1600);
+        floor.position.set(0, FLOOR_Y, WALL_Z + 2500);
         floor.receiveShadow = true;
 
-        room.add(desk, wall, floor);
+        room.add(wall, floor);
         return room;
-    }
-
-    createSpeaker(name: string, placement: { position: THREE.Vector3; rotationY: number }) {
-        const speaker = tempGroup(name);
-        const { x: w, y: h, z: d } = SPEAKERS.size;
-
-        const cabinet = box(w, h, d, MATERIALS.veneer);
-        cabinet.position.y = h / 2;
-
-        const baffle = box(w - 16, h - 16, 4, MATERIALS.baffle);
-        baffle.position.set(0, h / 2, d / 2 + 2);
-
-        const woofer = cylinder(68, 10, MATERIALS.driver);
-        woofer.rotation.x = Math.PI / 2;
-        woofer.position.set(0, h * 0.36, d / 2 + 5);
-
-        const tweeter = cylinder(16, 10, MATERIALS.driver);
-        tweeter.rotation.x = Math.PI / 2;
-        tweeter.position.set(0, h * 0.76, d / 2 + 5);
-
-        speaker.add(cabinet, baffle, woofer, tweeter);
-        speaker.position.copy(placement.position);
-        speaker.rotation.y = placement.rotationY;
-        return speaker;
-    }
-
-    createAmplifier() {
-        const amp = tempGroup('amplifier');
-        const { x: w, y: h, z: d } = AMPLIFIER.size;
-
-        const body = box(w, h, d, MATERIALS.ampBody);
-        body.position.y = h / 2;
-
-        const face = box(w, h - 6, 6, MATERIALS.ampFace);
-        face.position.set(0, h / 2, d / 2 + 3);
-
-        const volume = cylinder(26, 22, MATERIALS.knob, 48);
-        volume.rotation.x = Math.PI / 2;
-        volume.position.set(w * 0.3, h / 2, d / 2 + 14);
-
-        const selector = cylinder(16, 18, MATERIALS.knob, 40);
-        selector.rotation.x = Math.PI / 2;
-        selector.position.set(w * 0.08, h / 2, d / 2 + 12);
-
-        const led = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 12), MATERIALS.led);
-        led.position.set(-w * 0.4, h * 0.62, d / 2 + 7);
-        led.name = 'temp:amplifier-power-led';
-
-        amp.add(body, face, volume, selector, led);
-        amp.position.copy(AMPLIFIER.position);
-        amp.rotation.y = AMPLIFIER.rotationY;
-        return amp;
     }
 
     createFragranceDisplay() {

@@ -7,6 +7,26 @@ const sources: Resource[] = [
         path: 'models/Laptop/laptop.glb',
     },
     {
+        // Bookshelf speaker by rendysix, CC-BY-4.0 (see ASSETS.md);
+        // built by tools/model-pipeline/build-speaker.js
+        name: 'speakerModel',
+        type: 'gltfModel',
+        path: 'models/Speaker/speaker.glb',
+    },
+    {
+        // TEMPORARY: original project's desk and chair (see ASSETS.md)
+        name: 'deskModel',
+        type: 'gltfModel',
+        path: 'models/World/environment.glb',
+    },
+    {
+        // Baked texture with the old desk objects' footprints removed
+        // (tools/model-pipeline/clean-desk-texture.js)
+        name: 'deskTexture',
+        type: 'texture',
+        path: 'models/World/baked_environment_desk.jpg',
+    },
+    {
         name: 'mouseDown',
         type: 'audio',
         path: 'audio/mouse/mouse_down.mp3',

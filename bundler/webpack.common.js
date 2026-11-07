@@ -44,7 +44,9 @@ module.exports = {
                             // no longer used by the scene (see ASSETS.md)
                             '**/models/Computer/**',
                             '**/models/Decor/**',
-                            '**/models/World/**',
+                            // Original (uncleaned) baked texture; the scene uses
+                            // baked_environment_desk.jpg
+                            '**/models/World/baked_environment.jpg',
                             '**/textures/monitor/**',
                             // No DRACOLoader yet; re-include when compressed
                             // models land (M5)

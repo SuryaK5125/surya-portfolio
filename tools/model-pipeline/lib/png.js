@@ -10,6 +10,8 @@ function decodePng(buf) {
     if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error('Not a PNG');
     let offset = 8;
     let width, height, bitDepth, colorType, interlace;
+    let palette = null;
+    let paletteAlpha = null;
     const idat = [];
     while (offset < buf.length) {
         const length = buf.readUInt32BE(offset);
@@ -21,6 +23,10 @@ function decodePng(buf) {
             bitDepth = data[8];
             colorType = data[9];
             interlace = data[12];
+        } else if (type === 'PLTE') {
+            palette = data;
+        } else if (type === 'tRNS') {
+            paletteAlpha = data;
         } else if (type === 'IDAT') {
             idat.push(data);
         } else if (type === 'IEND') {
@@ -28,12 +34,42 @@ function decodePng(buf) {
         }
         offset += 12 + length;
     }
+    if (interlace !== 0) throw new Error('Interlaced PNGs are not supported');
+
+    // Indexed colour (1/2/4/8-bit) → RGBA
+    if (colorType === 3) {
+        if (!palette) throw new Error('Indexed PNG without palette');
+        const raw = zlib.inflateSync(Buffer.concat(idat));
+        const stride = Math.ceil((width * bitDepth) / 8);
+        const lines = unfilter(raw, stride, height, 1);
+        const out = Buffer.alloc(width * height * 4);
+        const perByte = 8 / bitDepth;
+        const mask = (1 << bitDepth) - 1;
+        for (let y = 0; y < height; y++)
+            for (let x = 0; x < width; x++) {
+                const byte = lines[y * stride + Math.floor(x / perByte)];
+                const shift = 8 - bitDepth * ((x % perByte) + 1);
+                const index = (byte >> shift) & mask;
+                const o = (y * width + x) * 4;
+                out[o] = palette[index * 3];
+                out[o + 1] = palette[index * 3 + 1];
+                out[o + 2] = palette[index * 3 + 2];
+                out[o + 3] = paletteAlpha && index < paletteAlpha.length ? paletteAlpha[index] : 255;
+            }
+        return { width, height, channels: 4, data: out };
+    }
+
     const channels = CHANNELS[colorType];
-    if (bitDepth !== 8 || !channels || interlace !== 0) {
-        throw new Error(`Unsupported PNG (depth ${bitDepth}, type ${colorType}, interlace ${interlace})`);
+    if (bitDepth !== 8 || !channels) {
+        throw new Error(`Unsupported PNG (depth ${bitDepth}, type ${colorType})`);
     }
     const raw = zlib.inflateSync(Buffer.concat(idat));
-    const stride = width * channels;
+    return { width, height, channels, data: unfilter(raw, width * channels, height, channels) };
+}
+
+/** Reverses PNG scanline filters. `bpp` is bytes per complete pixel (min 1). */
+function unfilter(raw, stride, height, bpp) {
+    const channels = bpp;
     const out = Buffer.alloc(stride * height);
     const paeth = (a, b, c) => {
         const p = a + b - c;
@@ -57,7 +93,14 @@ function decodePng(buf) {
             out[y * stride + x] = v & 0xff;
         }
     }
-    return { width, height, channels, data: out };
+    return out;
+}
+
+/** Drops alpha from an RGBA image (for opaque textures such as normal maps). */
+function toRgb({ width, height, data }) {
+    const out = Buffer.alloc(width * height * 3);
+    for (let i = 0; i < width * height; i++) data.copy(out, i * 3, i * 4, i * 4 + 3);
+    return { width, height, channels: 3, data: out };
 }
 
 /** Converts any decoded image to RGBA. */
@@ -144,4 +187,4 @@ function encodePng({ width, height, channels, data }) {
     ]);
 }
 
-module.exports = { decodePng, toRgba, downsampleRgba, encodePng };
+module.exports = { decodePng, toRgba, toRgb, downsampleRgba, encodePng };

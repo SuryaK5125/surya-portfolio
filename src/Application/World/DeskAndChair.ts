@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import Application from '../Application';
+import BakedModel from '../Utils/BakedModel';
+import { HENRY_DESK } from './SceneLayout';
+
+/**
+ * TEMPORARY: the original project's desk and chair (environment.glb, Henry
+ * Heffernan) with its baked lighting texture. The desk-top region of the
+ * texture has been cleaned of the old desk objects' footprints by
+ * tools/model-pipeline/clean-desk-texture.js. The model's "Background" room
+ * shell is not shown. Redistribution rights for these assets are unconfirmed;
+ * see ASSETS.md before any public deployment.
+ */
+export default class DeskAndChair {
+    application: Application;
+    group: THREE.Group;
+    shadowCatcher: THREE.Mesh;
+
+    constructor() {
+        this.application = new Application();
+        const { gltfModel, texture } = this.application.resources.items;
+
+        const baked = new BakedModel(gltfModel.deskModel, texture.deskTexture);
+        // Keep the baked look exactly: unlit and not tone mapped
+        baked.material.toneMapped = false;
+
+        const model = baked.getModel();
+        const background = model.getObjectByName('Background');
+        if (background) background.removeFromParent();
+
+        this.group = new THREE.Group();
+        this.group.name = 'temp:henry-desk-and-chair';
+        this.group.userData.temporary = true;
+        this.group.scale.setScalar(HENRY_DESK.scale);
+        this.group.position.copy(HENRY_DESK.position);
+        this.group.add(model);
+        this.application.scene.add(this.group);
+
+        this.shadowCatcher = this.createShadowCatcher();
+        this.application.scene.add(this.shadowCatcher);
+    }
+
+    /**
+     * The baked desk is unlit, so real-time contact shadows from the laptop,
+     * speakers and props land on this invisible shadow-only plane instead.
+     */
+    createShadowCatcher() {
+        const { minX, maxX, minZ, maxZ } = HENRY_DESK.top;
+        const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(maxX - minX, maxZ - minZ),
+            new THREE.ShadowMaterial({ opacity: 0.32 })
+        );
+        plane.name = 'DeskShadowCatcher';
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set((minX + maxX) / 2, 0.4, (minZ + maxZ) / 2);
+        plane.receiveShadow = true;
+        return plane;
+    }
+}

@@ -6,11 +6,13 @@ import { ScreenFrame } from './ScreenFrame';
 const BACKGROUND = 0x0b0908;
 // Reflections come from a procedural room (no image assets); kept subtle so
 // the warm key light dominates.
-const ENV_INTENSITY = 0.35;
+const ENV_INTENSITY = 0.4;
 
 /**
  * Restrained, warm lighting: one shadow-casting key, a soft hemisphere fill,
- * a cool rim, procedural reflections, and a soft spill from the laptop screen.
+ * a gentle front fill, a cool rim, procedural reflections, and a soft spill
+ * from the laptop screen. Tuned to sit with the desk's baked (unlit) lighting,
+ * which is soft and neutral, so the key is warm-neutral rather than orange.
  */
 export default class Lighting {
     application: Application;
@@ -30,13 +32,13 @@ export default class Lighting {
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
 
-        const hemisphere = new THREE.HemisphereLight(0xffe9d2, 0x231c17, 0.45);
+        const hemisphere = new THREE.HemisphereLight(0xfff0e0, 0x2a221c, 0.5);
         this.scene.add(hemisphere);
 
-        // Warm key from front-left, casting soft shadows across the desk
-        this.key = new THREE.DirectionalLight(0xffd2a1, 1.7);
-        this.key.position.set(-900, 1400, 900);
-        this.key.target.position.set(0, 0, -120);
+        // Warm-neutral key from front-left, casting soft shadows across the desk
+        this.key = new THREE.DirectionalLight(0xffdcb8, 1.55);
+        this.key.position.set(-1060, 1400, 750);
+        this.key.target.position.set(-160, 0, -150);
         this.key.castShadow = true;
         this.key.shadow.mapSize.set(2048, 2048);
         const shadowCamera = this.key.shadow.camera as THREE.OrthographicCamera;
@@ -50,6 +52,11 @@ export default class Lighting {
         this.key.shadow.normalBias = 0.6;
         this.key.shadow.radius = 4;
         this.scene.add(this.key, this.key.target);
+
+        // Soft front fill so the speaker baffles and laptop keyboard don't go black
+        const fill = new THREE.DirectionalLight(0xe4e9ff, 0.3);
+        fill.position.set(800, 500, 1400);
+        this.scene.add(fill);
 
         // Cool rim from behind-right to separate dark objects from the wall
         const rim = new THREE.DirectionalLight(0xa9bcff, 0.35);
