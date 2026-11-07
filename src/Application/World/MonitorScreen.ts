@@ -15,30 +15,73 @@ const IFRAME_SIZE = {
     h: SCREEN_SIZE.h - IFRAME_PADDING,
 };
 
+// Same-origin desktop app (src/desktop), emitted at public/desktop/index.html.
+// Relative so it stays same-origin on localhost, a LAN IP or a subpath.
+const DESKTOP_SRC = 'desktop/';
+
+// Input events the desktop bridge (src/desktop/bridge.ts) may forward.
+const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup'];
+const MAX_KEY_LENGTH = 32;
+
+// The overlay UI (HelpPrompt, InfoOverlay, FreeCamToggle) posts these to its
+// own window to trigger the typing sound in AudioSources.
+const AUTO_TYPE_PREFIX = '_AUTO_';
+
+type BridgeMessage = {
+    type: string;
+    clientX?: number;
+    clientY?: number;
+    key?: string;
+};
+
+const isValidKey = (key: unknown): key is string =>
+    typeof key === 'string' && key.length <= MAX_KEY_LENGTH;
+
 /**
- * Temporary local screen content (M1a). It includes a minimal input bridge
- * that forwards pointer/key events to the parent window in the
- * { type, clientX, clientY, key } shape the message listener below expects,
- * so the monitor zoom and click/key sounds keep working.
+ * Returns the message if it comes from an allowed sender and has an allowed
+ * shape, otherwise null. Everything else is dropped, so other windows/frames
+ * cannot replay arbitrary DOM events (e.g. UI event bus names) into the page.
  */
-const PLACEHOLDER_DESKTOP_HTML = `<!doctype html>
-<html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;background:#1d2e2f;color:#cfe3df;
-font-family:monospace;display:flex;align-items:center;justify-content:center}
-p{font-size:28px;letter-spacing:2px}
-</style></head><body><p>Desktop coming soon_</p>
-<script>
-['mousemove','mousedown','mouseup'].forEach(function(t){
-  document.addEventListener(t,function(e){
-    parent.postMessage({type:t,clientX:e.clientX,clientY:e.clientY},'*');
-  });
-});
-['keydown','keyup'].forEach(function(t){
-  document.addEventListener(t,function(e){
-    parent.postMessage({type:t,key:e.key},'*');
-  });
-});
-</script></body></html>`;
+function validateBridgeMessage(
+    event: MessageEvent,
+    iframe: HTMLIFrameElement
+): BridgeMessage | null {
+    if (event.origin !== window.location.origin) return null;
+
+    const data = event.data;
+    if (!data || typeof data !== 'object' || typeof data.type !== 'string') {
+        return null;
+    }
+
+    // 1. The desktop inside the screen iframe: whitelisted input events only.
+    if (event.source !== null && event.source === iframe.contentWindow) {
+        // indexOf rather than includes: tsconfig targets ES6 lib
+        if (BRIDGE_EVENT_TYPES.indexOf(data.type) === -1) return null;
+
+        if (data.type === 'keydown' || data.type === 'keyup') {
+            return isValidKey(data.key) ? { type: data.type, key: data.key } : null;
+        }
+
+        if (data.type === 'mousemove') {
+            return Number.isFinite(data.clientX) && Number.isFinite(data.clientY)
+                ? { type: data.type, clientX: data.clientX, clientY: data.clientY }
+                : null;
+        }
+
+        return { type: data.type };
+    }
+
+    // 2. This page itself: only the overlay's auto-type sound channel.
+    if (event.source === window) {
+        return data.type === 'keydown' &&
+            isValidKey(data.key) &&
+            data.key.startsWith(AUTO_TYPE_PREFIX)
+            ? { type: data.type, key: data.key }
+            : null;
+    }
+
+    return null;
+}
 
 export default class MonitorScreen extends EventEmitter {
     application: Application;
@@ -156,6 +199,46 @@ export default class MonitorScreen extends EventEmitter {
     }
 
     /**
+     * Re-dispatches validated postMessage input as bubbling events on the
+     * iframe element (flagged inComputer), remapping pointer coordinates from
+     * the desktop's viewport to the page.
+     */
+    initializeMessageBridge(iframe: HTMLIFrameElement) {
+        window.addEventListener('message', (event) => {
+            const message = validateBridgeMessage(event, iframe);
+            if (!message) return;
+
+            const evt = new CustomEvent(message.type, {
+                bubbles: true,
+                cancelable: false,
+            });
+
+            // @ts-ignore
+            evt.inComputer = true;
+            if (message.type === 'mousemove') {
+                const { top, left, width, height } =
+                    iframe.getBoundingClientRect();
+                const widthRatio = width / IFRAME_SIZE.w;
+                const heightRatio = height / IFRAME_SIZE.h;
+
+                // @ts-ignore
+                evt.clientX = Math.round(
+                    (message.clientX as number) * widthRatio + left
+                );
+                // @ts-ignore
+                evt.clientY = Math.round(
+                    (message.clientY as number) * heightRatio + top
+                );
+            } else if (message.type === 'keydown' || message.type === 'keyup') {
+                // @ts-ignore
+                evt.key = message.key;
+            }
+
+            iframe.dispatchEvent(evt);
+        });
+    }
+
+    /**
      * Creates the iframe for the computer screen
      */
     createIframe() {
@@ -169,47 +252,12 @@ export default class MonitorScreen extends EventEmitter {
         // Create iframe
         const iframe = document.createElement('iframe');
 
-        // Bubble mouse move events to the main application, so we can affect the camera
-        iframe.onload = () => {
-            if (iframe.contentWindow) {
-                window.addEventListener('message', (event) => {
-                    var evt = new CustomEvent(event.data.type, {
-                        bubbles: true,
-                        cancelable: false,
-                    });
-
-                    // @ts-ignore
-                    evt.inComputer = true;
-                    if (event.data.type === 'mousemove') {
-                        var clRect = iframe.getBoundingClientRect();
-                        const { top, left, width, height } = clRect;
-                        const widthRatio = width / IFRAME_SIZE.w;
-                        const heightRatio = height / IFRAME_SIZE.h;
-
-                        // @ts-ignore
-                        evt.clientX = Math.round(
-                            event.data.clientX * widthRatio + left
-                        );
-                        //@ts-ignore
-                        evt.clientY = Math.round(
-                            event.data.clientY * heightRatio + top
-                        );
-                    } else if (event.data.type === 'keydown') {
-                        // @ts-ignore
-                        evt.key = event.data.key;
-                    } else if (event.data.type === 'keyup') {
-                        // @ts-ignore
-                        evt.key = event.data.key;
-                    }
-
-                    iframe.dispatchEvent(evt);
-                });
-            }
-        };
+        // Bubble validated desktop input events into the main application, so
+        // we can affect the camera and play sounds. Registered once.
+        this.initializeMessageBridge(iframe);
 
         // Set iframe attributes
-        // Local placeholder until the same-origin desktop app lands (M1b)
-        iframe.srcdoc = PLACEHOLDER_DESKTOP_HTML;
+        iframe.src = DESKTOP_SRC;
         iframe.style.width = this.screenSize.width + 'px';
         iframe.style.height = this.screenSize.height + 'px';
         iframe.style.padding = IFRAME_PADDING + 'px';
