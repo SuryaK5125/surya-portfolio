@@ -15,6 +15,31 @@ const IFRAME_SIZE = {
     h: SCREEN_SIZE.h - IFRAME_PADDING,
 };
 
+/**
+ * Temporary local screen content (M1a). It includes a minimal input bridge
+ * that forwards pointer/key events to the parent window in the
+ * { type, clientX, clientY, key } shape the message listener below expects,
+ * so the monitor zoom and click/key sounds keep working.
+ */
+const PLACEHOLDER_DESKTOP_HTML = `<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#1d2e2f;color:#cfe3df;
+font-family:monospace;display:flex;align-items:center;justify-content:center}
+p{font-size:28px;letter-spacing:2px}
+</style></head><body><p>Desktop coming soon_</p>
+<script>
+['mousemove','mousedown','mouseup'].forEach(function(t){
+  document.addEventListener(t,function(e){
+    parent.postMessage({type:t,clientX:e.clientX,clientY:e.clientY},'*');
+  });
+});
+['keydown','keyup'].forEach(function(t){
+  document.addEventListener(t,function(e){
+    parent.postMessage({type:t,key:e.key},'*');
+  });
+});
+</script></body></html>`;
+
 export default class MonitorScreen extends EventEmitter {
     application: Application;
     scene: THREE.Scene;
@@ -183,19 +208,8 @@ export default class MonitorScreen extends EventEmitter {
         };
 
         // Set iframe attributes
-        // PROD
-        iframe.src = 'https://os.henryheffernan.com/';
-        /**
-         * Use dev server is query params are present
-         *
-         * Warning: This will not work unless the dev server is running on localhost:3000
-         * Also running the dev server causes browsers to freak out over unsecure connections
-         * in the iframe, so it will flag a ton of issues.
-         */
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.has('dev')) {
-            iframe.src = 'http://localhost:3000/';
-        }
+        // Local placeholder until the same-origin desktop app lands (M1b)
+        iframe.srcdoc = PLACEHOLDER_DESKTOP_HTML;
         iframe.style.width = this.screenSize.width + 'px';
         iframe.style.height = this.screenSize.height + 'px';
         iframe.style.padding = IFRAME_PADDING + 'px';
@@ -204,7 +218,7 @@ export default class MonitorScreen extends EventEmitter {
         iframe.className = 'jitter';
         iframe.id = 'computer-screen';
         iframe.frameBorder = '0';
-        iframe.title = 'HeffernanOS';
+        iframe.title = 'Desktop';
 
         // Add iframe to container
         container.appendChild(iframe);
