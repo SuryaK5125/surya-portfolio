@@ -16,7 +16,38 @@ module.exports = {
     devtool: 'source-map',
     plugins: [
         new CopyWebpackPlugin({
-            patterns: [{ from: path.resolve(__dirname, '../static') }],
+            patterns: [
+                {
+                    from: path.resolve(__dirname, '../static'),
+                    globOptions: {
+                        // Files kept in the repo but never requested at
+                        // runtime (see BASELINE.md §2). Files that are
+                        // imported or referenced from HTML are emitted with
+                        // hashed names by their loaders, so their raw copies
+                        // are skipped too.
+                        ignore: [
+                            '**/.gitkeep',
+                            // Emitted (hashed) by html-loader from index.html
+                            '**/textures/monitor/video/**',
+                            '**/images/**',
+                            // Emitted (hashed) by the UI's SVG imports
+                            '**/textures/UI/**',
+                            // Unused
+                            '**/textures/monitor/layers/png/**',
+                            '**/textures/monitor/layers/compressed/reflection-compressed.png',
+                            '**/textures/monitor/cursors/**',
+                            '**/textures/environmentMap/**',
+                            '**/audio/radio/**',
+                            '**/audio/computer/**',
+                            '**/audio/atmosphere/office.ogg',
+                            '**/models/Decor/baked_decor.jpg',
+                            // No DRACOLoader yet; re-include when compressed
+                            // models land (M5)
+                            '**/draco/**',
+                        ],
+                    },
+                },
+            ],
         }),
         new HtmlWebpackPlugin({
             template: path.resolve(__dirname, '../src/index.html'),
