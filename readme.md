@@ -1,29 +1,32 @@
-# henryheffernan.com
+# Surya K — 3D portfolio
 
-This is one of two repositories created for my portfolio website <a href="https://henryheffernan.com/"><samp>henryheffernan.com</samp></a>. If you are looking for the 2D OS repository you can find it <a href="https://github.com/henryjeff/portfolio-inner-site"><samp>here</samp></a>! Thanks for taking the time to check this out. If you have any questions of comments, feel free to shoot me an email at <samp><a href="mailto:henryheffernan@gmail.com">henryheffernan@gmail.com</a></samp> or you can DM me on twitter <a href="https://twitter.com/henryheffernan"><samp>@henryheffernan</samp></a>.
+An interactive portfolio: a 3D desk scene rendered with Three.js, with a working desktop on the in-scene screen. The desktop is a separate same-origin page (`src/desktop`) shown through a CSS3D iframe.
 
-<br>
+> **Work in progress.** The 3D models, textures, videos and audio in `static/` are still inherited from the original project. They are being replaced, and must not be deployed publicly until then. See [ASSETS.md](ASSETS.md).
 
-To setup a dev environment:
+## Credits
 
-```bash
-# Clone the repository
+This project is built on Henry Heffernan's open-source 3D portfolio ([henryjeff/portfolio-website](https://github.com/henryjeff/portfolio-website)), used under the MIT License. The original copyright notice is kept in [LICENSE.md](LICENSE.md). Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-# Install dependencies 
-npm i
-
-# Run the local dev server
-npm run dev
-```
-
-To serve a production build:
+## Development
 
 ```bash
-# Install dependencies if not already done - 'npi i'
-
-# Build for production
-npm run build
-
-# Serve the build using express
-npm start
+npm ci            # install the exact versions in package-lock.json
+npm run dev       # dev server with live reload (prints its URL)
 ```
+
+- 3D scene: `/`. Append `?debug` for an FPS panel and `#debug` for lil-gui.
+- Desktop on its own: `/desktop/`. Append `?mode=compact` to force the phone layout.
+
+## Production build
+
+```bash
+npm run build     # writes the static site to public/
+npm run preview   # serves public/ at http://127.0.0.1:4173
+```
+
+The output is fully static. Any static host can serve `public/`, and there is no backend.
+
+## Editing the desktop content
+
+All portfolio text lives in `src/desktop/content/`. See [src/desktop/content/README.md](src/desktop/content/README.md).

@@ -1,0 +1,82 @@
+/**
+ * Content types for the desktop apps. All visitor-facing text lives in the
+ * sibling files (profile.ts, projects.ts, …) so copy edits never touch UI code.
+ *
+ * Set `placeholder: true` on an entry while it still holds template text; the
+ * UI then marks it with a "Placeholder" tag.
+ */
+
+export type Photo = {
+    /** Path relative to /desktop/, e.g. 'photo.jpg' for static/desktop/photo.jpg */
+    src: string;
+    alt: string;
+};
+
+export type Profile = {
+    name: string;
+    /** Short line under the name, e.g. a role or focus. Empty = not provided yet. */
+    headline: string;
+    /** Introduction paragraphs for "Who Am I?". */
+    intro: string[];
+    photo: Photo | null;
+};
+
+export type ProjectLinks = {
+    github?: string | null;
+    demo?: string | null;
+};
+
+export type Project = {
+    id: string;
+    name: string;
+    summary: string;
+    role?: string;
+    period?: string;
+    /** Paragraphs describing the system design. */
+    architecture: string[];
+    technologies: string[];
+    /** Outcomes, ideally measurable. */
+    results: string[];
+    links: ProjectLinks;
+    placeholder?: boolean;
+};
+
+export type Experience = {
+    id: string;
+    role: string;
+    organization: string;
+    period: string;
+    summary?: string;
+    responsibilities: string[];
+    technologies?: string[];
+    placeholder?: boolean;
+};
+
+/** Stored in two parts and joined at render time to deter simple scrapers. */
+export type EmailAddress = {
+    user: string;
+    domain: string;
+};
+
+export type ContactLink = {
+    label: string;
+    /** Full https:// URL. null = not provided yet. */
+    url: string | null;
+    /** Optional display text, e.g. a username. Defaults to the URL. */
+    handle?: string;
+};
+
+export type Contact = {
+    email: EmailAddress | null;
+    links: ContactLink[];
+    /** Optional line shown above the contact list. */
+    note?: string;
+};
+
+export type Resume = {
+    /** Path relative to /desktop/, e.g. 'resume.pdf' for static/desktop/resume.pdf. null = not added yet. */
+    file: string | null;
+    /** Free text such as 'January 2027'. */
+    updated: string | null;
+    skills: string[];
+};

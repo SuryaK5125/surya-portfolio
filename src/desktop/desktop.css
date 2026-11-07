@@ -1,16 +1,30 @@
-/* Desktop stub (M1b). Warm graphite + teal palette; system fonts only. */
+/*
+ * Desktop OS styles. Original early-2000s-inspired look:
+ * warm graphite surfaces, parchment windows, teal accent. System fonts only.
+ */
 :root {
     --dsk-wallpaper: #1f2b2a;
-    --dsk-wallpaper-edge: #141b1a;
+    --dsk-wallpaper-edge: #121918;
     --dsk-ink: #e8e1d3;
-    --dsk-muted: #a59d8e;
+    --dsk-muted-on-dark: #a59d8e;
+
     --dsk-accent: #3f8f86;
+    --dsk-accent-dark: #2c6a63;
     --dsk-accent-ink: #f4efe4;
-    --dsk-panel: #d9d2c3;
+
+    --dsk-panel: #e4ddcf;
+    --dsk-panel-sunk: #d6cebe;
     --dsk-panel-ink: #2a2622;
-    --dsk-panel-shade: #a8a092;
+    --dsk-panel-muted: #6d665c;
+    --dsk-bevel-light: #faf6ee;
+    --dsk-bevel-dark: #9d9587;
+    --dsk-rule: #c4bcad;
+
     --dsk-bar: #2b2724;
     --dsk-bar-edge: #47403a;
+
+    --dsk-font: Tahoma, Verdana, 'Segoe UI', 'DejaVu Sans', sans-serif;
+    --dsk-taskbar-h: 44px;
 }
 
 * {
@@ -28,9 +42,11 @@ body,
 body {
     background: var(--dsk-wallpaper);
     color: var(--dsk-ink);
-    font-family: Tahoma, Verdana, 'Segoe UI', sans-serif;
+    font-family: var(--dsk-font);
     font-size: 15px;
+    line-height: 1.45;
     user-select: none;
+    -webkit-font-smoothing: antialiased;
 }
 
 button {
@@ -39,7 +55,28 @@ button {
     cursor: pointer;
 }
 
+a {
+    color: var(--dsk-accent-dark);
+}
+
+h2,
+h3 {
+    margin: 0;
+}
+
+.dsk-svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+/* ---------------------------------------------------------------- Layout */
+
 .dsk-root {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -48,19 +85,30 @@ button {
 .dsk-surface {
     position: relative;
     flex: 1;
-    background: radial-gradient(
-        ellipse at 50% 40%,
-        var(--dsk-wallpaper) 55%,
-        var(--dsk-wallpaper-edge) 100%
-    );
+    overflow: hidden;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.015) 0 1px,
+            transparent 1px 3px
+        ),
+        radial-gradient(
+            ellipse at 50% 40%,
+            var(--dsk-wallpaper) 55%,
+            var(--dsk-wallpaper-edge) 100%
+        );
 }
 
-/* Icons */
+/* ----------------------------------------------------------------- Icons */
+
 .dsk-icons {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 10px;
+    height: 100%;
+    padding: 18px;
     width: max-content;
 }
 
@@ -73,17 +121,12 @@ button {
     padding: 10px 6px;
     background: none;
     border: 1px dotted transparent;
-}
-
-.dsk-icon svg {
-    fill: none;
-    stroke: var(--dsk-ink);
-    stroke-width: 1.4;
-    stroke-linejoin: round;
+    color: var(--dsk-ink);
 }
 
 .dsk-icon span {
-    padding: 1px 4px;
+    padding: 1px 5px;
+    text-align: center;
     text-shadow: 0 1px 0 #000;
 }
 
@@ -96,115 +139,676 @@ button {
 
 .dsk-icon:focus-visible {
     outline: none;
-    border-color: var(--dsk-muted);
+    border-color: var(--dsk-muted-on-dark);
 }
 
-/* Windows */
+/* --------------------------------------------------------------- Windows */
+
 .dsk-window {
     position: absolute;
-    width: 520px;
+    display: flex;
+    flex-direction: column;
+    min-width: 260px;
     background: var(--dsk-panel);
     color: var(--dsk-panel-ink);
     border: 2px solid;
-    border-color: #f2ecdf var(--dsk-panel-shade) var(--dsk-panel-shade) #f2ecdf;
-    box-shadow: 4px 6px 0 rgba(0, 0, 0, 0.35);
+    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
+        var(--dsk-bevel-dark) var(--dsk-bevel-light);
+    box-shadow: 5px 7px 0 rgba(0, 0, 0, 0.32);
+    animation: dsk-open 140ms ease-out;
+}
+
+.dsk-window[hidden] {
+    display: none;
+}
+
+.dsk-window:focus {
+    outline: none;
+}
+
+.dsk-window.is-maximized {
+    inset: 0;
+    width: auto;
+    height: auto;
+    box-shadow: none;
+}
+
+@keyframes dsk-open {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
 }
 
 .dsk-titlebar {
     display: flex;
+    flex: none;
     align-items: center;
-    justify-content: space-between;
-    padding: 4px 4px 4px 10px;
-    background: var(--dsk-panel-shade);
+    gap: 8px;
+    height: 34px;
+    padding: 0 4px 0 10px;
+    background: var(--dsk-bevel-dark);
     color: var(--dsk-panel-ink);
     font-weight: bold;
+    touch-action: none;
+}
+
+.dsk-titlebar.is-draggable {
+    cursor: grab;
+}
+
+.dsk-titlebar.is-draggable:active {
+    cursor: grabbing;
 }
 
 .dsk-window.is-active .dsk-titlebar {
+    background: linear-gradient(
+        90deg,
+        var(--dsk-accent-dark),
+        var(--dsk-accent)
+    );
+    color: var(--dsk-accent-ink);
+}
+
+.dsk-title {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dsk-controls {
+    display: flex;
+    gap: 3px;
+}
+
+.dsk-controls button {
+    position: relative;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    border: 1px solid;
+    border-color: var(--dsk-bevel-light) var(--dsk-panel-ink)
+        var(--dsk-panel-ink) var(--dsk-bevel-light);
+}
+
+.dsk-controls button:active {
+    border-color: var(--dsk-panel-ink) var(--dsk-bevel-light)
+        var(--dsk-bevel-light) var(--dsk-panel-ink);
+}
+
+/* Control glyphs drawn with CSS */
+.dsk-glyph-min,
+.dsk-glyph-max,
+.dsk-glyph-close {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+
+.dsk-glyph-min {
+    width: 10px;
+    height: 2px;
+    margin-bottom: 6px;
+    background: currentColor;
+}
+
+.dsk-glyph-max {
+    width: 11px;
+    height: 9px;
+    border: 1px solid currentColor;
+    border-top-width: 2px;
+}
+
+.dsk-glyph-close {
+    width: 12px;
+    height: 12px;
+}
+
+.dsk-glyph-close::before,
+.dsk-glyph-close::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: -1px;
+    width: 2px;
+    height: 14px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.dsk-glyph-close::after {
+    transform: rotate(-45deg);
+}
+
+.dsk-window-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    user-select: text;
+}
+
+/* -------------------------------------------------------- App content */
+
+.dsk-pane {
+    padding: 18px 22px 24px;
+}
+
+.dsk-pane > h2,
+.dsk-detail-head h2,
+.dsk-timeline-item h2,
+.dsk-about-text h2,
+.dsk-resume-head h2 {
+    font-size: 21px;
+    line-height: 1.25;
+}
+
+.dsk-pane p,
+.dsk-detail p {
+    margin: 0 0 10px;
+}
+
+.dsk-meta {
+    color: var(--dsk-accent-dark);
+    font-weight: bold;
+}
+
+.dsk-lead {
+    font-size: 16px;
+}
+
+.dsk-muted {
+    color: var(--dsk-panel-muted);
+}
+
+.dsk-section {
+    margin-top: 18px;
+}
+
+.dsk-section h3 {
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--dsk-rule);
+    color: var(--dsk-panel-muted);
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.dsk-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dsk-chips li {
+    padding: 2px 9px;
+    background: var(--dsk-panel-sunk);
+    border: 1px solid var(--dsk-rule);
+    font-size: 13px;
+}
+
+.dsk-bullets {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.dsk-bullets li {
+    margin-bottom: 4px;
+}
+
+.dsk-hint {
+    margin: 6px 0;
+    padding: 6px 10px;
+    border: 1px dashed var(--dsk-bevel-dark);
+    color: var(--dsk-panel-muted);
+    font-size: 13px;
+    font-style: italic;
+}
+
+.dsk-tag {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 1px 7px;
+    vertical-align: middle;
+    background: var(--dsk-panel-sunk);
+    border: 1px solid var(--dsk-bevel-dark);
+    color: var(--dsk-panel-muted);
+    font-size: 11px;
+    font-weight: normal;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.dsk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.dsk-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    border: 2px solid;
+    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
+        var(--dsk-bevel-dark) var(--dsk-bevel-light);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dsk-button:active {
+    border-color: var(--dsk-bevel-dark) var(--dsk-bevel-light)
+        var(--dsk-bevel-light) var(--dsk-bevel-dark);
+}
+
+.dsk-button.is-primary {
+    background: var(--dsk-accent);
+    color: var(--dsk-accent-ink);
+    border-color: #6fb7ae var(--dsk-accent-dark) var(--dsk-accent-dark) #6fb7ae;
+}
+
+.dsk-button.is-disabled {
+    cursor: default;
+    color: var(--dsk-panel-muted);
+    border-style: dashed;
+    border-color: var(--dsk-bevel-dark);
+}
+
+.dsk-text-button {
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--dsk-accent-dark);
+    text-decoration: underline;
+}
+
+.dsk-back {
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    background: var(--dsk-panel-sunk);
+    border: 1px solid var(--dsk-rule);
+}
+
+:focus-visible {
+    outline: 2px dotted var(--dsk-accent-dark);
+    outline-offset: 2px;
+}
+
+/* Projects: list + detail */
+.dsk-split {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    height: 100%;
+}
+
+.dsk-split-list {
+    overflow: auto;
+    background: var(--dsk-panel-sunk);
+    border-right: 1px solid var(--dsk-rule);
+}
+
+.dsk-split-detail {
+    overflow: auto;
+    padding: 18px 22px 24px;
+}
+
+.dsk-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dsk-list-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 10px 14px;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--dsk-rule);
+    text-align: left;
+}
+
+.dsk-list-item span {
+    color: var(--dsk-panel-muted);
+    font-size: 13px;
+}
+
+.dsk-list-item:hover {
+    background: var(--dsk-panel);
+}
+
+.dsk-list-item.is-selected {
     background: var(--dsk-accent);
     color: var(--dsk-accent-ink);
 }
 
-.dsk-close {
-    width: 24px;
-    height: 22px;
-    line-height: 1;
-    background: var(--dsk-panel);
-    color: var(--dsk-panel-ink);
-    border: 1px solid var(--dsk-panel-ink);
+.dsk-list-item.is-selected span {
+    color: var(--dsk-accent-ink);
+    opacity: 0.85;
 }
 
-.dsk-window-body {
-    padding: 16px 18px 20px;
-    line-height: 1.5;
+.dsk-detail-head {
+    margin-bottom: 4px;
 }
 
-.dsk-window-body p {
-    margin: 0 0 6px;
+/* Experience timeline */
+.dsk-timeline {
+    margin: 0;
+    padding: 0 0 0 18px;
+    list-style: none;
+    border-left: 2px solid var(--dsk-rule);
 }
 
-.dsk-muted {
-    color: #6d665c;
+.dsk-timeline-item {
+    position: relative;
+    margin-bottom: 22px;
 }
 
-/* Taskbar */
-.dsk-taskbar {
+.dsk-timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -25px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    background: var(--dsk-accent);
+    border: 2px solid var(--dsk-panel);
+}
+
+.dsk-timeline-item header {
+    margin-bottom: 6px;
+}
+
+.dsk-timeline-item .dsk-chips {
+    margin-top: 8px;
+}
+
+/* Who Am I? */
+.dsk-about {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.dsk-photo {
+    margin: 0;
+    padding: 6px;
+    background: var(--dsk-bevel-light);
+    border: 1px solid var(--dsk-rule);
+    box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.15);
+}
+
+.dsk-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.dsk-photo-placeholder {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    aspect-ratio: 4 / 5;
+    background: var(--dsk-panel-sunk);
+    color: var(--dsk-panel-muted);
+    font-size: 13px;
+}
+
+/* Resume */
+.dsk-resume-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dsk-resume-head .dsk-actions {
+    margin-top: 0;
+}
+
+.dsk-summary-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dsk-summary-list li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 5px 0;
+    border-bottom: 1px dotted var(--dsk-rule);
+}
+
+/* Contact */
+.dsk-contact-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dsk-contact-list li {
+    display: grid;
+    grid-template-columns: 20px 90px 1fr;
     align-items: center;
     gap: 10px;
-    height: 44px;
-    padding: 0 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--dsk-rule);
+}
+
+.dsk-contact-list a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    overflow-wrap: anywhere;
+}
+
+.dsk-contact-list .dsk-hint {
+    margin: 0;
+}
+
+.dsk-contact-label {
+    font-weight: bold;
+}
+
+/* ---------------------------------------------------- Taskbar and menu */
+
+.dsk-taskbar {
+    position: relative;
+    z-index: 1000;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: var(--dsk-taskbar-h);
+    padding: 0 8px;
     background: var(--dsk-bar);
     border-top: 2px solid var(--dsk-bar-edge);
 }
 
-.dsk-owner {
-    padding: 4px 12px;
+.dsk-start {
+    padding: 5px 14px;
     background: var(--dsk-accent);
     color: var(--dsk-accent-ink);
+    border: 2px solid;
+    border-color: #6fb7ae var(--dsk-accent-dark) var(--dsk-accent-dark) #6fb7ae;
     font-weight: bold;
     letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.dsk-start.is-open {
+    border-color: var(--dsk-accent-dark) #6fb7ae #6fb7ae var(--dsk-accent-dark);
+    background: var(--dsk-accent-dark);
 }
 
 .dsk-tasks {
     display: flex;
     flex: 1;
     gap: 6px;
+    min-width: 0;
     overflow: hidden;
 }
 
 .dsk-task {
-    padding: 4px 12px;
-    max-width: 180px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 190px;
+    padding: 5px 10px;
     background: transparent;
     border: 1px solid var(--dsk-bar-edge);
+    color: var(--dsk-ink);
+}
+
+.dsk-task span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .dsk-task.is-active {
     background: var(--dsk-bar-edge);
+    border-color: var(--dsk-muted-on-dark);
+}
+
+.dsk-task.is-minimized {
+    color: var(--dsk-muted-on-dark);
+    font-style: italic;
 }
 
 .dsk-clock {
+    flex: none;
     padding: 4px 10px;
     border: 1px solid var(--dsk-bar-edge);
     font-variant-numeric: tabular-nums;
 }
 
-/* Narrow screens (standalone on phones): windows become full-width sheets */
-@media (max-width: 600px) {
-    .dsk-icons {
-        flex-direction: row;
-        flex-wrap: wrap;
-        width: auto;
-    }
+.dsk-menu {
+    position: absolute;
+    left: 8px;
+    bottom: calc(var(--dsk-taskbar-h) + 4px);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    min-width: 230px;
+    padding-bottom: 6px;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    border: 2px solid;
+    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
+        var(--dsk-bevel-dark) var(--dsk-bevel-light);
+    box-shadow: 4px 6px 0 rgba(0, 0, 0, 0.32);
+    animation: dsk-open 120ms ease-out;
+}
 
-    .dsk-window {
-        top: 8px !important;
-        left: 8px !important;
-        right: 8px;
-        width: auto;
+.dsk-menu-header {
+    margin-bottom: 6px;
+    padding: 12px 14px;
+    background: linear-gradient(
+        90deg,
+        var(--dsk-accent-dark),
+        var(--dsk-accent)
+    );
+    color: var(--dsk-accent-ink);
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.dsk-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    background: none;
+    border: none;
+    text-align: left;
+}
+
+.dsk-menu-item:hover,
+.dsk-menu-item:focus-visible {
+    background: var(--dsk-accent);
+    color: var(--dsk-accent-ink);
+    outline: none;
+}
+
+.dsk-menu hr {
+    width: calc(100% - 20px);
+    margin: 6px auto;
+    border: none;
+    border-top: 1px solid var(--dsk-rule);
+}
+
+/* ------------------------------------------------------ Compact (phones) */
+
+.is-compact .dsk-icons {
+    flex-direction: row;
+    width: auto;
+    height: auto;
+    justify-content: center;
+}
+
+.is-compact .dsk-icon {
+    width: 100px;
+}
+
+.is-compact .dsk-window {
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    border-width: 0;
+    box-shadow: none;
+}
+
+.is-compact .dsk-split {
+    display: block;
+}
+
+.is-compact .dsk-about {
+    grid-template-columns: 1fr;
+}
+
+.is-compact .dsk-photo {
+    max-width: 220px;
+}
+
+.is-compact .dsk-contact-list li {
+    grid-template-columns: 20px 1fr;
+}
+
+.is-compact .dsk-contact-list li > :last-child {
+    grid-column: 1 / -1;
+}
+
+.is-compact .dsk-start {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dsk-window,
+    .dsk-menu {
+        animation: none;
     }
 }
