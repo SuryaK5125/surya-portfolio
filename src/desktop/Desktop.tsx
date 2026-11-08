@@ -7,6 +7,10 @@ import StartMenu from './components/StartMenu';
 import { useCompactMode } from './hooks/useCompactMode';
 import { getWallpaper, useWallpaper, wallpaperStyle } from './hooks/useWallpaper';
 import { profile } from './content/profile';
+import { minecraftTheme } from './content/theme';
+import { useTheme } from './hooks/useTheme';
+import { useKonami } from './hooks/useKonami';
+import { safeUrl } from './util';
 
 const MARGIN = 8;
 const CASCADE = { x: 168, y: 28, step: 30, count: 6 };
@@ -18,7 +22,21 @@ const Desktop: React.FC = () => {
     const [windows, setWindows] = useState<WindowState[]>([]);
     const [menuOpen, setMenuOpen] = useState(false);
     const [wallpaperId, setWallpaper] = useWallpaper();
+    const [theme, toggleTheme] = useTheme();
+    const [toast, setToast] = useState<string | null>(null);
     const zCounter = useRef(0);
+
+    // Konami code toggles the Minecraft-inspired theme
+    useKonami(() => {
+        const next = toggleTheme();
+        setToast(next === 'minecraft' ? 'Minecraft mode on. Repeat the code to go back.' : 'Back to Aero.');
+    });
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = window.setTimeout(() => setToast(null), 3200);
+        return () => window.clearTimeout(timer);
+    }, [toast]);
     // Windows hidden by "Show desktop", restored by clicking it again.
     const peeked = useRef<AppId[]>([]);
 
@@ -123,16 +141,25 @@ const Desktop: React.FC = () => {
     }, [menuOpen]);
 
     const contextValue = useMemo(
-        () => ({ openApp, compact, wallpaperId, setWallpaper }),
-        [openApp, compact, wallpaperId, setWallpaper]
+        () => ({ openApp, compact, wallpaperId, setWallpaper, theme }),
+        [openApp, compact, wallpaperId, setWallpaper, theme]
     );
+
+    // The Minecraft theme brings its own wallpaper (CSS) unless a screenshot is configured
+    const themeWallpaper = safeUrl(minecraftTheme.wallpaper);
+    const surfaceStyle: React.CSSProperties =
+        theme === 'minecraft'
+            ? themeWallpaper
+                ? { background: `#2b4a1f url("${themeWallpaper}") center / cover no-repeat` }
+                : {}
+            : wallpaperStyle(getWallpaper(wallpaperId));
 
     return (
         <DesktopContext.Provider value={contextValue}>
             <div className={`dsk-root${compact ? ' is-compact' : ''}`}>
                 <main
                     className="dsk-surface"
-                    style={wallpaperStyle(getWallpaper(wallpaperId))}
+                    style={surfaceStyle}
                     ref={surfaceRef}
                     onMouseDown={() => setMenuOpen(false)}
                 >
@@ -179,6 +206,12 @@ const Desktop: React.FC = () => {
                         );
                     })}
                 </main>
+
+                {toast && (
+                    <div className="dsk-toast" role="status" aria-live="polite">
+                        {toast}
+                    </div>
+                )}
 
                 {menuOpen && <StartMenu owner={profile.name} onOpen={openApp} />}
 
