@@ -19,8 +19,11 @@ export default class Stage {
         room.name = 'RoomShell';
         // Subtle vertex variation gives the existing plain surfaces depth without
         // adding image assets, high frequency noise or distracting decoration.
-        const surface = (w: number, h: number, color: number, variation: number) => {
-            const geometry = new THREE.PlaneGeometry(w, h, 36, 16);
+        // `extendTop` grows the plane upwards without changing the shading of
+        // the original area (the variation is computed in the same local space).
+        const surface = (w: number, h: number, color: number, variation: number, extendTop = 0) => {
+            const geometry = new THREE.PlaneGeometry(w, h + extendTop, 36, Math.round(16 * (h + extendTop) / h));
+            geometry.translate(0, extendTop / 2, 0);
             const base = new THREE.Color(color).convertSRGBToLinear();
             const colors: number[] = [];
             const positions = geometry.getAttribute('position');
@@ -35,7 +38,9 @@ export default class Stage {
             mesh.receiveShadow = true;
             return mesh;
         };
-        const wall = surface(9000, 3400, 0x77736b, .13);
+        // Extended above the camera's highest orbit so the free camera never
+        // looks over the top edge of the wall into the void.
+        const wall = surface(9000, 3400, 0x77736b, .13, 1800);
         wall.name = 'WarmPlasterWall';
         wall.position.set(0, FLOOR_Y + 1700, WALL_Z);
         const floor = surface(9000, 6000, 0x48413a, .17);

@@ -2029,6 +2029,10 @@ h2, h3 {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
+    /* When the path is too long, clip the leading crumbs so the current
+       folder stays visible (like Windows 7); short paths stay left-aligned. */
+    flex: 0 1 auto;
+    justify-content: flex-end;
 }
 .fx-address li {
     display: inline-flex;

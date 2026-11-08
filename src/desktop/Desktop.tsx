@@ -19,6 +19,8 @@ const Desktop: React.FC = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [wallpaperId, setWallpaper] = useWallpaper();
     const zCounter = useRef(0);
+    // Windows hidden by "Show desktop", restored by clicking it again.
+    const peeked = useRef<AppId[]>([]);
 
     const getBounds = useCallback((): Bounds => {
         const surface = surfaceRef.current;
@@ -190,7 +192,18 @@ const Desktop: React.FC = () => {
                     onOpenApp={openApp}
                     onShowDesktop={() => {
                         setMenuOpen(false);
-                        setWindows((current) => current.map((w) => ({ ...w, minimized: true })));
+                        setWindows((current) => {
+                            const shown = current.filter((w) => !w.minimized).map((w) => w.id);
+                            if (shown.length) {
+                                // First click hides everything and remembers what was showing.
+                                peeked.current = shown;
+                                return current.map((w) => ({ ...w, minimized: true }));
+                            }
+                            // Second click (nothing restored in between) brings those windows back.
+                            const restore = peeked.current;
+                            peeked.current = [];
+                            return current.map((w) => restore.indexOf(w.id) !== -1 ? { ...w, minimized: false } : w);
+                        });
                     }}
                 />
             </div>

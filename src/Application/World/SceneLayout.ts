@@ -78,6 +78,9 @@ export const CAMERA = {
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
         // Dolly back on viewports narrower than the reference aspect
         referenceAspect: 16 / 9,
+        // Cap for portrait phones: beyond this the camera leaves the room and
+        // the desk shrinks to a speck; at 2× the laptop and both speakers fit.
+        maxDolly: 2,
     },
     drawer: {
         position: v(-670, 930, 1240),
@@ -101,7 +104,9 @@ export const CAMERA = {
     orbit: {
         minDistance: 350,
         maxDistance: 3500,
-        maxAzimuth: deg(100),
+        // Below 90° so the free camera can't swing behind the wall plane
+        // (WALL_Z) or into the side of a speaker at close range.
+        maxAzimuth: deg(75),
     },
     monitor: {
         // Distance multiplier beyond an exact fit, so a sliver of bezel shows
