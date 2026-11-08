@@ -1,4 +1,8 @@
 const sources: Resource[] = [
+    { name: 'cartierModel', type: 'gltfModel', path: 'models/Props/cartier.glb' },
+    { name: 'tomFordModel', type: 'gltfModel', path: 'models/Props/tom-ford.glb' },
+    { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.glb' },
+    { name: 'cherryTreeModel', type: 'gltfModel', path: 'models/Props/cherry-tree.glb' },
     { name: 'xoPoster', type: 'texture', path: 'textures/posters/xo.jpg' },
     { name: 'hobPoster', type: 'texture', path: 'textures/posters/house-of-balloons.jpg' },
     {
@@ -7,6 +11,13 @@ const sources: Resource[] = [
         name: 'laptopModel',
         type: 'gltfModel',
         path: 'models/Laptop/laptop.glb',
+    },
+    {
+        // LEGO 10295 Porsche 911 by Sleepy Sea Otter, CC-BY-4.0 (see ASSETS.md);
+        // built by tools/model-pipeline/blender/optimize_porsche.py + build-porsche.js
+        name: 'porscheModel',
+        type: 'gltfModel',
+        path: 'models/Porsche/porsche.glb',
     },
     {
         // Bookshelf speaker by rendysix, CC-BY-4.0 (see ASSETS.md);

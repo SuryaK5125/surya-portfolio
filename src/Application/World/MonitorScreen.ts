@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import Application from '../Application';
-import Camera from '../Camera/Camera';
+import Camera, { CameraKey } from '../Camera/Camera';
 import EventEmitter from '../Utils/EventEmitter';
 import { ScreenFrame } from './ScreenFrame';
 
@@ -115,7 +115,8 @@ export default class MonitorScreen extends EventEmitter {
     frame: ScreenFrame;
     cssSize: { w: number; h: number };
     group: THREE.Group;
-    prevInComputer: boolean;
+    prevInComputer = false;
+    monitorActive = false;
     shouldLeaveMonitor: boolean;
     inComputer: boolean;
     mouseClickInProgress: boolean;
@@ -165,22 +166,21 @@ export default class MonitorScreen extends EventEmitter {
                 // @ts-ignore
                 this.inComputer = event.inComputer;
 
-                if (this.inComputer && !this.prevInComputer) {
-                    this.camera.trigger('enterMonitor');
-                }
+                // Hover only updates pointer state; entering requires mousedown.
 
                 if (
                     !this.inComputer &&
                     this.prevInComputer &&
-                    !this.mouseClickInProgress
+                    !this.mouseClickInProgress && this.monitorActive
                 ) {
+                    this.monitorActive = false;
                     this.camera.trigger('leftMonitor');
                 }
 
                 if (
                     !this.inComputer &&
                     this.mouseClickInProgress &&
-                    this.prevInComputer
+                    this.prevInComputer && this.monitorActive
                 ) {
                     this.shouldLeaveMonitor = true;
                 } else {
@@ -198,6 +198,12 @@ export default class MonitorScreen extends EventEmitter {
             (event) => {
                 // @ts-ignore
                 this.inComputer = event.inComputer;
+                const isScreen = this.inComputer || (event.target as HTMLElement).id === 'computer-screen';
+                const key = this.camera.currentKeyframe;
+                if (isScreen && !this.camera.freeCam && !this.camera.targetKeyframe && (key === CameraKey.DESK || key === CameraKey.IDLE)) {
+                    this.monitorActive = true;
+                    this.camera.trigger('enterMonitor');
+                }
                 this.application.mouse.trigger('mousedown', [event]);
 
                 this.mouseClickInProgress = true;
@@ -213,6 +219,7 @@ export default class MonitorScreen extends EventEmitter {
                 this.application.mouse.trigger('mouseup', [event]);
 
                 if (this.shouldLeaveMonitor) {
+                    this.monitorActive = false;
                     this.camera.trigger('leftMonitor');
                     this.shouldLeaveMonitor = false;
                 }

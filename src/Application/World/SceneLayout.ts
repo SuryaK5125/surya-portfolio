@@ -48,15 +48,19 @@ export const SPEAKERS = {
     right: { position: v(470, 0, -320), rotationY: deg(-10) },
 };
 
-// Temporary placeholder geometry (replaced by authored models later)
-export const FRAGRANCE_DISPLAY = {
+// Tabletop cherry tree (miniature / bonsai presentation).
+export const CHERRY_TREE = {
     position: v(-770, 0, -360),
     rotationY: deg(12),
 };
 
+// LEGO 10295 Porsche 911 (GLB is real size: about 356 × 160 × 109 mm, nose +X)
+export const HEADPHONES = {
+    position: v(-790, 0, 85),
+    rotationY: deg(-12),
+};
+
 export const LEGO_CAR = {
-    // LEGO 10295 is about 350 × 150 × 100 mm
-    size: v(350, 100, 150),
     position: v(430, 0, 80),
     rotationY: deg(-18),
 };
@@ -67,17 +71,17 @@ export const CAMERA = {
     near: 5,
     far: 20000,
     desk: {
-        // Frame the full A3/A4 poster stack as well as the laptop.
-        position: v(-50, 620, 1500),
-        focalPoint: v(-50, 245, -170),
+        // Include the poster stack and fully extended top drawer.
+        position: v(-150, 800, 2050),
+        focalPoint: v(-150, 160, -100),
         // Parallax (mm) at the edges of the viewport
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
         // Dolly back on viewports narrower than the reference aspect
         referenceAspect: 16 / 9,
     },
     idle: {
-        focalPoint: v(-120, 175, -150),
-        radius: 2000,
+        focalPoint: v(-120, 110, -150),
+        radius: 2550,
         height: 760,
         heightBob: 140,
         sweep: deg(36),
