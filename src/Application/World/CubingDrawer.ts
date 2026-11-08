@@ -188,8 +188,10 @@ export default class CubingDrawer {
         return null;
     }
 
-    setOpen(open: boolean) {
+    setOpen(open: boolean, input?: Event) {
+        const changed = this.open !== open;
         this.open = open;
+        if (changed && input?.isTrusted) UIEventBus.dispatch('sceneSound', { cue: open ? 'drawer-open' : 'drawer-close', input });
         this.recordsPanel.hide();
         const camera = this.application.camera;
         if (!camera.freeCam) camera.transition(open ? CameraKey.DRAWER : CameraKey.DESK, 1000);
@@ -208,7 +210,7 @@ export default class CubingDrawer {
         const close = document.createElement('button');
         close.type = 'button'; close.textContent = 'Close drawer';
         close.title = 'Close drawer and return to desk (Esc)';
-        close.addEventListener('click', () => this.setOpen(false));
+        close.addEventListener('click', (event) => this.setOpen(false, event));
         this.viewButton = document.createElement('button'); this.viewButton.type = 'button';
         this.viewButton.addEventListener('click', () => {
             const camera = this.application.camera;
@@ -220,7 +222,7 @@ export default class CubingDrawer {
         this.controls.append(this.caption, this.recordsButton, close, this.viewButton);
         document.body.appendChild(this.controls);
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && this.open && this.canInteract()) this.setOpen(false);
+            if (event.key === 'Escape' && this.open && this.canInteract()) this.setOpen(false, event);
         });
     }
 
@@ -256,7 +258,7 @@ export default class CubingDrawer {
             const hit = this.hit(event.clientX, event.clientY);
             if (!hit) return;
             event.preventDefault(); event.stopImmediatePropagation();
-            if (hit === this.front) this.setOpen(!this.open);
+            if (hit === this.front) this.setOpen(!this.open, event);
             else { this.recordsPanel.setHovered(true); this.recordsPanel.show('click'); }
         }, true);
     }

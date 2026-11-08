@@ -16,6 +16,7 @@ Every visual and audio asset the site ships must appear here with its origin and
 | LEGO 10295 Porsche 911 model | `static/models/Porsche/porsche.glb` | Sleepy Sea Otter; optimised by `tools/model-pipeline/blender/optimize_porsche.py` + `build-porsche.js` (see [PORSCHE.md](tools/model-pipeline/PORSCHE.md)) | [Sketchfab](https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52) | CC-BY-4.0. Credit is on the site, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the GLB metadata. Depicts LEGO and Porsche products and the Porsche crest (trademarks). | Yes |
 | Room surfaces: painted plaster wall, micro-cement floor, painted skirting | `src/Application/World/Stage.ts`, `src/Application/Utils/SurfaceTextures.ts` | Geometry in code; tileable textures generated procedurally at start-up (seeded value noise) | Original | Project (MIT) | Yes |
 | Contact shadows (soft footprints under objects, wall/floor occlusion) | `src/Application/World/ContactShadows.ts` | Gradients generated on a canvas in code | Original | Project (MIT) | Yes |
+| Interaction sounds (laptop controls, drawer slide) | `src/Application/Audio/AudioSources.ts` | Original Web Audio oscillator, seeded noise and envelope recipes; no recordings, system sounds or external assets | Original code | Project (MIT) | Yes |
 | Scene lighting and reflections | `src/Application/World/Lighting.ts` | three.js lights + procedural `RoomEnvironment` | Original code | Project (MIT) | Yes |
 | Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
 | Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original (Codex, 2371dd8) | Project (MIT) | Yes |
@@ -87,6 +88,6 @@ These files under `static/` came from the original project, and their provenance
 | `static/models/World/baked_environment.jpg` | Original texture, kept unmodified; excluded from the build |
 | `static/models/{Computer,Decor}/**` | No longer used by the scene, and excluded from the build |
 | `static/textures/monitor/**` (screen layers, static videos) | No longer used by the scene, and excluded from the build |
-| `static/audio/**` | **Still shipped.** Replace in M10 (CC0 or self-recorded) |
+| `static/audio/**` | **Removed.** All 17 inherited recordings deleted; no audio files shipped. Replaced by original opt-in synthesis; see [AUDIO.md](AUDIO.md). |
 | `static/textures/UI/*.svg` | **Still shipped.** Replace in M11 |
 | `static/images/favicon.ico` | **Still shipped.** Replace in M13 |

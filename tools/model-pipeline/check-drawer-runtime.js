@@ -34,6 +34,8 @@ function load(relative){
   if(name==='../Application')return {default:class{constructor(){return app;}}};
   if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer'}};
   if(name==='./SceneLayout')return {HENRY_DESK};
+  // Browser QA covers the real walnut finish; this fixture exercises geometry/input.
+  if(name==='./DeskFinish')return {deskMaterials:()=>({woodFlat:new THREE.MeshBasicMaterial(),brassFlat:new THREE.MeshBasicMaterial()}),planarUV:()=>{}};
   if(name==='../UI/EventBus')return {default:{dispatch(name,value){viewEvents.push({name,value});}}};
   if(name.startsWith('.'))return load(path.relative(root,path.resolve(path.dirname(filename),name+'.ts')));
   return require(name);
@@ -66,7 +68,8 @@ console.log(`Original timer: ${timerSize.x.toFixed(1)} x ${timerSize.z.toFixed(1
 closed.forEach((b,i)=>{assert(b.max.y<top-8,'prop hits cabinet');assert(Math.abs(b.min.y-(bottom+18+2.7))<.05,'prop floats above the plain liner');for(const other of closed.slice(i+1))assert(!b.intersectsBox(other),'props overlap');});
 const front=new THREE.Vector3((-3.45813-1.76203)/2*scale,-.95*scale+HENRY_DESK.position.y,1.60541*scale+HENRY_DESK.position.z);
 function eventAt(point){const p=point.clone().project(app.camera.instance);return {button:0,clientX:(p.x+1)*640,clientY:(1-p.y)*360,target:document.body};}
-const click=eventAt(front);dispatch('mousemove',click);assert.equal(document.body.style.cursor,'pointer');dispatch('mousedown',click);assert(drawer.open&&click.stopped);assert.equal(transitions.at(-1),'drawer');
+const click={...eventAt(front),isTrusted:true,type:'mousedown'};dispatch('mousemove',click);assert.equal(document.body.style.cursor,'pointer');dispatch('mousedown',click);assert(drawer.open&&click.stopped);assert.equal(transitions.at(-1),'drawer');
+assert.equal(viewEvents.filter(e=>e.name==='sceneSound'&&e.value.cue==='drawer-open').length,1,'trusted handle must emit one open sound');
 const lower=eventAt(front.clone().add(new THREE.Vector3(0,-150,0)));dispatch('mousedown',lower);assert(!lower.stopped,'lower drawer must remain fixed');
 for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);
 assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,290);
@@ -101,10 +104,18 @@ async function run(){
  drawer.viewButton.fire('click');assert(drawer.open&&drawer.recordsButton.disabled,'desk view must leave drawer open and disable its distant records control');
  assert.equal(transitions.at(-1),'desk');assert(panel.element.hidden);assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:false});
  drawer.viewButton.fire('click');assert(drawer.open&&!drawer.recordsButton.disabled);assert.equal(transitions.at(-1),'drawer');assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:true});
- const close=eventAt(front.clone().add(new THREE.Vector3(0,0,290)));dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
+ assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,1,'records and camera-only controls must stay silent');
+ const close={...eventAt(front.clone().add(new THREE.Vector3(0,0,290))),isTrusted:true,type:'mousedown'};dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
+ assert.equal(viewEvents.filter(e=>e.name==='sceneSound'&&e.value.cue==='drawer-close').length,1,'trusted handle must emit one close sound');
  for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert(panel.element.hidden);
  contents.forEach((o,i)=>assert(new THREE.Box3().setFromObject(o).min.distanceTo(closed[i].min)<.001,'closed position drift'));
  drawer.setOpen(true);for(let i=0;i<10;i++)drawer.update();const partial=drawer.moving.position.z;drawer.setOpen(false);drawer.update();assert(drawer.moving.position.z>0&&drawer.moving.position.z<partial,'reversing should not snap');
- console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, and return without drift');
+ assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,2,'programmatic drawer movement must stay silent');
+ drawer.setOpen(true,click);drawer.setOpen(true,click);
+ drawer.controls.children[2].fire('click',{isTrusted:true,type:'click'});
+ assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,4,'close control must sound once; unchanged state must stay silent');
+ drawer.setOpen(true);dispatch('keydown',{key:'Escape',isTrusted:true,type:'keydown'});
+ assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,5,'Escape close must emit a physical drawer sound');
+ console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, return without drift, trusted physical drawer cues and silent camera/records/programmatic actions');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

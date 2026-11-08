@@ -38,9 +38,8 @@ module.exports = {
                             '**/textures/monitor/layers/compressed/reflection-compressed.png',
                             '**/textures/monitor/cursors/**',
                             '**/textures/environmentMap/**',
-                            '**/audio/radio/**',
-                            '**/audio/computer/**',
-                            '**/audio/atmosphere/office.ogg',
+                            // No recorded audio: all effects are opt-in Web Audio synthesis.
+                            '**/audio/**',
                             // Original project's models and screen layers,
                             // no longer used by the scene (see ASSETS.md)
                             '**/models/Computer/**',
@@ -119,14 +118,6 @@ module.exports = {
                 type: 'asset/resource',
                 generator: {
                     filename: 'assets/images/[hash][ext]',
-                },
-            },
-            // Audio
-            {
-                test: /\.(mp3|wav)$/,
-                loader: 'file-loader',
-                options: {
-                    name: '[path][name].[ext]',
                 },
             },
             // Fonts

@@ -27,10 +27,6 @@ const DESKTOP_SRC = 'desktop/';
 const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup'];
 const MAX_KEY_LENGTH = 32;
 
-// The overlay UI (InfoOverlay, FreeCamToggle) posts these to its
-// own window to trigger the typing sound in AudioSources.
-const AUTO_TYPE_PREFIX = '_AUTO_';
-
 type BridgeMessage = {
     type: string;
     clientX?: number;
@@ -73,15 +69,6 @@ function validateBridgeMessage(
         }
 
         return { type: data.type };
-    }
-
-    // 2. This page itself: only the overlay's auto-type sound channel.
-    if (event.source === window) {
-        return data.type === 'keydown' &&
-            isValidKey(data.key) &&
-            data.key.startsWith(AUTO_TYPE_PREFIX)
-            ? { type: data.type, key: data.key }
-            : null;
     }
 
     return null;
@@ -358,7 +345,7 @@ export default class MonitorScreen extends EventEmitter {
         const iframe = document.createElement('iframe');
 
         // Bubble validated desktop input events into the main application, so
-        // we can affect the camera and play sounds. Registered once.
+        // we can affect the camera. Registered once; sound uses a separate semantic channel.
         this.initializeMessageBridge(iframe);
 
         iframe.src = DESKTOP_SRC;

@@ -1,208 +1,141 @@
-import * as THREE from 'three';
-import Application from '../Application';
-import { AmbienceAudio, ComputerAudio } from './AudioSources';
-import UIEventBus from '../UI/EventBus';
+import { SoundCue, SoundVoice, synthesize } from './AudioSources';
 
-const POS_DEBUG = false;
-// World units are millimetres
-const DEFAULT_REF_DISTANCE = 1500;
-export default class Audio {
-    application: Application;
-    listener: THREE.AudioListener;
-    context: AudioContext;
-    loadedAudio: { [key in string]: LoadedAudio };
-    audioPool: { [key in string]: THREE.PositionalAudio | THREE.Audio };
-    audioSources: {
-        computer: ComputerAudio;
-        ambience: AmbienceAudio;
-    };
-    scene: THREE.Scene;
+const isGesture = (event?: Event) => !!event?.isTrusted &&
+    ['click', 'mousedown', 'pointerdown', 'keydown', 'touchend'].indexOf(event.type) !== -1;
+const isCue = (cue: unknown): cue is SoundCue =>
+    ['tap', 'dismiss', 'drawer-open', 'drawer-close'].indexOf(cue as string) !== -1;
+
+type SoundWindow = Window & { webkitAudioContext?: typeof AudioContext };
+type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } };
+
+/** One shared, opt-in audio context for the scene and its same-origin desktop. */
+export default class AudioManager {
+    private context?: AudioContext;
+    private master?: GainNode;
+    private muted = true;
+    private generation = 0;
+    private lastPlay = -Infinity;
+    private voices = new Set<SoundVoice>();
+    private drawerVoice?: SoundVoice;
 
     constructor() {
-        this.application = new Application();
-        this.listener = new THREE.AudioListener();
-        this.application.camera.instance.add(this.listener);
-        this.loadedAudio = this.application.resources.items.audio;
-        this.scene = this.application.scene;
-        this.audioPool = {};
-
-        this.audioSources = {
-            computer: new ComputerAudio(this),
-            ambience: new AmbienceAudio(this),
-        };
-
-        UIEventBus.on('loadingScreenDone', () => {
-            setTimeout(() => {
-                const AudioContext =
-                    // @ts-ignore
-                    window.AudioContext || window.webkitAudioContext;
-                this.context = new AudioContext();
-                this.context.resume();
-            }, 100);
-        });
-
-        // The room opens without a click, so browsers may hold audio until the
-        // visitor's first interaction; resume the scene's context then.
-        const resume = () => {
-            const context = this.listener.context;
-            if (context.state === 'running') {
-                ['pointerdown', 'keydown', 'touchend'].forEach((type) =>
-                    document.removeEventListener(type, resume, true)
-                );
-                return;
-            }
-            context.resume();
-        };
-        ['pointerdown', 'keydown', 'touchend'].forEach((type) =>
-            document.addEventListener(type, resume, true)
-        );
-
-        UIEventBus.on('muteToggle', (mute: boolean) => {
-            this.listener.setMasterVolume(mute ? 0 : 1);
-        });
+        // No context, buffers or nodes are created until Sound on is clicked.
+        document.addEventListener('muteToggle', this.onToggle);
+        document.addEventListener('sceneSound', this.onSceneSound);
+        document.addEventListener('visibilitychange', this.onVisibility);
+        window.addEventListener('message', this.onDesktopSound);
+        window.addEventListener('pagehide', this.onPageHide);
     }
 
-    playAudio(
-        sourceName: string,
-        options: {
-            volume?: number;
-            randDetuneScale?: number;
-            loop?: boolean;
-            filter?: {
-                type: BiquadFilterType;
-                frequency: number;
-            };
-            position?: THREE.Vector3;
-            refDistance?: number;
-            pitch?: number;
-        } = {}
-    ) {
-        // Resume context if it's suspended
-        if (this.context) this.context.resume();
+    private publish() {
+        document.dispatchEvent(new CustomEvent('soundState', { detail: this.muted }));
+    }
 
-        // Get the audio source
-        sourceName = this.getRandomVariant(sourceName);
+    private onToggle = (event: Event) => {
+        const detail = (event as CustomEvent).detail;
+        if (!detail || typeof detail.muted !== 'boolean') return;
+        this.setMuted(detail.muted, detail.input);
+    };
 
-        // Setup
-        const buffer = this.loadedAudio[sourceName];
-        const poolKey = sourceName + '_' + Object.keys(this.audioPool).length;
-
-        let audio: THREE.Audio<any> | THREE.PositionalAudio = new THREE.Audio(
-            this.listener
-        );
-
-        if (options.position) {
-            audio = new THREE.PositionalAudio(this.listener);
-
-            // @ts-ignore
-            audio.setRefDistance(options.refDistance || DEFAULT_REF_DISTANCE);
-            // @ts-ignore
-            // audio.setDistanceModel('linear');
-
-            const extraMaterialOptions = !POS_DEBUG
-                ? {
-                      transparent: true,
-                      opacity: 0,
-                  }
-                : {};
-
-            const sphere = new THREE.SphereGeometry(10, 8, 8);
-            const material = new THREE.MeshBasicMaterial({
-                color: 0xff0000,
-                ...extraMaterialOptions,
+    private setMuted(muted: boolean, input?: Event) {
+        if (!muted && !isGesture(input)) return;
+        const generation = ++this.generation;
+        this.muted = muted;
+        this.silence();
+        if (muted) { this.publish(); return; }
+        try {
+            if (!this.context) {
+                const Context = window.AudioContext || (window as SoundWindow).webkitAudioContext;
+                if (!Context) throw new Error('Web Audio unavailable');
+                this.context = new Context();
+                this.master = this.context.createGain();
+                this.master.gain.value = 0;
+                this.master.connect(this.context.destination);
+            }
+            const context = this.context;
+            // Called synchronously inside the toggle's real click/keyboard activation.
+            const resumed = context.resume();
+            this.publish();
+            Promise.resolve(resumed).then(() => {
+                if (generation !== this.generation || this.muted) return;
+                if (context.state !== 'running') { this.muted = true; this.publish(); return; }
+                this.master!.gain.setValueAtTime(0.2, context.currentTime);
+            }).catch(() => {
+                if (generation !== this.generation) return;
+                this.muted = true; this.silence(); this.publish();
             });
-            const mesh = new THREE.Mesh(sphere, material);
-
-            mesh.position.copy(options.position);
-            mesh.name = poolKey;
-            this.scene.add(mesh);
-        }
-        audio.setBuffer(buffer);
-
-        if (options.filter) {
-            const ac = audio.context;
-            const filter = ac.createBiquadFilter();
-            filter.type = options.filter.type; // Low pass filter
-            filter.frequency.setValueAtTime(
-                options.filter.frequency,
-                ac.currentTime
-            );
-            // filter.frequency.linearRampToValueAtTime(2400, ac.currentTime + 2);
-
-            audio.setFilter(filter);
-        }
-
-        // Set options
-        audio.setLoop(options.loop ? true : false);
-        audio.setVolume(options.volume || 1);
-
-        audio.play();
-
-        // add a filter to the audio
-
-        // Calculate detune
-        const detuneAmount =
-            (Math.random() * 200 - 100) *
-            (options.randDetuneScale ? options.randDetuneScale : 0);
-
-        // Set detune after .play is called
-        audio.setDetune(detuneAmount);
-
-        if (options.pitch) {
-            audio.setDetune(options.pitch * 100);
-        }
-
-        // Add to pool
-        if (audio.source) {
-            audio.source.onended = () => {
-                delete this.audioPool[poolKey];
-                if (options.position) {
-                    const positionalObject =
-                        this.scene.getObjectByName(poolKey);
-                    if (positionalObject) {
-                        this.scene.remove(positionalObject);
-                    }
-                }
-            };
-            this.audioPool[poolKey] = audio;
-        }
-        return poolKey;
-    }
-
-    setAudioFilterFrequency(audio: string, frequency: number) {
-        const a = this.audioPool[audio];
-
-        if (a) {
-            const ac = a.context;
-            const filter = a.getFilter() as BiquadFilterNode;
-            // clamp the frequency between 0 and 22500
-            const f = Math.max(0, Math.min(22050, frequency));
-
-            filter.frequency.setValueAtTime(f, ac.currentTime);
+        } catch (_) {
+            this.muted = true; this.silence(); this.publish();
         }
     }
 
-    setAudioVolume(audio: string, volume: number) {
-        const a = this.audioPool[audio];
-        if (a) {
-            a.setVolume(volume);
+    private onSceneSound = (event: Event) => {
+        const detail = (event as CustomEvent).detail;
+        if (detail && isCue(detail.cue) && isGesture(detail.input)) this.play(detail.cue);
+    };
+
+    private onDesktopSound = (event: MessageEvent) => {
+        const screen = document.getElementById('computer-screen') as HTMLIFrameElement | null;
+        if (!screen?.contentWindow || event.source !== screen.contentWindow || event.origin !== window.location.origin) return;
+        const data = event.data;
+        if (!data || data.type !== 'portfolio-sound' || (data.cue !== 'tap' && data.cue !== 'dismiss')) return;
+        // Activation propagates from the same-origin iframe to its parent.
+        // The sender additionally checks isTrusted on the original native click.
+        const activation = (navigator as ActivationNavigator).userActivation;
+        if (activation && !activation.isActive) return;
+        this.play(data.cue);
+    };
+
+    private play(cue: SoundCue) {
+        const context = this.context;
+        // Drop cues while suspended; never queue effects to play after a resume.
+        if (this.muted || document.hidden || !context || context.state !== 'running' || !this.master || this.master.gain.value === 0) return;
+        if (context.currentTime - this.lastPlay < 0.06) return;
+        this.lastPlay = context.currentTime;
+        if (cue === 'drawer-open' || cue === 'drawer-close') this.drawerVoice?.stop();
+        if (this.voices.size >= 4) this.voices.values().next().value?.stop();
+        try {
+            const voice = synthesize(context, this.master, cue, () => this.voices.delete(voice));
+            this.voices.add(voice);
+            if (cue === 'drawer-open' || cue === 'drawer-close') this.drawerVoice = voice;
+        } catch (_) {
+            // An audio failure must never interrupt a drawer or desktop action.
+            this.muted = true; this.silence(); this.publish();
         }
     }
 
-    getRandomVariant(sourceName: string) {
-        const variants = [];
-        for (const key in this.loadedAudio) {
-            if (key.includes(sourceName)) {
-                variants.push(key);
-            }
+    private silence() {
+        if (this.context && this.master) {
+            this.master.gain.cancelScheduledValues(this.context.currentTime);
+            this.master.gain.setValueAtTime(0, this.context.currentTime);
         }
-        return variants[Math.floor(Math.random() * variants.length)];
+        this.stopVoices();
     }
 
-    update() {
-        for (const key in this.audioSources) {
-            const _key = key as keyof typeof this.audioSources;
-            this.audioSources[_key].update();
-        }
+    private stopVoices() {
+        this.voices.forEach(voice => voice.stop());
+        this.voices.clear(); this.drawerVoice = undefined;
+        this.lastPlay = -Infinity;
+    }
+
+    private onVisibility = () => {
+        // Preserve the visitor's choice across tab switches, without letting
+        // an unfinished effect carry over or scheduling anything on return.
+        if (document.hidden) this.stopVoices();
+    };
+    private onPageHide = () => {
+        // Reset on navigation/bfcache return; a restored page never starts sound.
+        ++this.generation; this.muted = true; this.silence(); this.publish();
+    };
+
+    destroy() {
+        ++this.generation; this.muted = true; this.silence();
+        document.removeEventListener('muteToggle', this.onToggle);
+        document.removeEventListener('sceneSound', this.onSceneSound);
+        document.removeEventListener('visibilitychange', this.onVisibility);
+        window.removeEventListener('message', this.onDesktopSound);
+        window.removeEventListener('pagehide', this.onPageHide);
+        this.master?.disconnect();
+        if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
     }
 }

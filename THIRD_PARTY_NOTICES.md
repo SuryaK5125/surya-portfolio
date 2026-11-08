@@ -2,7 +2,7 @@
 
 ## Original project
 
-- **henryjeff/portfolio-website** by Henry Heffernan. MIT License, Copyright 2024 Henry Heffernan. The rendering, camera, screen and audio systems in `src/Application` derive from it. Notice kept in [LICENSE.md](LICENSE.md).
+- **henryjeff/portfolio-website** by Henry Heffernan. MIT License, Copyright 2024 Henry Heffernan. The rendering, camera and screen systems in `src/Application` derive from it. The inherited audio playback system and all its recordings have been replaced by original Web Audio synthesis (see [AUDIO.md](AUDIO.md)). Notice kept in [LICENSE.md](LICENSE.md).
 - *To verify:* `Utils/EventEmitter.ts` and the `Application` singleton with `Sizes`/`Time`/`Resources` follow the structure taught in Bruno Simon's Three.js Journey course. Confirm where this code came from and credit it here if required.
 
 ## 3D models
