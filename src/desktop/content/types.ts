@@ -16,8 +16,10 @@ export type Profile = {
     name: string;
     /** Short line under the name, e.g. a role or focus. Empty = not provided yet. */
     headline: string;
-    /** Introduction paragraphs for "Who Am I?". */
+    /** Introduction paragraphs for the About page. */
     intro: string[];
+    /** Short interest labels, e.g. hobbies or topics. Empty = not provided yet. */
+    interests: string[];
     photo: Photo | null;
 };
 
@@ -80,3 +82,46 @@ export type Resume = {
     updated: string | null;
     skills: string[];
 };
+
+/** Paths are relative to /desktop/ (files live in static/desktop/…). */
+export type Track = {
+    id: string;
+    title: string;
+    artist: string;
+    album?: string;
+    /** Audio file, e.g. music/track-01.mp3 for static/desktop/music/track-01.mp3 */
+    src: string;
+    /** Square cover image, e.g. music/covers/album.jpg. Optional. */
+    artwork?: string;
+};
+
+export type Playlist = {
+    id: string;
+    name: string;
+    description?: string;
+    /** Track ids in play order. */
+    trackIds: string[];
+};
+
+export type MusicLibrary = {
+    tracks: Track[];
+    playlists: Playlist[];
+};
+
+/**
+ * builtin: the original desktop artwork (wallpaper.svg); css: a background
+ * drawn in code; image: a static image file under static/desktop/.
+ */
+export type Wallpaper =
+    | { id: string; title: string; kind: 'builtin'; credit?: string }
+    | { id: string; title: string; kind: 'css'; css: string; credit?: string }
+    | {
+          id: string;
+          title: string;
+          kind: 'image';
+          /** e.g. 'wallpapers/lake.jpg' for static/desktop/wallpapers/lake.jpg */
+          src: string;
+          /** Smaller preview image for the gallery. Defaults to src. */
+          thumbnail?: string;
+          credit?: string;
+      };

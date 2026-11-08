@@ -11,5 +11,5 @@
         "jsx": "react",
     },
     
-    "include": ["Application/*", "./*", "desktop/**/*"],
+    "include": ["Application/*", "./*", "desktop/**/*", "about/**/*"],
 }

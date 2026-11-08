@@ -2,96 +2,101 @@ import React, { useContext } from 'react';
 import { DesktopContext } from '../context';
 import { profile } from '../content/profile';
 import { resume } from '../content/resume';
-import { experience } from '../content/experience';
-import { projects } from '../content/projects';
-import { Chips, Hint, Section } from '../components/ui';
-import { DownloadIcon, LinkIcon } from '../icons';
+import { DocumentIcon, DownloadIcon, LinkIcon } from '../icons';
 import { safeUrl } from '../util';
 
+/**
+ * Document viewer for the public resume PDF, with download and
+ * open-in-new-tab controls. Shows a placeholder page until the PDF is added.
+ */
 const ResumeApp: React.FC = () => {
-    const { openApp } = useContext(DesktopContext);
+    const { compact } = useContext(DesktopContext);
     const href = safeUrl(resume.file);
+    const fileName = resume.file ? resume.file.split('/').pop() : 'resume.pdf';
 
     return (
-        <div className="dsk-pane">
-            <header className="dsk-resume-head">
-                <div>
-                    <h2>{profile.name}</h2>
-                    {profile.headline && (
-                        <p className="dsk-meta">{profile.headline}</p>
-                    )}
-                    {resume.updated && (
-                        <p className="dsk-muted">Updated {resume.updated}</p>
-                    )}
-                </div>
-                {href ? (
-                    <div className="dsk-actions">
-                        <a className="dsk-button is-primary" href={href} download>
-                            <DownloadIcon size={16} />
-                            Download PDF
-                        </a>
-                        <a
-                            className="dsk-button"
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            Open
-                            <LinkIcon size={14} />
-                        </a>
-                    </div>
-                ) : (
-                    <span className="dsk-button is-disabled" aria-disabled="true">
-                        PDF coming soon
+        <div className="doc-app">
+            <header className="doc-toolbar">
+                <span className="doc-file">
+                    <DocumentIcon size={22} />
+                    <span>
+                        <strong>{href ? fileName : 'Resume'}</strong>
+                        <small>
+                            {href
+                                ? resume.updated
+                                    ? `PDF · updated ${resume.updated}`
+                                    : 'PDF document'
+                                : 'Not added yet'}
+                        </small>
                     </span>
-                )}
+                </span>
+                <span className="doc-actions">
+                    {href ? (
+                        <>
+                            <a className="dsk-button" href={href} download={fileName}>
+                                <DownloadIcon size={16} />
+                                Download
+                            </a>
+                            <a
+                                className="dsk-button is-primary"
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <LinkIcon size={14} />
+                                Open in new tab
+                            </a>
+                        </>
+                    ) : (
+                        <>
+                            <span className="dsk-button is-disabled" aria-disabled="true">
+                                <DownloadIcon size={16} />
+                                Download
+                            </span>
+                            <span className="dsk-button is-disabled" aria-disabled="true">
+                                <LinkIcon size={14} />
+                                Open in new tab
+                            </span>
+                        </>
+                    )}
+                </span>
             </header>
 
-            <Section title="Skills">
-                {resume.skills.length > 0 ? (
-                    <Chips items={resume.skills} />
+            <div className={`doc-canvas${href && !compact ? ' is-frame' : ''}`}>
+                {href && !compact ? (
+                    <iframe
+                        className="doc-frame"
+                        src={`${href}#view=FitH`}
+                        title={`${profile.name} resume (PDF)`}
+                    />
                 ) : (
-                    <Hint>Add skills in src/desktop/content/resume.ts</Hint>
+                    <article className="doc-page" aria-label="Resume placeholder">
+                        <h2>{profile.name}</h2>
+                        {profile.headline && <p className="doc-headline">{profile.headline}</p>}
+                        <hr />
+                        {href ? (
+                            <>
+                                <p>PDF previews aren't available on this screen size.</p>
+                                <p>Use Download or Open in new tab above.</p>
+                            </>
+                        ) : (
+                            <>
+                                <p className="doc-placeholder-title">Resume coming soon</p>
+                                <p className="dsk-hint">
+                                    Add a public-safe PDF at static/desktop/resume.pdf (no phone
+                                    number, home address or IDs; metadata stripped), then set
+                                    file: 'resume.pdf' in src/desktop/content/resume.ts.
+                                </p>
+                                <span className="doc-lines" aria-hidden="true">
+                                    {Array.from({ length: 9 }, (_, i) => (
+                                        <span key={i} style={{ width: `${92 - ((i * 17) % 38)}%` }} />
+                                    ))}
+                                </span>
+                            </>
+                        )}
+                    </article>
                 )}
-            </Section>
-
-            <Section title="Experience">
-                <ul className="dsk-summary-list">
-                    {experience.map((item) => (
-                        <li key={item.id}>
-                            <span>
-                                <strong>{item.role}</strong> · {item.organization}
-                            </span>
-                            <span className="dsk-muted">{item.period}</span>
-                        </li>
-                    ))}
-                </ul>
-                <button
-                    className="dsk-text-button"
-                    onClick={() => openApp('experience')}
-                >
-                    Full experience →
-                </button>
-            </Section>
-
-            <Section title="Selected projects">
-                <ul className="dsk-summary-list">
-                    {projects.map((project) => (
-                        <li key={project.id}>
-                            <span>
-                                <strong>{project.name}</strong>
-                            </span>
-                            <span className="dsk-muted">{project.summary}</span>
-                        </li>
-                    ))}
-                </ul>
-                <button
-                    className="dsk-text-button"
-                    onClick={() => openApp('projects')}
-                >
-                    All projects →
-                </button>
-            </Section>
+            </div>
         </div>
     );
 };

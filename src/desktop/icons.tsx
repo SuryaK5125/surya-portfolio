@@ -92,6 +92,40 @@ export const EnvelopeIcon = objectIcon((id) => <>
     <path stroke="#fff" d="M5 19l17 15 18-15" />
 </>);
 
+/** Vinyl record in a sleeve with a note: Music. */
+export const MusicIcon = objectIcon((id) => <>
+    <rect x="4" y="8" width="30" height="32" rx="2" fill={`url(#${id}-blue)`} stroke="#2d5f86" />
+    <path stroke="#d6f2ff" d="M7 11h24" />
+    <circle cx="30" cy="25" r="14" fill="#1b2430" stroke="#0b1118" />
+    <circle cx="30" cy="25" r="10.5" fill="none" stroke="#3b4a5a" />
+    <circle cx="30" cy="25" r="7" fill="none" stroke="#2c3946" />
+    <circle cx="30" cy="25" r="4" fill={`url(#${id}-gold)`} stroke="#9a6a1e" />
+    <circle cx="30" cy="25" r="1" fill="#1b2430" />
+    <path fill="#fff" stroke="#24506f" d="M12 33V18l9-2v13" />
+    <ellipse cx="10" cy="33.5" rx="3.2" ry="2.4" fill="#fff" stroke="#24506f" />
+    <ellipse cx="19" cy="29.5" rx="3.2" ry="2.4" fill="#fff" stroke="#24506f" />
+</>);
+
+/** Framed landscape picture: Wallpaper Studio. */
+export const WallpaperIcon = objectIcon((id) => <>
+    <rect x="4" y="9" width="40" height="30" rx="2" fill={`url(#${id}-paper)`} stroke="#6f8ea4" />
+    <rect x="8" y="13" width="32" height="22" fill={`url(#${id}-blue)`} stroke="#2f668f" />
+    <circle cx="32" cy="19" r="3" fill="#fff6c7" stroke="#d9a63c" />
+    <path fill={`url(#${id}-green)`} stroke="#3f7a52" d="M8 35l9-11 6 6 5-4 12 9z" />
+    <path stroke="#fff" d="M6 11h36" />
+</>);
+
+/** Globe with a browser frame: About Me browser. */
+export const BrowserIcon = objectIcon((id) => <>
+    <rect x="4" y="8" width="40" height="32" rx="3" fill={`url(#${id}-paper)`} stroke="#6f8ea4" />
+    <path fill="#d7e6f0" stroke="#6f8ea4" d="M4 11q0-3 3-3h34q3 0 3 3v4H4z" />
+    <circle cx="9" cy="11.5" r="1.4" fill="#e0715b" />
+    <circle cx="13.5" cy="11.5" r="1.4" fill="#e9b949" />
+    <circle cx="18" cy="11.5" r="1.4" fill="#6fb35b" />
+    <circle cx="24" cy="27.5" r="9.5" fill={`url(#${id}-blue)`} stroke="#2a5f88" />
+    <path fill="none" stroke="#e9f8ff" d="M14.5 27.5h19M24 18q-6 9.5 0 19M24 18q6 9.5 0 19M16.5 22h15M16.5 33h15" />
+</>);
+
 export const InfoIcon = icon(
     <>
         <circle cx="12" cy="12" r="10" />
@@ -103,6 +137,46 @@ export const LinkIcon = icon(
     <>
         <path d="M14 4h6v6M20 4l-9 9" />
         <path d="M18 14v6H4V6h6" />
+    </>
+);
+
+// Media and browser controls (line icons)
+export const PlayIcon = icon(<path fill="currentColor" stroke="none" d="M8 5.5v13l11-6.5z" />);
+
+export const PauseIcon = icon(
+    <path fill="currentColor" stroke="none" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+);
+
+export const PrevIcon = icon(
+    <path fill="currentColor" stroke="none" d="M6 5h2v14H6zM19 5.5v13L9 12z" />
+);
+
+export const NextIcon = icon(
+    <path fill="currentColor" stroke="none" d="M16 5h2v14h-2zM5 5.5v13L15 12z" />
+);
+
+export const VolumeIcon = icon(
+    <>
+        <path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z" />
+        <path d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" />
+    </>
+);
+
+export const ArrowLeftIcon = icon(<path d="M19 12H5M11 6l-6 6 6 6" />);
+
+export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />);
+
+export const ReloadIcon = icon(
+    <>
+        <path d="M19 12a7 7 0 1 1-2.1-5" />
+        <path d="M17.5 3.5V7.5H13.5" />
+    </>
+);
+
+export const LockIcon = icon(
+    <>
+        <rect x="6" y="11" width="12" height="9" rx="1.5" />
+        <path d="M9 11V8a3 3 0 0 1 6 0v3" />
     </>
 );
 

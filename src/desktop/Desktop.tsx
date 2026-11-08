@@ -5,6 +5,7 @@ import Window, { Bounds, WindowState, clampPosition } from './components/Window'
 import Taskbar from './components/Taskbar';
 import StartMenu from './components/StartMenu';
 import { useCompactMode } from './hooks/useCompactMode';
+import { getWallpaper, useWallpaper, wallpaperStyle } from './hooks/useWallpaper';
 import { profile } from './content/profile';
 
 const MARGIN = 8;
@@ -16,6 +17,7 @@ const Desktop: React.FC = () => {
     // Kept in opening order (stable DOM order); stacking comes from `z`.
     const [windows, setWindows] = useState<WindowState[]>([]);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [wallpaperId, setWallpaper] = useWallpaper();
     const zCounter = useRef(0);
 
     const getBounds = useCallback((): Bounds => {
@@ -119,8 +121,8 @@ const Desktop: React.FC = () => {
     }, [menuOpen]);
 
     const contextValue = useMemo(
-        () => ({ openApp, compact }),
-        [openApp, compact]
+        () => ({ openApp, compact, wallpaperId, setWallpaper }),
+        [openApp, compact, wallpaperId, setWallpaper]
     );
 
     return (
@@ -128,6 +130,7 @@ const Desktop: React.FC = () => {
             <div className={`dsk-root${compact ? ' is-compact' : ''}`}>
                 <main
                     className="dsk-surface"
+                    style={wallpaperStyle(getWallpaper(wallpaperId))}
                     ref={surfaceRef}
                     onMouseDown={() => setMenuOpen(false)}
                 >
@@ -159,6 +162,7 @@ const Desktop: React.FC = () => {
                                 Icon={app.Icon}
                                 active={w.id === activeId}
                                 compact={compact}
+                                locationBar={app.locationBar !== false}
                                 getBounds={getBounds}
                                 onFocus={() => focus(w.id)}
                                 onClose={() => close(w.id)}

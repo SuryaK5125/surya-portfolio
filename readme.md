@@ -25,6 +25,7 @@ npm run dev       # dev server with live reload (prints its URL)
 
 - 3D scene: `/`. Append `?debug` for an FPS panel and `#debug` for lil-gui.
 - Desktop on its own: `/desktop/`. Append `?mode=compact` to force the phone layout.
+- About page on its own: `/about/`. It's also shown inside the desktop's **Who Am I?** browser.
 
 ## Production build
 

@@ -40,6 +40,8 @@ type WindowProps = {
     Icon: React.FC<IconProps>;
     active: boolean;
     compact: boolean;
+    /** Explorer-style location bar under the title bar (default on). */
+    locationBar?: boolean;
     getBounds: () => Bounds;
     onFocus: () => void;
     onClose: () => void;
@@ -54,6 +56,7 @@ const Window: React.FC<WindowProps> = ({
     Icon,
     active,
     compact,
+    locationBar = true,
     getBounds,
     onFocus,
     onClose,
@@ -164,10 +167,12 @@ const Window: React.FC<WindowProps> = ({
                     </button>
                 </div>
             </header>
-            <div className="dsk-location" aria-label={`Personal workspace, ${title}`}>
-                <Icon size={16} />
-                <span>Personal workspace</span><b aria-hidden="true">›</b><span>{title}</span>
-            </div>
+            {locationBar && (
+                <div className="dsk-location" aria-label={`Personal workspace, ${title}`}>
+                    <Icon size={16} />
+                    <span>Personal workspace</span><b aria-hidden="true">›</b><span>{title}</span>
+                </div>
+            )}
             <div className="dsk-window-body">{children}</div>
         </section>
     );

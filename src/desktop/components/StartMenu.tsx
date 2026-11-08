@@ -11,9 +11,11 @@ type StartMenuProps = {
 const descriptions: Record<AppId, string> = {
     projects: 'Explore selected work',
     experience: 'Roles, teams & milestones',
-    about: 'A little about me',
-    resume: 'Skills & experience',
+    about: 'A little about me, in the browser',
+    resume: 'View or download my resume',
     contact: 'Get in touch',
+    music: 'Playlists from my library',
+    wallpapers: 'Change the desktop background',
     credits: 'The making of this portfolio',
 };
 
@@ -51,7 +53,9 @@ const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
                     <button onClick={() => onOpen('projects')}>Projects</button>
                     <button onClick={() => onOpen('experience')}>Experience</button>
                     <button onClick={() => onOpen('resume')}>Resume</button>
+                    <button onClick={() => onOpen('music')}>Music</button>
                     <hr />
+                    <button onClick={() => onOpen('wallpapers')}>Wallpapers</button>
                     <button onClick={() => onOpen('contact')}>Contact</button>
                     <button onClick={() => onOpen('credits')}>About this site</button>
                 </div>

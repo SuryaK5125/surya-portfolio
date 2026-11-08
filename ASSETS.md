@@ -19,6 +19,11 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
 | Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original (Codex, 2371dd8) | Project (MIT) | Yes |
 | Desktop styling and wallpaper (Aero-inspired glass, arcs) | `src/desktop/desktop.css`, `src/desktop/wallpaper.svg` | Hand-written CSS and SVG; no Microsoft artwork, logos or wallpaper | Original (Codex, 2a21d0c/2371dd8) | Project (MIT) | Yes |
+| Desktop apps: Music, Wallpaper Studio, Resume viewer, browser (UI, layout, line and object icons) | `src/desktop/apps/*`, `src/desktop/icons.tsx`, `src/desktop/desktop.css` | Hand-written code, CSS and SVG; original designs, no third-party logos or branded UI | Original | Project (MIT) | Yes |
+| Wallpapers "Deep Water", "Warm Dusk", "Graphite" | `src/desktop/content/wallpapers.ts` | CSS gradients written in code | Original | Project (MIT) | Yes |
+| About page (`/about/`), including the placeholder portrait silhouette | `src/about/*` | Hand-written code, CSS and SVG | Original | Project (MIT) | Yes |
+| Music tracks and covers | `static/desktop/music/` | *Pending: your own library* | Must be files you own or are licensed to share; record each one here | — | — |
+| Wallpaper images | `static/desktop/wallpapers/` | *Pending: provided by Surya K* | Own photos or images licensed for redistribution; record each one here | — | — |
 | Poster frames (paper sheets, layout) | `src/Application/World/WallPosters.ts` | Geometry in code | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |
 | Public resume | `static/desktop/resume.pdf` | *Pending: provided by Surya K* | Own document | — | — |

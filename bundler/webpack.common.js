@@ -7,6 +7,7 @@ module.exports = {
     entry: {
         main: path.resolve(__dirname, '../src/script.ts'),
         desktop: path.resolve(__dirname, '../src/desktop/index.tsx'),
+        about: path.resolve(__dirname, '../src/about/index.tsx'),
     },
     output: {
         hashFunction: 'xxhash64',
@@ -66,6 +67,13 @@ module.exports = {
             template: path.resolve(__dirname, '../src/desktop/index.html'),
             filename: 'desktop/index.html',
             chunks: ['desktop'],
+            minify: true,
+        }),
+        // Standalone About page, also shown in the desktop's browser app
+        new HtmlWebpackPlugin({
+            template: path.resolve(__dirname, '../src/about/index.html'),
+            filename: 'about/index.html',
+            chunks: ['about'],
             minify: true,
         }),
         new MiniCSSExtractPlugin(),

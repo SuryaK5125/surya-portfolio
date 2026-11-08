@@ -1,19 +1,23 @@
 import React from 'react';
 import {
     BriefcaseIcon,
+    BrowserIcon,
     DocumentIcon,
     EnvelopeIcon,
     FolderIcon,
     IconProps,
     InfoIcon,
-    PersonIcon,
+    MusicIcon,
+    WallpaperIcon,
 } from './icons';
 import ProjectsApp from './apps/ProjectsApp';
 import ExperienceApp from './apps/ExperienceApp';
-import AboutApp from './apps/AboutApp';
+import BrowserApp from './apps/BrowserApp';
 import ResumeApp from './apps/ResumeApp';
 import ContactApp from './apps/ContactApp';
 import CreditsApp from './apps/CreditsApp';
+import MusicApp from './apps/MusicApp';
+import WallpaperStudioApp from './apps/WallpaperStudioApp';
 
 export type AppId =
     | 'projects'
@@ -21,6 +25,8 @@ export type AppId =
     | 'about'
     | 'resume'
     | 'contact'
+    | 'music'
+    | 'wallpapers'
     | 'credits';
 
 export type AppDef = {
@@ -32,6 +38,11 @@ export type AppDef = {
     Component: React.FC;
     /** Shown as a desktop icon (all apps are listed in the start menu). */
     onDesktop: boolean;
+    /**
+     * Show the Explorer-style location bar under the title bar. Apps with
+     * their own toolbar (browser, player, viewer) turn it off.
+     */
+    locationBar?: boolean;
 };
 
 export const APPS: AppDef[] = [
@@ -54,18 +65,20 @@ export const APPS: AppDef[] = [
     {
         id: 'about',
         title: 'Who Am I?',
-        Icon: PersonIcon,
-        size: { w: 660, h: 480 },
-        Component: AboutApp,
+        Icon: BrowserIcon,
+        size: { w: 980, h: 680 },
+        Component: BrowserApp,
         onDesktop: true,
+        locationBar: false,
     },
     {
         id: 'resume',
         title: 'Resume',
         Icon: DocumentIcon,
-        size: { w: 640, h: 600 },
+        size: { w: 760, h: 720 },
         Component: ResumeApp,
         onDesktop: true,
+        locationBar: false,
     },
     {
         id: 'contact',
@@ -74,6 +87,24 @@ export const APPS: AppDef[] = [
         size: { w: 480, h: 360 },
         Component: ContactApp,
         onDesktop: true,
+    },
+    {
+        id: 'music',
+        title: 'Music',
+        Icon: MusicIcon,
+        size: { w: 900, h: 600 },
+        Component: MusicApp,
+        onDesktop: true,
+        locationBar: false,
+    },
+    {
+        id: 'wallpapers',
+        title: 'Wallpaper Studio',
+        Icon: WallpaperIcon,
+        size: { w: 940, h: 600 },
+        Component: WallpaperStudioApp,
+        onDesktop: true,
+        locationBar: false,
     },
     {
         id: 'credits',
