@@ -117,7 +117,7 @@ export default class ContactShadows {
         const deskTop: Clip = HENRY_DESK.top;
         // Keep the complete alpha falloff on the flat floor. A quad extending
         // beneath the cove is cut off by its rising surface and creates a seam.
-        const floorClip: Clip = { minX: -STUDIO.halfWidth, maxX: STUDIO.halfWidth, minZ: WALL_Z + STUDIO.radius, maxZ: STUDIO.frontZ };
+        const floorClip: Clip = { minX: -STUDIO.halfWidth, maxX: STUDIO.halfWidth, minZ: WALL_Z + STUDIO.deskRadius, maxZ: STUDIO.frontZ };
 
         // Desk-top objects: tight contact + wider soft falloff
         const onDesk: [THREE.Object3D | undefined | null, number, number][] = [

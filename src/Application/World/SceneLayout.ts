@@ -38,8 +38,8 @@ export const HENRY_DESK = {
     },
 };
 
-// Studio display plane; its 650 mm cove finishes behind the desk feet.
-export const WALL_Z = -1250;
+// A 75 mm clearance behind the desktop; the compact central cove clears its feet.
+export const WALL_Z = -630;
 export const FLOOR_Y = -743;
 
 // Bookshelf speakers (≈189 × 300 × 224 mm) flanking the laptop, slight toe-in
