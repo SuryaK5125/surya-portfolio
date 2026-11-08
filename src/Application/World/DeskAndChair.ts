@@ -27,6 +27,7 @@ export default class DeskAndChair {
         baked.material.toneMapped = false;
 
         const model = baked.getModel();
+        model.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
         const background = model.getObjectByName('Background');
         if (background) background.removeFromParent();
 
@@ -53,7 +54,7 @@ export default class DeskAndChair {
         const { minX, maxX, minZ, maxZ } = HENRY_DESK.top;
         const plane = new THREE.Mesh(
             new THREE.PlaneGeometry(maxX - minX, maxZ - minZ),
-            new THREE.ShadowMaterial({ opacity: 0.32 })
+            new THREE.ShadowMaterial({ opacity: 0.46 })
         );
         plane.name = 'DeskShadowCatcher';
         plane.rotation.x = -Math.PI / 2;

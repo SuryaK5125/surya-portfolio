@@ -183,3 +183,39 @@ br {
         padding-bottom: 32px;
     }
 }
+
+#drawer-controls {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 14px;
+    border: 1px solid #ffffff24;
+    border-radius: 12px;
+    background: #181b1be8;
+    box-shadow: 0 8px 30px #0005;
+    color: #e9e6df;
+    font: 13px/1.4 system-ui, sans-serif;
+    backdrop-filter: blur(14px);
+}
+#drawer-controls[hidden], #drawer-controls button[hidden] { display: none; }
+#drawer-controls button {
+    border: 1px solid #ffffff30;
+    border-radius: 6px;
+    padding: 7px 11px;
+    background: #ffffff0c;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+#drawer-controls button:hover, #drawer-controls button:focus-visible { background: #ffffff24; }
+@media (max-width: 600px) {
+    #drawer-controls { bottom: 18px; flex-wrap: wrap; justify-content: center; width: max-content; }
+    #drawer-controls span { width: 100%; text-align: center; }
+}

@@ -2,7 +2,7 @@ const sources: Resource[] = [
     { name: 'cartierModel', type: 'gltfModel', path: 'models/Props/cartier.glb' },
     { name: 'tomFordModel', type: 'gltfModel', path: 'models/Props/tom-ford.glb' },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.glb' },
-    { name: 'cherryTreeModel', type: 'gltfModel', path: 'models/Props/cherry-tree.glb' },
+    { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.glb' },
     { name: 'xoPoster', type: 'texture', path: 'textures/posters/xo.jpg' },
     { name: 'hobPoster', type: 'texture', path: 'textures/posters/house-of-balloons.jpg' },
     {

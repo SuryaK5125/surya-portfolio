@@ -48,21 +48,21 @@ export const SPEAKERS = {
     right: { position: v(470, 0, -320), rotationY: deg(-10) },
 };
 
-// Tabletop cherry tree (miniature / bonsai presentation).
-export const CHERRY_TREE = {
-    position: v(-770, 0, -360),
-    rotationY: deg(12),
-};
-
-// LEGO 10295 Porsche 911 (GLB is real size: about 356 × 160 × 109 mm, nose +X)
+// Leave breathing room between the front-left car and the headphone base behind it.
 export const HEADPHONES = {
-    position: v(-790, 0, 85),
-    rotationY: deg(-12),
+    position: v(-835, 0, -225),
+    rotationY: deg(14),
 };
 
+// LEGO 10295 Porsche 911, nose +X, approximately 356 × 160 × 109 mm.
 export const LEGO_CAR = {
-    position: v(430, 0, 80),
-    rotationY: deg(-18),
+    position: v(-650, 0, 100),
+    rotationY: deg(-8),
+};
+
+export const MOUSE = {
+    position: v(320, 3.5, 65),
+    rotationY: deg(-8),
 };
 
 // Camera framing
@@ -78,6 +78,10 @@ export const CAMERA = {
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
         // Dolly back on viewports narrower than the reference aspect
         referenceAspect: 16 / 9,
+    },
+    drawer: {
+        position: v(-670, 930, 1240),
+        focalPoint: v(-650, -60, 350),
     },
     idle: {
         focalPoint: v(-120, 110, -150),

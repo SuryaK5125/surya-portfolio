@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { CHERRY_TREE, HEADPHONES } from './SceneLayout';
+import { HEADPHONES, MOUSE } from './SceneLayout';
 
-/** CC BY downloaded props, optimized by tools/model-pipeline. See ASSETS.md. */
+/** Existing CC BY models; source credits and reproducible pipeline in ASSETS.md. */
 export default class DeskProps {
     constructor() {
         const application = new Application();
         const { gltfModel } = application.resources.items;
-        const tree = gltfModel.cherryTreeModel.scene;
-        tree.name = 'CherryTree';
-        tree.position.copy(CHERRY_TREE.position);
-        tree.rotation.y = CHERRY_TREE.rotationY;
         const headphones = gltfModel.headphoneModel.scene;
         headphones.name = 'HeadphonesAndStand';
         headphones.position.copy(HEADPHONES.position);
         headphones.rotation.y = HEADPHONES.rotationY;
-        [tree, headphones].forEach((model) => {
+        const mouse = gltfModel.mouseModel.scene;
+        mouse.name = 'BloodyV7Mouse';
+        mouse.position.copy(MOUSE.position);
+        mouse.rotation.y = MOUSE.rotationY;
+        [headphones, mouse].forEach((model) => {
             model.traverse((child) => {
                 if (!(child instanceof THREE.Mesh)) return;
                 child.castShadow = true; child.receiveShadow = true;
@@ -27,15 +27,19 @@ export default class DeskProps {
             });
             application.scene.add(model);
         });
-        // Original ceramic planter, concealing the outdoor tree's buried roots.
-        const planter = new THREE.Group();
-        planter.name = 'CherryTreePlanter';
-        const pot = new THREE.Mesh(new THREE.CylinderGeometry(80, 67, 34, 40), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x222b2b).convertSRGBToLinear(), roughness: .45 }));
-        pot.scale.z = .75; pot.position.y = 17;
-        const soil = new THREE.Mesh(new THREE.CylinderGeometry(73, 73, 3, 40), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x30291d).convertSRGBToLinear(), roughness: 1 }));
-        soil.scale.z = .75; soil.position.y = 33;
-        planter.add(pot, soil); planter.position.copy(CHERRY_TREE.position);
-        planter.traverse((child) => { if (child instanceof THREE.Mesh) {child.castShadow = true; child.receiveShadow = true;} });
-        application.scene.add(planter);
+        // A thin, unbranded felt pad, safely within the tabletop bounds.
+        const pad = new THREE.Shape();
+        const w = 238, d = 238, radius = 12;
+        pad.moveTo(-w / 2 + radius, -d / 2);
+        pad.lineTo(w / 2 - radius, -d / 2); pad.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + radius);
+        pad.lineTo(w / 2, d / 2 - radius); pad.quadraticCurveTo(w / 2, d / 2, w / 2 - radius, d / 2);
+        pad.lineTo(-w / 2 + radius, d / 2); pad.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - radius);
+        pad.lineTo(-w / 2, -d / 2 + radius); pad.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + radius, -d / 2);
+        const mousepad = new THREE.Mesh(new THREE.ExtrudeGeometry(pad, { depth: 3, bevelEnabled: false, curveSegments: 6 }), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x343632).convertSRGBToLinear(), roughness: .97 }));
+        mousepad.name = 'FeltMousepad';
+        mousepad.rotation.x = -Math.PI / 2;
+        mousepad.position.set(325, .5, 56);
+        mousepad.receiveShadow = true; mousepad.castShadow = true;
+        application.scene.add(mousepad);
     }
 }

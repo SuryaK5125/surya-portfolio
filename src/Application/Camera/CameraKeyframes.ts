@@ -81,7 +81,7 @@ export class DeskKeyframe extends CameraKeyframeInstance {
 
     update() {
         const { desk } = CAMERA;
-        // Normalised pointer position, −1…1 (0 before the first mouse move)
+        // Normalised pointer position, -1 to 1 (0 before the first mouse move)
         const nx = this.mouse.x ? (this.mouse.x / this.sizes.width) * 2 - 1 : 0;
         const ny = this.mouse.y ? (this.mouse.y / this.sizes.height) * 2 - 1 : 0;
 
@@ -145,5 +145,25 @@ export class IdleKeyframe extends CameraKeyframeInstance {
 export class OrbitControlsStart extends CameraKeyframeInstance {
     constructor() {
         super(CAMERA.orbitStart);
+    }
+}
+
+/** Stable detail views: no pointer parallax, with room for portrait viewports. */
+export class DetailKeyframe extends CameraKeyframeInstance {
+    private base: CameraKeyframe;
+    private sizes: Sizes;
+    constructor(view: CameraKeyframe) {
+        super(view);
+        this.base = { position: view.position.clone(), focalPoint: view.focalPoint.clone() };
+        this.sizes = new Application().sizes;
+    }
+    setView(position: THREE.Vector3, focalPoint: THREE.Vector3) {
+        this.base = { position, focalPoint };
+        this.update();
+    }
+    update() {
+        const dolly = Math.max(1, 1.35 / (this.sizes.width / this.sizes.height));
+        this.focalPoint.copy(this.base.focalPoint);
+        this.position.copy(this.focalPoint).add(this.base.position.clone().sub(this.focalPoint).multiplyScalar(dolly));
     }
 }
