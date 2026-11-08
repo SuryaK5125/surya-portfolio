@@ -1,6 +1,7 @@
 const sources: Resource[] = [
-    { name: 'cartierModel', type: 'gltfModel', path: 'models/Props/cartier.glb' },
-    { name: 'tomFordModel', type: 'gltfModel', path: 'models/Props/tom-ford.glb' },
+    { name: 'cube2Model', type: 'gltfModel', path: 'models/Props/cube-2x2.glb' },
+    { name: 'cube3Model', type: 'gltfModel', path: 'models/Props/cube-3x3.glb' },
+    { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.glb' },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.glb' },
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.glb' },
     { name: 'xoPoster', type: 'texture', path: 'textures/posters/xo.jpg' },

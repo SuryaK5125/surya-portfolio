@@ -29,4 +29,4 @@ assert.deepStrictEqual([...triangles(parts.fixed),...triangles(parts.moving)].so
 assert(parts.moving.boundingBox.min.y > -1.194,'lower drawer is part of moving geometry');
 assert.throws(() => splitTopDrawer(new THREE.BoxGeometry()),/Henry desk/,'unexpected source must fail safely');
 
-console.log('PASS: exact 70/234 triangle split, unchanged source/UVs, lower drawer fixed; runtime check covers the actual tilted bottle placement');
+console.log('PASS: exact 70/234 triangle split, unchanged source/UVs, lower drawer fixed; runtime check covers the solved cubes and original timer');

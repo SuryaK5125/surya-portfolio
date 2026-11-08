@@ -21,12 +21,16 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Desktop styling (colours, layout) | `src/desktop/desktop.css` | Hand-written CSS | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |
 | Public resume | `static/desktop/resume.pdf` | *Pending: provided by Surya K* | Own document | — | — |
-| Pasha De Cartier Edition Noire | `static/models/Props/cartier.glb` | TURBO TURBO; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
-| Tom Ford Perfume Bottle – High-Quality 3D Model | `static/models/Props/tom-ford.glb` | ProductViz; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
+| Pasha De Cartier Edition Noire (archived; excluded from build) | `static/models/Props/cartier.glb` | TURBO TURBO; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
+| Tom Ford Perfume Bottle – High-Quality 3D Model (archived; excluded from build) | `static/models/Props/tom-ford.glb` | ProductViz; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Headphone with stand | `static/models/Props/headphones.glb` | Halil Kantarci; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Cherry Tree (archived; excluded from build) | `static/models/Props/cherry-tree.glb` | local.yany; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/cherry-tree-2e8111f87c2b4c06826406accccfbdc2) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
-| Sliding drawer, contoured organizer, mousepad and room trim | `FragranceDrawer.ts`, `BottleCradle.ts`, `DeskProps.ts`, `Stage.ts` | Original geometry and code | Original; drawer reuses Henry's original front/handle UVs | Project MIT; inherited desk license flag below remains applicable | Yes |
+| Sliding cubing drawer, plain liner, mousepad and room trim | `CubingDrawer.ts`, `DeskProps.ts`, `Stage.ts` | Original geometry and code | Original; drawer reuses Henry's original front/handle UVs | Project MIT; inherited desk license flag below remains applicable | Yes |
 | Computer mouse A4Tech bloody V7 | `static/models/Props/mouse.glb` | Prokyovec; `tools/model-pipeline/blender/build_mouse.py` | [Sketchfab](https://sketchfab.com/3d-models/computer-mouse-a4tech-bloody-v7-69e3f3ec5cc44b14afaa85c53db09c1f) | CC BY 4.0; original license retained, attribution in credits, notices and GLB metadata. | Yes |
+| Solved 2x2, 3x3 and 4x4 cubes | `static/models/Props/cube-{2x2,3x3,4x4}.glb` | Default Digital; `tools/model-pipeline/build-cubes.js` | [Sketchfab](https://sketchfab.com/3d-models/rubiks-cubes-solved-and-unsolved-4906dda419924335b02332c69adb3d38) | CC BY 4.0; source license, runtime credits, notices and GLB metadata retained. | Yes |
+| Original unbranded speedcubing timer | `src/Application/World/CubingTimer.ts` | Original code geometry; user-approved replacement for restricted QiYi download | Original | Project MIT. No downloaded scan geometry, textures or logos. | Yes |
+
+See [cubing asset pipeline, records configuration and license review](tools/model-pipeline/CUBING.md).
 
 See [desk prop pipeline and drawer inspection](tools/model-pipeline/DESK-PROPS.md) for budgets, measured geometry, clearances and verification.
 
@@ -44,6 +48,12 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 | `assets-source/headphone_with_stand/`: "Headphone with stand" by Halil Kantarci | CC BY 4.0 | Optimized into `headphones.glb`; source remains unmodified |
 | `assets-source/computer_mouse_a4tech_bloody_v7/`: "Computer mouse A4Tech bloody V7" by Prokyovec | CC BY 4.0 | Built from the user-downloaded archive; transforms baked, simplified and grounded in mm; no textures |
 | `assets-source/cherry_tree/`: "Cherry Tree" by local.yany | CC BY 4.0 | Optimized into `cherry-tree.glb`; source remains unmodified |
+
+## Cubing download review
+
+`assets-source/rubiks_cubes_solved_and_unsolved/` is CC BY 4.0 by Default Digital. Only its three solved variants are shipped; source files remain unchanged.
+
+`assets-source/qiyi_timer_scanned/` is **Sketchfab Standard**, not CC BY. The bundled license and glTF metadata agree. [Sketchfab license restrictions](https://sketchfab.com/licenses) prohibit providing an extractable standalone model file; no additional author permission was available. **The scan is not loaded, converted into a shipped GLB, or included in the build.** The user selected an original unbranded code timer instead. The downloaded license is retained for the review record only. Inspection renders and raw downloads remain ignored local files.
 
 ## Inherited assets: temporary, do not deploy publicly
 

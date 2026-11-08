@@ -3,11 +3,11 @@ import Application from '../Application';
 import { CameraKey } from '../Camera/Camera';
 import { HENRY_DESK } from './SceneLayout';
 import { splitTopDrawer } from './DrawerGeometry';
-import { bottleCradle } from './BottleCradle';
+import TimerRecordsPanel from './TimerRecordsPanel';
+import createCubingTimer from './CubingTimer';
 
 const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x30251f).convertSRGBToLinear(), roughness: .78 });
 const felt = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x373b36).convertSRGBToLinear(), roughness: 1 });
-const cradleFelt = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x50534a).convertSRGBToLinear(), roughness: 1 });
 const cavity = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x12120f).convertSRGBToLinear(), roughness: 1 });
 const rail = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x454a4e).convertSRGBToLinear(), metalness: .65, roughness: .4 });
 const box = (w: number, h: number, d: number, material: THREE.Material) => {
@@ -19,7 +19,7 @@ const box = (w: number, h: number, d: number, material: THREE.Material) => {
 
 /** An additive drawer mechanism behind the existing UV-mapped front.
  * The original GLB and baked image are never rewritten. Units are millimetres. */
-export default class FragranceDrawer {
+export default class CubingDrawer {
     application: Application;
     moving = new THREE.Group();
     contents = new THREE.Group();
@@ -28,11 +28,11 @@ export default class FragranceDrawer {
     open = false;
     readonly travel = 290;
     readonly duration = 650;
-    private bottles: THREE.Group[] = [];
+    timer: THREE.Group;
+    recordsPanel: TimerRecordsPanel;
     private controls: HTMLDivElement;
-    private backButton: HTMLButtonElement;
+    private recordsButton: HTMLButtonElement;
     private caption: HTMLSpanElement;
-    private inspected: THREE.Group | null = null;
     private raycaster = new THREE.Raycaster();
     private pointer = new THREE.Vector2();
     private hovered = false;
@@ -48,7 +48,7 @@ export default class FragranceDrawer {
         this.front.scale.setScalar(HENRY_DESK.scale);
         this.front.position.copy(HENRY_DESK.position);
         this.moving.name = 'TopDrawer';
-        this.moving.userData.interactive = 'Top fragrance drawer';
+        this.moving.userData.interactive = 'Top speedcubing drawer';
         this.moving.add(this.front);
         this.application.scene.add(this.moving);
         this.makeInterior();
@@ -104,71 +104,47 @@ export default class FragranceDrawer {
             addMoving(10, 82, depth, centreX + side * (bodyWidth / 2 - 5), bottom + 54, centreZ);
             addMoving(5, 12, depth - 20, centreX + side * (bodyWidth / 2 + 1), floor + 12, centreZ, rail);
         });
-        this.contents.name = 'FittedOrganizerAndPerfumes';
+        this.contents.name = 'SpeedcubingContents';
         this.moving.add(this.contents);
-        const lining = box(bodyWidth - 20, 12, depth - 24, felt);
-        lining.position.set(centreX, floor + 6, centreZ);
+        // A thin plain fabric liner, with no fitted perfume organizer or recesses.
+        const lining = box(bodyWidth - 22, 2.5, depth - 24, felt);
+        lining.name = 'PlainDrawerLiner';
+        lining.position.set(centreX, floor + 1.25, centreZ);
         this.contents.add(lining);
-
-        const rounded = (shape: THREE.Shape | THREE.Path, x: number, y: number, w: number, h: number, r: number) => {
-            shape.moveTo(x + r, y); shape.lineTo(x + w - r, y); shape.quadraticCurveTo(x + w, y, x + w, y + r);
-            shape.lineTo(x + w, y + h - r); shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-            shape.lineTo(x + r, y + h); shape.quadraticCurveTo(x, y + h, x, y + h - r);
-            shape.lineTo(x, y + r); shape.quadraticCurveTo(x, y, x + r, y);
-        };
-        const insertWidth = bodyWidth - 22, insertDepth = depth - 26;
-        const shape = new THREE.Shape();
-        rounded(shape, -insertWidth / 2, -insertDepth / 2, insertWidth, insertDepth, 8);
-        const bottleFrontZ = frontZ - 76;
-        const bottleLength = 154;
-        const bottleCentreZ = bottleFrontZ - bottleLength / 2;
-        [-82, 82].forEach((x) => {
-            const hole = new THREE.Path();
-            rounded(hole, x - 40, -(bottleCentreZ - centreZ) - bottleLength / 2, 80, bottleLength, 24);
-            shape.holes.push(hole);
-        });
-        const foam = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 26, bevelEnabled: false, curveSegments: 8 }), felt);
-        foam.name = 'TwoFittedBottleCompartments';
-        foam.rotation.x = -Math.PI / 2;
-        foam.position.set(centreX, floor + 12, centreZ);
-        foam.receiveShadow = true;
-        this.contents.add(foam);
-
         const { gltfModel } = this.application.resources.items;
-        [gltfModel.cartierModel.scene, gltfModel.tomFordModel.scene].forEach((model, i) => {
-            const bottle = new THREE.Group();
-            bottle.name = i === 0 ? 'CartierInDrawer' : 'TomFordInDrawer';
-            model.rotation.x = THREE.MathUtils.degToRad(-75);
-            // Cartier's printed face is +X in the source; turn it up before reclining.
-            model.rotation.y = i === 0 ? -Math.PI / 2 : 0;
-            // A 15-degree recline lifts the caps, with labels facing the focus camera.
-            // Upright leaves insufficient room for the insert and sliding clearance.
-            bottle.add(model);
-            bottle.rotation.y = THREE.MathUtils.degToRad(i === 0 ? -2 : 2);
-            model.traverse((child) => {
-                if (!(child instanceof THREE.Mesh)) return;
-                child.castShadow = true; child.receiveShadow = true;
+        const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
+        const placements = [
+            { x: 32, z: frontZ - 191, yaw: -12, name: 'Solved2x2' },
+            { x: -148, z: frontZ - 154, yaw: 8, name: 'Solved3x3' },
+            { x: -142, z: frontZ - 82, yaw: -4, name: 'Solved4x4' },
+            { x: 43, z: frontZ - 108, yaw: 0, name: 'OriginalCubingTimer' },
+        ];
+        const occupied: THREE.Box3[] = [];
+        models.forEach((model, i) => {
+            const placement = placements[i];
+            model.name = placement.name;
+            model.rotation.y = THREE.MathUtils.degToRad(placement.yaw);
+            model.traverse((object) => {
+                if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
             });
-            bottle.updateMatrixWorld(true);
-            const bounds = new THREE.Box3().setFromObject(bottle);
+            model.updateMatrixWorld(true);
+            const bounds = new THREE.Box3().setFromObject(model);
             const centre = bounds.getCenter(new THREE.Vector3());
-            bottle.position.set(centreX + (i === 0 ? -82 : 82) - centre.x, floor + 12.3 - bounds.min.y, bottleFrontZ - 8 - bounds.max.z);
-            bottle.updateMatrixWorld(true);
-            bounds.setFromObject(bottle);
-            if (bounds.max.y > frontTop - 8 || bounds.min.z < rearZ + 20 || bounds.max.z > frontZ - 22) {
-                throw new Error(`${bottle.name} does not clear the drawer opening`);
+            model.position.set(centreX + placement.x - centre.x, floor + 2.7 - bounds.min.y, placement.z - centre.z);
+            model.updateMatrixWorld(true); bounds.setFromObject(model);
+            if (bounds.max.y > frontTop - 8 || bounds.min.z < rearZ + 20 || bounds.max.z > frontZ - 17 || bounds.min.x < centreX - bodyWidth/2 + 12 || bounds.max.x > centreX + bodyWidth/2 - 12) {
+                throw new Error(`${model.name} does not clear the drawer interior`);
             }
-            this.contents.add(bottle);
-            this.bottles.push(bottle);
-            const support = bottleCradle(bottle, floor + 3, cradleFelt);
-            this.contents.add(support);
+            if (occupied.some(other => other.intersectsBox(bounds))) throw new Error(`${model.name} overlaps another drawer prop`);
+            occupied.push(bounds.clone()); this.contents.add(model);
+            if (i === 3) this.timer = model;
         });
     }
 
     private canInteract() {
         const camera = this.application.camera;
         const key = camera.targetKeyframe || camera.currentKeyframe;
-        return !camera.freeCam && [CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER, CameraKey.BOTTLE].includes(key as CameraKey);
+        return !camera.freeCam && [CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER].includes(key as CameraKey);
     }
 
     private hit(x: number, y: number): THREE.Object3D | null {
@@ -185,7 +161,7 @@ export default class FragranceDrawer {
         if (nearest?.object === this.front) return this.front;
         if (this.open && this.progress === 1) {
             for (let p: THREE.Object3D | null = nearest?.object || null; p; p = p.parent) {
-                if (this.bottles.includes(p as THREE.Group)) return p;
+                if (p === this.timer) return p;
             }
         }
         return null;
@@ -193,59 +169,48 @@ export default class FragranceDrawer {
 
     setOpen(open: boolean) {
         this.open = open;
-        this.inspected = null;
+        this.recordsPanel.hide();
         const camera = this.application.camera;
         if (!camera.freeCam) camera.transition(open ? CameraKey.DRAWER : CameraKey.DESK, 1000);
         this.refreshControls();
     }
 
-    private returnToDrawer() {
-        this.inspected = null;
-        this.application.camera.transition(CameraKey.DRAWER, 850);
-        this.refreshControls();
-    }
-
     private createControls() {
         this.controls = document.createElement('div');
-        this.controls.id = 'drawer-controls';
-        this.controls.hidden = true;
-        this.controls.setAttribute('aria-label', 'Fragrance drawer');
-        this.caption = document.createElement('span');
-        this.caption.setAttribute('aria-live', 'polite');
-        this.backButton = document.createElement('button');
-        this.backButton.type = 'button';
-        this.backButton.textContent = 'Back to drawer';
-        this.backButton.addEventListener('click', () => this.returnToDrawer());
+        this.controls.id = 'drawer-controls'; this.controls.hidden = true;
+        this.controls.setAttribute('aria-label', 'Speedcubing drawer');
+        this.caption = document.createElement('span'); this.caption.textContent = 'Speedcubing';
+        this.recordsButton = document.createElement('button');
+        this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Timer records';
+        this.recordsPanel = new TimerRecordsPanel(this.recordsButton);
         const close = document.createElement('button');
         close.type = 'button'; close.textContent = 'Close drawer';
         close.addEventListener('click', () => this.setOpen(false));
-        this.controls.append(this.caption, this.backButton, close);
+        this.controls.append(this.caption, this.recordsButton, close);
         document.body.appendChild(this.controls);
         document.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape' || !this.open || !this.canInteract()) return;
-            if (this.inspected) this.returnToDrawer(); else this.setOpen(false);
+            if (event.key === 'Escape' && this.open && this.canInteract()) this.setOpen(false);
         });
     }
 
     private refreshControls() {
         const camera = this.application.camera;
         const key = camera.targetKeyframe || camera.currentKeyframe;
-        this.controls.hidden = !this.open || camera.freeCam || (key !== CameraKey.DRAWER && key !== CameraKey.BOTTLE);
-        this.backButton.hidden = !this.inspected;
-        const caption = this.inspected ? (this.inspected === this.bottles[0] ? 'Cartier - Edition Noire' : 'Tom Ford') : 'Select a bottle to inspect';
-        if (this.caption.textContent !== caption) this.caption.textContent = caption;
+        this.controls.hidden = !this.open || camera.freeCam || key !== CameraKey.DRAWER;
+        this.recordsButton.disabled = this.progress < 1;
+        if (this.controls.hidden) this.recordsPanel.hide();
     }
 
     installInteraction() {
-        const isUI = (event: MouseEvent) => (event as MouseEvent & { inComputer?: boolean }).inComputer || (event.target as HTMLElement).closest('#ui, #ui-interactive, #drawer-controls, iframe');
+        const isUI = (event: MouseEvent) => (event as MouseEvent & { inComputer?: boolean }).inComputer || (event.target as HTMLElement).closest('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe');
         document.addEventListener('mousemove', (event) => {
             if (isUI(event)) {
-                this.lastPointer = null;
-                this.setHover(false);
+                this.lastPointer = null; this.setHover(false); this.recordsPanel.setHovered(false);
                 return;
             }
             this.lastPointer = { x: event.clientX, y: event.clientY };
-            this.setHover(!!this.hit(event.clientX, event.clientY));
+            const hit = this.hit(event.clientX, event.clientY);
+            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer);
         });
         document.addEventListener('mousedown', (event) => {
             if (event.button !== 0 || isUI(event)) return;
@@ -253,12 +218,7 @@ export default class FragranceDrawer {
             if (!hit) return;
             event.preventDefault(); event.stopImmediatePropagation();
             if (hit === this.front) this.setOpen(!this.open);
-            else {
-                this.inspected = hit as THREE.Group;
-                const target = new THREE.Box3().setFromObject(hit).getCenter(new THREE.Vector3());
-                this.application.camera.inspectBottle(target);
-                this.refreshControls();
-            }
+            else { this.recordsPanel.setHovered(true); this.recordsPanel.show('click'); }
         }, true);
     }
 
@@ -276,6 +236,13 @@ export default class FragranceDrawer {
         this.contents.visible = this.progress > 0;
         this.refreshControls();
         // Refresh hover while the moving handle passes under a stationary pointer.
-        if (this.lastPointer) this.setHover(!!this.hit(this.lastPointer.x, this.lastPointer.y));
+        if (this.lastPointer) {
+            const hit = this.hit(this.lastPointer.x, this.lastPointer.y);
+            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer);
+        }
+        const anchor = new THREE.Box3().setFromObject(this.timer).getCenter(new THREE.Vector3());
+        anchor.y += 20;
+        anchor.project(this.application.camera.instance);
+        this.recordsPanel.position((anchor.x + 1) / 2 * this.application.sizes.width, (1 - anchor.y) / 2 * this.application.sizes.height, this.application.sizes.width, this.application.sizes.height);
     }
 }

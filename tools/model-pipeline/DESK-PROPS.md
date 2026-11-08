@@ -1,8 +1,10 @@
-# Desk props and top fragrance drawer
+# Desk props and top drawer
 
-All five downloads carry CC BY 4.0 licenses. Authors, source URLs and changes are in ASSETS.md, THIRD_PARTY_NOTICES.md, the desktop credits and each shipped GLB's asset.extras. Source glTFs/textures are never edited. No generated imagery or model substitutions are used.
+The archived fragrance/headphone/tree/mouse downloads carry CC BY 4.0 licenses. Authors, source URLs and changes are in ASSETS.md, THIRD_PARTY_NOTICES.md, the desktop credits and each shipped GLB's asset.extras. Source glTFs/textures are never edited. No generated imagery or model substitutions are used.
 
-## Rebuild
+The current drawer contains solved cubes and an original unbranded speedcubing timer. See [CUBING.md](CUBING.md) for its pipeline, exact records configuration, placement and license review. The perfume organizer and bottle inspection are removed; perfume GLBs remain archived and are excluded from the build. The mechanism inspection below still applies; perfume placement details are historical.
+
+## Archived prop rebuild
 
 Download the glTF sources into their matching assets-source folders, then run from the repository root:
 
@@ -39,7 +41,7 @@ Only the top front/handle pick target toggles. It starts fully closed (progress 
 
 The moving tray is about 437mm wide and 420mm deep. Its lined floor, 16mm front backing, rear and sides form a solid box; the fixed opaque cavity liner includes a back, ceiling, divider and sides. Metal runners retain overlap at full extension. Two rounded foam recesses contain bottles reclined 15 degrees above horizontal, labels up and caps raised rearward. Cartier's source label normal is +X, so that bottle is turned 90 degrees about its own axis before reclining. Upright bottles leave inadequate allowance for the insert, cap and sliding clearance. Each bottle rests on a moulded support derived from its actual lower convex profile, with a 0.3mm contact tolerance, above a 12mm felt foundation. Bottles, supports and insert move under the same parent; the tilted bottles clear the original front top by 25.9mm (Cartier) and 21.8mm (Tom Ford). The raised insert and rearward slot placement keep the labels visible over the original tall front. At full travel both sit beyond the desktop overhang. Runtime bounds assertions and the drawer checks validate these clearances against the actual packaged geometry. check-drawer-runtime.js instantiates the real drawer class, exercises the front/handle click and cursor, rejects lower-drawer clicks, verifies both bottles move with the tray, ray-checks that their upper surfaces are visible over the original front, and checks return to the exact closed state. There is no open portal through the cabinet when closed.
 
-## Placement and input
+## Previous fragrance placement and input (historical)
 
 The cherry tree is removed from resource loading and excluded from the build; its GLB/license remain archived. The headphone base is at (-835, 0, -225), with the Porsche at (-650, 0, 100): front-left car, stand behind/outboard, with clear space to the left speaker. The Bloody V7 is grounded at y=3.5mm on an original 3mm felt pad to the laptop's right at (320, 3.5, 65). It is normalized uniformly to 125mm length; source proportions are preserved (representative size, not a manufacturer measurement). No textures were present or generated. Source and optimized Blender comparison renders preserve seams, buttons, wheel and emissive hand logo.
 

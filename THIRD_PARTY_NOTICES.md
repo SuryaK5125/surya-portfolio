@@ -75,13 +75,13 @@ The production JavaScript bundles include these libraries. Webpack also extracts
 
 ## Desk props
 
-### Pasha De Cartier Edition Noire
+### Pasha De Cartier Edition Noire (archived; excluded from build)
 
 This work is based on "Pasha De Cartier Edition Noire" ([source](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30)) by [TURBO TURBO](https://sketchfab.com/turboturbo), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Modifications: Ribbed chrome cap retained intact; other geometry simplified; dark glass made opaque; colour texture reduced to 1024px; normalized to 120 mm tall. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/pasha_de_cartier_edition_noire/license.txt`.
 
-### Tom Ford Perfume Bottle – High-Quality 3D Model
+### Tom Ford Perfume Bottle – High-Quality 3D Model (archived; excluded from build)
 
 This work is based on "Tom Ford Perfume Bottle – High-Quality 3D Model" ([source](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024)) by [ProductViz](https://sketchfab.com/ProductViz), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -108,3 +108,13 @@ This work is based on "Computer mouse A4Tech bloody V7" ([source](https://sketch
 Modified by `tools/model-pipeline/blender/build_mouse.py`: baked source transforms, Y-up millimetres, base-centred pivot, 125 mm length; welded/simplified from 136,520 to 40,400 triangles; six primitives joined into three material groups, near-identical matte plastics shared. Original colours and emissive hand logo/wheel retained. No image textures. The unmodified downloaded license is in `assets-source/computer_mouse_a4tech_bloody_v7/license.txt`, and attribution is embedded in the GLB and shown in site credits. A4Tech/Bloody names and logos belong to their owners; no endorsement is implied.
 
 The contoured bottle supports, fitted organizer, felt mousepad and wall skirting are original code geometry. The cherry tree and its planter are no longer displayed.
+
+## Speedcubing drawer
+
+This work is based on "Rubik's Cubes Solved And Unsolved" ([source](https://sketchfab.com/3d-models/rubiks-cubes-solved-and-unsolved-4906dda419924335b02332c69adb3d38)) by [Default Digital](https://sketchfab.com/defaultdigital), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Changes: retained only the solved 2x2, 3x3 and 4x4 variants; baked transforms, grounded pivots and uniformly scaled edges to 50/56/60mm; retained original triangles and sticker colours; merged each cube's seven materials into one using linear vertex colours; quantized positions to 0.02mm and normals to int8. No image textures. Source license is in `assets-source/rubiks_cubes_solved_and_unsolved/license.txt`; attribution is shown in site credits and embedded in each GLB.
+
+The unbranded timer is original procedural mesh geometry (`CubingTimer.ts`), including its sensor pads and geometric LCD-style display, under the project's MIT license. It does not use any geometry, textures or logos from the QiYi scan.
+
+The downloaded "Qiyi Timer scanned" by artmix044 ([source](https://sketchfab.com/3d-models/qiyi-timer-scanned-8785fd8d9c454341a178250fbf29a0c1)) carries **Sketchfab Standard**, not CC BY. It is **not shipped or used in the scene** because clearance to deliver an extractable GLB was unavailable. The source license text is retained solely to document this review. See [Sketchfab license terms](https://sketchfab.com/licenses).

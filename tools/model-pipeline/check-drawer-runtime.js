@@ -1,115 +1,95 @@
-/** Instantiate the actual drawer class with the packaged meshes, then exercise
- * opening/closing and ray visibility. No implementation is copied into this test. */
+/** Exercise the actual cubing drawer, packaged solved cubes, original timer and
+ * accessible records panel together. Source geometry is not copied into tests. */
 const assert=require('assert'),fs=require('fs'),path=require('path'),Module=require('module');
 const ts=require('typescript'),THREE=require('three');
 const {readGltf,transformPoint}=require('./lib/gltf');
-const root=path.resolve(__dirname,'../..');
-const scale=263.53;
+const root=path.resolve(__dirname,'../..'),scale=263.53;
 const HENRY_DESK={scale,position:new THREE.Vector3(0,.502*scale,-.834*scale)};
-const application={scene:new THREE.Scene(),time:{delta:16},world:{deskAndChair:{}},sizes:{width:1280,height:720}};
-application.camera={instance:new THREE.PerspectiveCamera(35,1280/720,5,20000),freeCam:false,currentKeyframe:'desk',targetKeyframe:undefined};
+const app={scene:new THREE.Scene(),time:{delta:16},world:{deskAndChair:{}},sizes:{width:1280,height:720}};
 const transitions=[];
-application.camera.transition=key=>{transitions.push(key);application.camera.currentKeyframe=key;application.camera.targetKeyframe=undefined;if(key==='drawer'){application.camera.instance.position.set(-670,930,1240);application.camera.instance.lookAt(-650,-60,350);application.camera.instance.updateMatrixWorld();}};
-application.camera.inspectBottle=target=>{application.camera.inspectedTarget=target;application.camera.transition('bottle');};
-application.camera.instance.position.set(-150,800,2050);application.camera.instance.lookAt(-150,160,-100);application.camera.instance.updateMatrixWorld();
+app.camera={instance:new THREE.PerspectiveCamera(35,1280/720,5,20000),freeCam:false,currentKeyframe:'desk',transition(key){transitions.push(key);this.currentKeyframe=key;if(key==='drawer'){this.instance.position.set(-670,930,1240);this.instance.lookAt(-650,-60,350);this.instance.updateMatrixWorld();}}};
+app.camera.instance.position.set(-150,800,2050);app.camera.instance.lookAt(-150,160,-100);app.camera.instance.updateMatrixWorld();
+const handlers=new Map();
+class Element {
+ constructor(tag){this.tag=tag;this.style={};this.children=[];this.listeners={};this.attributes={};this.hidden=false;this.keyboardFocus=true;}
+ setAttribute(key,value){this.attributes[key]=value;}
+ append(...children){children.forEach(c=>{this.children.push(c);c.parent=this;});}
+ appendChild(child){this.append(child);}
+ addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);}
+ fire(name,event={}){(this.listeners[name]||[]).forEach(fn=>fn(event));}
+ contains(node){for(let p=node;p;p=p.parent)if(p===this)return true;return false;}
+ matches(){return this.keyboardFocus;}
+ closest(){for(let p=this;p;p=p.parent)if(['drawer-controls','cubing-records'].includes(p.id))return p;return null;}
+ getBoundingClientRect(){return {width:252,height:180,left:0,top:0};}
+ focus(){const old=document.activeElement;document.activeElement=this;old?.fire('blur',{relatedTarget:this});this.fire('focus');}
+}
+global.document={createElement:tag=>new Element(tag),body:new Element('body'),addEventListener(name,fn,capture=false){const a=handlers.get(name)||[];a.push({fn,capture});handlers.set(name,a);}};
+document.activeElement=document.body;
+function dispatch(name,event){event.preventDefault??=function(){this.prevented=true;};event.stopImmediatePropagation??=function(){this.stopped=true;};for(const h of [...(handlers.get(name)||[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){h.fn(event);if(event.stopped)break;}}
 const cache=new Map();
-function load(name){
-    const filename=path.join(root,`src/Application/World/${name}.ts`);
-    if(cache.has(filename))return cache.get(filename);
-    const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
-    mod.require=name=>{
-        if(name==='../Application')return {default:class{constructor(){return application;}}};
-        if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer',BOTTLE:'bottle'}};
-        if(name==='./SceneLayout')return {HENRY_DESK};
-        if(name==='./DrawerGeometry')return load('DrawerGeometry');
-        if(name==='./BottleCradle')return load('BottleCradle');
-        return require(name);
-    };
-    mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2018}}).outputText,filename);
-    cache.set(filename,mod.exports);return mod.exports;
+function load(relative){
+ const filename=path.join(root,relative);if(cache.has(filename))return cache.get(filename);
+ const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
+ mod.require=name=>{
+  if(name==='../Application')return {default:class{constructor(){return app;}}};
+  if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer'}};
+  if(name==='./SceneLayout')return {HENRY_DESK};
+  if(name.startsWith('.'))return load(path.relative(root,path.resolve(path.dirname(filename),name+'.ts')));
+  return require(name);
+ };
+ mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2018}}).outputText,filename);cache.set(filename,mod.exports);return mod.exports;
 }
 function mesh(positions,indices){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions.flat(),3));g.setIndex(indices);return new THREE.Mesh(g,new THREE.MeshBasicMaterial());}
-function model(name){
-    const gl=readGltf(path.join(root,`static/models/Props/${name}.glb`)),scene=new THREE.Group();
-    for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
-    return {scene};
+function model(size){
+ const gl=readGltf(path.join(root,`static/models/Props/cube-${size}x${size}.glb`)),scene=new THREE.Group();
+ assert.equal(gl.primitives().length,1);assert(gl.json.meshes[0].primitives[0].attributes.COLOR_0!==undefined,'original sticker colours missing');
+ assert(!JSON.stringify(gl.json.nodes).includes('Scrambled'));
+ for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
+ return {scene};
 }
-application.resources={items:{gltfModel:{cartierModel:model('cartier'),tomFordModel:model('tom-ford')}}};
-const gl=readGltf(path.join(root,'static/models/World/environment.glb'));
-const prim=gl.primitives().find(p=>p.node==='desk').prim;
-const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));
-desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);application.scene.add(desk);
-const listeners=new Map();
-function element(tag){return {tag,style:{},hidden:false,children:[],listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},append(...items){this.children.push(...items);},appendChild(item){this.children.push(item);}};}
-global.document={addEventListener:(name,fn)=>listeners.set(name,fn),createElement:element,body:element('body')};
-const Drawer=load('FragranceDrawer').default,drawer=new Drawer(desk);
-assert.equal(drawer.open,false);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert.equal(drawer.moving.position.z,0);
-application.scene.updateMatrixWorld(true);
-const bottles=['CartierInDrawer','TomFordInDrawer'].map(name=>drawer.contents.getObjectByName(name));
-const closed=bottles.map(b=>new THREE.Box3().setFromObject(b));
-const top=-.68804*scale+HENRY_DESK.position.y, bottom=-1.1929*scale+HENRY_DESK.position.y;
-closed.forEach((bounds,i)=>{
- assert(bounds.max.y<top-8,'tilted bottle hits cabinet roof');
- assert(bounds.min.y>bottom+18,'bottle penetrates floor');
- assert(bounds.min.z+290>(1.821-.834)*scale+20,'bottle is not fully revealed');
- assert(bounds.max.x-bounds.min.x<80,'bottle misses recess');
- const support=drawer.contents.getObjectByName(bottles[i].name+'ContouredSupport');
- assert(support,'missing shaped cradle');
- assert(Math.abs(bottles[i].children[0].rotation.x-THREE.MathUtils.degToRad(-75))<.001,'bottle must recline 15 degrees');
- const supportBounds=new THREE.Box3().setFromObject(support);
- assert(supportBounds.max.y>supportBounds.min.y+20,'cradle must have real sloped depth');
-});
-assert(!closed[0].intersectsBox(closed[1]),'bottles overlap');
-const originalFront=new THREE.Vector3((-3.45813-1.76203)/2*scale,-.95*scale+HENRY_DESK.position.y,1.60541*scale+HENRY_DESK.position.z);
-const eventAt=(point)=>{const p=point.clone().project(application.camera.instance);return {button:0,clientX:(p.x+1)*640,clientY:(1-p.y)*360,target:{closest:()=>null},preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}};};
-const closedClick=eventAt(originalFront);
-listeners.get('mousemove')(closedClick);
-assert.equal(global.document.body.style.cursor,'pointer','top front must advertise hover interactivity');
-listeners.get('mousedown')(closedClick);
-assert(drawer.open && closedClick.prevented && closedClick.stopped,'drawer click must open and consume the background camera click');
-assert.equal(transitions.at(-1),'drawer','opening must focus camera');
-assert.equal(drawer.controls.hidden,false);
-const lowerClick=eventAt(originalFront.clone().add(new THREE.Vector3(0,-150,0)));
-listeners.get('mousedown')(lowerClick);
-assert.equal(lowerClick.stopped,undefined,'lower drawer must remain non-interactive');
-for(let i=0;i<45;i++)drawer.update();application.scene.updateMatrixWorld(true);
-assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,290);assert.equal(drawer.contents.visible,true);
+app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4)}}};
+const gl=readGltf(path.join(root,'static/models/World/environment.glb')),prim=gl.primitives().find(p=>p.node==='desk').prim;
+const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);app.scene.add(desk);
+const Drawer=load('src/Application/World/CubingDrawer.ts').default,drawer=new Drawer(desk);
+const contents=['Solved2x2','Solved3x3','Solved4x4','OriginalCubingTimer'].map(name=>drawer.contents.getObjectByName(name));
+assert(contents.every(Boolean));assert.equal(drawer.contents.getObjectByName('TwoFittedBottleCompartments'),undefined);
+assert.equal(drawer.open,false);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);
+app.scene.updateMatrixWorld(true);const closed=contents.map(o=>new THREE.Box3().setFromObject(o));
+const top=-.68804*scale+HENRY_DESK.position.y,bottom=-1.1929*scale+HENRY_DESK.position.y;
+assert(closed[3].max.y-closed[3].min.y<30,'original timer bounds include an unbaked instance transform');
+closed.forEach((b,i)=>{assert(b.max.y<top-8,'prop hits cabinet');assert(Math.abs(b.min.y-(bottom+18+2.7))<.05,'prop floats above the plain liner');for(const other of closed.slice(i+1))assert(!b.intersectsBox(other),'props overlap');});
+const front=new THREE.Vector3((-3.45813-1.76203)/2*scale,-.95*scale+HENRY_DESK.position.y,1.60541*scale+HENRY_DESK.position.z);
+function eventAt(point){const p=point.clone().project(app.camera.instance);return {button:0,clientX:(p.x+1)*640,clientY:(1-p.y)*360,target:document.body};}
+const click=eventAt(front);dispatch('mousemove',click);assert.equal(document.body.style.cursor,'pointer');dispatch('mousedown',click);assert(drawer.open&&click.stopped);assert.equal(transitions.at(-1),'drawer');
+const lower=eventAt(front.clone().add(new THREE.Vector3(0,-150,0)));dispatch('mousedown',lower);assert(!lower.stopped,'lower drawer must remain fixed');
+for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);
+assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,290);
 const ray=new THREE.Raycaster();
-for(const[i,bottle]of bottles.entries()){
-    const bounds=new THREE.Box3().setFromObject(bottle);
-    assert(Math.abs(bounds.min.z-closed[i].min.z-290)<.001,'bottle did not move with the tray');
-    const label=bounds.getCenter(new THREE.Vector3());label.y=bounds.max.y-.5;
-    ray.set(application.camera.instance.position,label.clone().sub(application.camera.instance.position).normalize());
-    const hit=ray.intersectObjects(application.scene.children,true).find(h=>{for(let p=h.object;p;p=p.parent)if(!p.visible)return false;return true;});
-    assert(hit,`${bottle.name} has no visible intersection`);
-    let own=false;for(let p=hit.object;p;p=p.parent)if(p===bottle)own=true;
-    assert(own,`${bottle.name} label is blocked by ${hit.object.name||hit.object.type}`);
-    console.log(`${bottle.name}: actual open bounds ${bounds.min.toArray().map(x=>x.toFixed(1))} .. ${bounds.max.toArray().map(x=>x.toFixed(1))}; label visible over original front`);
+contents.forEach((o,i)=>{
+ const b=new THREE.Box3().setFromObject(o);assert(Math.abs(b.min.z-closed[i].min.z-290)<.001,'prop did not move with drawer');
+ const target=b.getCenter(new THREE.Vector3());target.y=b.max.y-.4;target.x+=(b.max.x-b.min.x)*.15;target.z-=(b.max.z-b.min.z)*.15;ray.set(app.camera.instance.position,target.clone().sub(app.camera.instance.position).normalize());
+ const hit=ray.intersectObjects(app.scene.children,true).find(h=>{for(let p=h.object;p;p=p.parent)if(!p.visible)return false;return true;});
+ let own=false;for(let p=hit?.object;p;p=p.parent)if(p===o)own=true;assert(own,`${o.name} top blocked by ${hit?.object.name||hit?.object.type}`);
+ console.log(`${o.name}: ${(top-b.max.y).toFixed(1)} mm vertical clearance; top visible from preserved drawer focus`);
+});
+async function run(){
+ const panel=drawer.recordsPanel,timerBounds=new THREE.Box3().setFromObject(drawer.timer),point=timerBounds.getCenter(new THREE.Vector3());point.y=timerBounds.max.y-.4;
+ dispatch('mousemove',eventAt(point));assert.equal(panel.element.hidden,false,'timer hover must show records');
+ const records=panel.element.children[1].children.map(e=>e.textContent);assert.deepEqual(records,['2\u00d72','13.62 s','3\u00d73','33.59 s','4\u00d74','2:41.00']);
+ dispatch('mousemove',{clientX:0,clientY:0,target:document.body});await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'leaving must dismiss hover panel');
+ dispatch('mousemove',eventAt(point));const escape={key:'Escape'};dispatch('keydown',escape);assert(panel.element.hidden&&drawer.open&&escape.stopped,'Escape must dismiss records before closing drawer');
+ drawer.update();assert(panel.element.hidden,'dismissed hover must stay dismissed');
+ drawer.recordsButton.focus();assert(!panel.element.hidden,'keyboard focus must reveal records');
+ dispatch('mousemove',{clientX:0,clientY:0,target:document.body});await new Promise(r=>setTimeout(r,180));assert(!panel.element.hidden,'keyboard focus must retain panel');
+ document.body.focus();await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'focus leaving must dismiss panel');
+ const timerClick=eventAt(point);dispatch('mousedown',timerClick);assert(!panel.element.hidden&&timerClick.stopped,'timer click/touch compatibility must show records');
+ dispatch('mousedown',{button:0,clientX:0,clientY:0,target:document.body});assert(panel.element.hidden,'outside click must dismiss panel');
+ drawer.recordsButton.fire('click');assert(!panel.element.hidden,'touch/click records control failed');
+ panel.element.children[0].children[2].fire('click');assert(panel.element.hidden,'dismiss control failed');
+ const close=eventAt(front.clone().add(new THREE.Vector3(0,0,290)));dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
+ for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert(panel.element.hidden);
+ contents.forEach((o,i)=>assert(new THREE.Box3().setFromObject(o).min.distanceTo(closed[i].min)<.001,'closed position drift'));
+ drawer.setOpen(true);for(let i=0;i<10;i++)drawer.update();const partial=drawer.moving.position.z;drawer.setOpen(false);drawer.update();assert(drawer.moving.position.z>0&&drawer.moving.position.z<partial,'reversing should not snap');
+ console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, and return without drift');
 }
-// A visible bottle enters inspection; back button and Escape provide exits.
-const bottlePoint=closed[1].getCenter(new THREE.Vector3()).add(new THREE.Vector3(0,0,290));bottlePoint.y=closed[1].max.y-2;
-const bottleClick=eventAt(bottlePoint);
-listeners.get('mousedown')(bottleClick);
-assert(bottleClick.stopped,'bottle click must consume background input');
-assert.equal(transitions.at(-1),'bottle');
-assert(application.camera.inspectedTarget,'inspection camera target missing');
-assert.equal(drawer.backButton.hidden,false);
-drawer.backButton.listeners.click();assert.equal(transitions.at(-1),'drawer');
-listeners.get('mousedown')(eventAt(bottlePoint));assert.equal(transitions.at(-1),'bottle');
-listeners.get('keydown')({key:'Escape'});assert.equal(transitions.at(-1),'drawer');assert(drawer.open);
-const openClick=eventAt(originalFront.clone().add(new THREE.Vector3(0,0,290)));
-listeners.get('mousedown')(openClick);
-assert.equal(drawer.open,false,'the same moving front must close the drawer');
-assert.equal(transitions.at(-1),'desk','closing must return normal desk framing');
-assert.equal(drawer.controls.hidden,true);
-assert(openClick.stopped,'close click must not toggle camera');
-for(let i=0;i<45;i++)drawer.update();application.scene.updateMatrixWorld(true);
-assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert.equal(drawer.moving.position.z,0);
-bottles.forEach((b,i)=>assert(new THREE.Box3().setFromObject(b).min.distanceTo(closed[i].min)<.001,'close position drift'));
-// Reverse an incomplete animation without snapping, then finish closed.
-drawer.setOpen(true);for(let i=0;i<10;i++)drawer.update();const partial=drawer.moving.position.z;
-assert(partial>0&&partial<290);drawer.setOpen(false);drawer.update();assert(drawer.moving.position.z<partial&&drawer.moving.position.z>0);
-for(let i=0;i<45;i++)drawer.update();assert.equal(drawer.progress,0);
-drawer.setOpen(true);listeners.get('keydown')({key:'Escape'});assert.equal(drawer.open,false);
-delete global.document;
-console.log('PASS: actual drawer starts closed, hides contents, moves both bottles, reveals labels, inspects bottles, returns focus and closes without drift');
+run().catch(e=>{console.error(e);process.exitCode=1;});
