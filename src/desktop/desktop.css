@@ -1,39 +1,29 @@
-/*
- * Desktop OS styles. Original early-2000s-inspired look:
- * warm graphite surfaces, parchment windows, teal accent. System fonts only.
- */
+/* Original Aero-inspired glass, CSS light ribbons and hand-drawn icons.
+ * No Microsoft artwork, logos, sounds or wallpaper assets are used. */
+
 :root {
-    --dsk-wallpaper: #1f2b2a;
-    --dsk-wallpaper-edge: #121918;
-    --dsk-ink: #e8e1d3;
-    --dsk-muted-on-dark: #a59d8e;
-
-    --dsk-accent: #3f8f86;
-    --dsk-accent-dark: #2c6a63;
-    --dsk-accent-ink: #f4efe4;
-
-    --dsk-panel: #e4ddcf;
-    --dsk-panel-sunk: #d6cebe;
-    --dsk-panel-ink: #2a2622;
-    --dsk-panel-muted: #6d665c;
-    --dsk-bevel-light: #faf6ee;
-    --dsk-bevel-dark: #9d9587;
-    --dsk-rule: #c4bcad;
-
-    --dsk-bar: #2b2724;
-    --dsk-bar-edge: #47403a;
-
-    --dsk-font: Tahoma, Verdana, 'Segoe UI', 'DejaVu Sans', sans-serif;
-    --dsk-taskbar-h: 44px;
+    --dsk-wallpaper: #126295;
+    --dsk-ink: #fff;
+    --dsk-muted-on-dark: #c1d9e9;
+    --dsk-accent: #297bb5;
+    --dsk-accent-dark: #175c91;
+    --dsk-accent-ink: #fff;
+    --dsk-panel: #fbfcfe;
+    --dsk-panel-sunk: #edf3f9;
+    --dsk-panel-ink: #23394a;
+    --dsk-panel-muted: #586d7d;
+    --dsk-bevel-light: #fff;
+    --dsk-bevel-dark: #92aabd;
+    --dsk-rule: #d1dfe9;
+    --dsk-font: 'Segoe UI', Tahoma, sans-serif;
+    --dsk-taskbar-h: 46px;
 }
 
 * {
     box-sizing: border-box;
 }
 
-html,
-body,
-#desktop-root {
+html, body, #desktop-root {
     margin: 0;
     height: 100%;
     overflow: hidden;
@@ -43,7 +33,7 @@ body {
     background: var(--dsk-wallpaper);
     color: var(--dsk-ink);
     font-family: var(--dsk-font);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.45;
     user-select: none;
     -webkit-font-smoothing: antialiased;
@@ -59,8 +49,7 @@ a {
     color: var(--dsk-accent-dark);
 }
 
-h2,
-h3 {
+h2, h3 {
     margin: 0;
 }
 
@@ -73,42 +62,61 @@ h3 {
     stroke-linecap: round;
 }
 
-/* ---------------------------------------------------------------- Layout */
-
 .dsk-root {
     position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
+    isolation: isolate;
+    background: #126295;
 }
 
 .dsk-surface {
     position: relative;
     flex: 1;
     overflow: hidden;
-    background:
-        repeating-linear-gradient(
-            0deg,
-            rgba(255, 255, 255, 0.015) 0 1px,
-            transparent 1px 3px
-        ),
-        radial-gradient(
-            ellipse at 50% 40%,
-            var(--dsk-wallpaper) 55%,
-            var(--dsk-wallpaper-edge) 100%
-        );
+    background: #096faa url('./wallpaper.svg') center / cover no-repeat;
 }
 
-/* ----------------------------------------------------------------- Icons */
+/* Broad refracted arcs are drawn in CSS, rather than a stock OS wallpaper. */
+
+.dsk-surface::before, .dsk-surface::after {
+    content: none;
+}
+
+.dsk-signature {
+    position: absolute;
+    right: 36px;
+    bottom: 25px;
+    text-align: right;
+    pointer-events: none;
+    color: #e2f7ffc9;
+    text-shadow: 0 1px 5px #083d69;
+}
+
+.dsk-signature strong {
+    display: block;
+    font-size: 25px;
+    font-weight: 300;
+    letter-spacing: -.5px;
+}
+
+.dsk-signature span {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
 
 .dsk-icons {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: 10px;
+    gap: 3px;
     height: 100%;
-    padding: 18px;
+    padding: 14px 10px;
     width: max-content;
 }
 
@@ -116,46 +124,48 @@ h3 {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    width: 112px;
-    padding: 10px 6px;
+    gap: 3px;
+    width: 92px;
+    padding: 5px 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 3px;
     background: none;
-    border: 1px dotted transparent;
-    color: var(--dsk-ink);
+    color: #fff;
+}
+
+.dsk-icon > .dsk-svg {
+    width: 48px;
+    height: 48px;
+    filter: drop-shadow(1px 3px 2px #00264888);
 }
 
 .dsk-icon span {
-    padding: 1px 5px;
+    padding: 1px 4px;
     text-align: center;
-    text-shadow: 0 1px 0 #000;
+    text-shadow: 0 1px 3px #002849, 1px 1px 2px #002849;
+    font-size: 13px;
 }
 
-.dsk-icon:hover span,
-.dsk-icon:focus-visible span {
-    background: var(--dsk-accent);
-    color: var(--dsk-accent-ink);
-    text-shadow: none;
-}
-
-.dsk-icon:focus-visible {
+.dsk-icon:hover, .dsk-icon:focus-visible {
+    background: linear-gradient(#e5faff30, #b2dfff19);
+    border-color: #d8f4ff88;
+    box-shadow: inset 0 0 0 1px #ffffff20;
     outline: none;
-    border-color: var(--dsk-muted-on-dark);
 }
-
-/* --------------------------------------------------------------- Windows */
 
 .dsk-window {
     position: absolute;
     display: flex;
     flex-direction: column;
     min-width: 260px;
-    background: var(--dsk-panel);
+    padding: 0 7px 7px;
+    border: 1px solid #193b5d;
+    border-radius: 7px;
+    background: linear-gradient(120deg, #ffffffa3 0%, #a4c7df80 18%, #ffffffa6 19%, #fff4 27%, #88b0d080 28%, #c1e0f387 65%, #edfaffb3);
+    backdrop-filter: blur(18px) saturate(160%);
     color: var(--dsk-panel-ink);
-    border: 2px solid;
-    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
-        var(--dsk-bevel-dark) var(--dsk-bevel-light);
-    box-shadow: 5px 7px 0 rgba(0, 0, 0, 0.32);
-    animation: dsk-open 140ms ease-out;
+    box-shadow: inset 0 0 0 1px #ffffffb3, 0 9px 28px #00142f80, 0 0 0 1px #cceaff33;
+    animation: dsk-open 160ms ease-out;
 }
 
 .dsk-window[hidden] {
@@ -166,17 +176,23 @@ h3 {
     outline: none;
 }
 
+.dsk-window.is-active {
+    background: linear-gradient(120deg, #e6f5ffbf 0%, #9ac6e2a3 18%, #f1fcffd1 19%, #ffffff66 27%, #77add1ad 28%, #b7d9efad 65%, #e8faffcc);
+    box-shadow: inset 0 0 0 1px #ffffffe6, 0 12px 35px #00152f99, 0 0 0 1px #1b456c66;
+}
+
 .dsk-window.is-maximized {
     inset: 0;
     width: auto;
     height: auto;
+    border-radius: 0;
     box-shadow: none;
 }
 
 @keyframes dsk-open {
     from {
         opacity: 0;
-        transform: scale(0.97) translateY(6px);
+        transform: scale(.98) translateY(8px);
     }
 }
 
@@ -184,12 +200,11 @@ h3 {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding: 0 4px 0 10px;
-    background: var(--dsk-bevel-dark);
-    color: var(--dsk-panel-ink);
-    font-weight: bold;
+    gap: 7px;
+    height: 36px;
+    padding: 0 0 0 5px;
+    color: #18364e;
+    font-size: 13px;
     touch-action: none;
 }
 
@@ -201,93 +216,98 @@ h3 {
     cursor: grabbing;
 }
 
-.dsk-window.is-active .dsk-titlebar {
-    background: linear-gradient(
-        90deg,
-        var(--dsk-accent-dark),
-        var(--dsk-accent)
-    );
-    color: var(--dsk-accent-ink);
-}
-
 .dsk-title {
     flex: 1;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    text-shadow: 0 0 5px white, 0 0 10px white, 0 1px 0 #ffffffaa;
 }
 
 .dsk-controls {
     display: flex;
-    gap: 3px;
+    gap: 0;
+    align-self: flex-start;
+    border: 1px solid #527994;
+    border-top: 0;
+    border-radius: 0 0 5px 5px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 #fff8;
 }
 
 .dsk-controls button {
     position: relative;
-    width: 26px;
-    height: 24px;
+    width: 29px;
+    height: 23px;
     padding: 0;
-    background: var(--dsk-panel);
-    color: var(--dsk-panel-ink);
-    border: 1px solid;
-    border-color: var(--dsk-bevel-light) var(--dsk-panel-ink)
-        var(--dsk-panel-ink) var(--dsk-bevel-light);
+    color: #fff;
+    border: 0;
+    border-left: 1px solid #52799488;
+    background: linear-gradient(#ffffff80 0%, #ffffff40 46%, #5c8eaf50 47%, #b9daed88);
+    box-shadow: inset 0 0 0 1px #ffffff55;
+    filter: drop-shadow(0 1px 0 #31536e);
+}
+
+.dsk-controls button:first-child {
+    border-left: 0;
+}
+
+.dsk-controls button:last-child {
+    width: 45px;
+    background: linear-gradient(#e8aa9d, #d47867 46%, #b74430 47%, #cf7760);
+}
+
+.dsk-controls button:hover {
+    background: linear-gradient(#b9e8ff, #278bc5);
+    box-shadow: inset 0 0 0 1px #e5faff, 0 0 12px #6de3ff;
+}
+
+.dsk-controls button:last-child:hover {
+    background: linear-gradient(#ffc3a4, #e2411d);
 }
 
 .dsk-controls button:active {
-    border-color: var(--dsk-panel-ink) var(--dsk-bevel-light)
-        var(--dsk-bevel-light) var(--dsk-panel-ink);
+    filter: brightness(.8);
 }
 
-/* Control glyphs drawn with CSS */
-.dsk-glyph-min,
-.dsk-glyph-max,
-.dsk-glyph-close {
+.dsk-glyph-min, .dsk-glyph-max, .dsk-glyph-close {
     position: absolute;
     inset: 0;
     margin: auto;
 }
 
 .dsk-glyph-min {
-    width: 10px;
+    width: 9px;
     height: 2px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     background: currentColor;
 }
 
 .dsk-glyph-max {
-    width: 11px;
+    width: 10px;
     height: 9px;
     border: 1px solid currentColor;
     border-top-width: 2px;
 }
 
 .dsk-glyph-close {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
 }
 
-.dsk-glyph-close::before,
-.dsk-glyph-close::after {
+.dsk-glyph-close::before, .dsk-glyph-close::after {
     content: '';
     position: absolute;
-    left: 5px;
+    left: 4px;
     top: -1px;
     width: 2px;
-    height: 14px;
+    height: 12px;
     background: currentColor;
     transform: rotate(45deg);
 }
 
 .dsk-glyph-close::after {
     transform: rotate(-45deg);
-}
-
-.dsk-window-body {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    user-select: text;
 }
 
 /* -------------------------------------------------------- App content */
@@ -399,9 +419,10 @@ h3 {
     padding: 6px 14px;
     background: var(--dsk-panel);
     color: var(--dsk-panel-ink);
-    border: 2px solid;
-    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
-        var(--dsk-bevel-dark) var(--dsk-bevel-light);
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 #fff;
+    background: linear-gradient(#fff, #e3edf5);
     text-decoration: none;
     white-space: nowrap;
 }
@@ -414,7 +435,9 @@ h3 {
 .dsk-button.is-primary {
     background: var(--dsk-accent);
     color: var(--dsk-accent-ink);
-    border-color: #6fb7ae var(--dsk-accent-dark) var(--dsk-accent-dark) #6fb7ae;
+    border-color: #276c9d;
+    background: linear-gradient(#5ca8d9, #266da3);
+    box-shadow: inset 0 1px 0 #c2e7ff;
 }
 
 .dsk-button.is-disabled {
@@ -441,21 +464,16 @@ h3 {
 }
 
 :focus-visible {
-    outline: 2px dotted var(--dsk-accent-dark);
+    outline: 2px solid var(--dsk-accent-dark);
     outline-offset: 2px;
 }
 
 /* Projects: list + detail */
+
 .dsk-split {
     display: grid;
     grid-template-columns: 240px 1fr;
     height: 100%;
-}
-
-.dsk-split-list {
-    overflow: auto;
-    background: var(--dsk-panel-sunk);
-    border-right: 1px solid var(--dsk-rule);
 }
 
 .dsk-split-detail {
@@ -490,21 +508,12 @@ h3 {
     background: var(--dsk-panel);
 }
 
-.dsk-list-item.is-selected {
-    background: var(--dsk-accent);
-    color: var(--dsk-accent-ink);
-}
-
-.dsk-list-item.is-selected span {
-    color: var(--dsk-accent-ink);
-    opacity: 0.85;
-}
-
 .dsk-detail-head {
     margin-bottom: 4px;
 }
 
 /* Experience timeline */
+
 .dsk-timeline {
     margin: 0;
     padding: 0 0 0 18px;
@@ -537,6 +546,7 @@ h3 {
 }
 
 /* Who Am I? */
+
 .dsk-about {
     display: grid;
     grid-template-columns: 200px 1fr;
@@ -571,6 +581,7 @@ h3 {
 }
 
 /* Resume */
+
 .dsk-resume-head {
     display: flex;
     flex-wrap: wrap;
@@ -599,6 +610,7 @@ h3 {
 }
 
 /* Contact */
+
 .dsk-contact-list {
     margin: 0;
     padding: 0;
@@ -629,7 +641,7 @@ h3 {
     font-weight: bold;
 }
 
-/* ---------------------------------------------------- Taskbar and menu */
+/* Taskbar and Start menu: original monogram orb and smoked blue glass. */
 
 .dsk-taskbar {
     position: relative;
@@ -639,123 +651,337 @@ h3 {
     align-items: center;
     gap: 8px;
     height: var(--dsk-taskbar-h);
-    padding: 0 8px;
-    background: var(--dsk-bar);
-    border-top: 2px solid var(--dsk-bar-edge);
+    padding: 0 20px 0 10px;
+    border-top: 1px solid #cdefffaa;
+    background: linear-gradient(#a4d9f666, #366da28c 48%, #163e6bbd 49%, #10375aa8);
+    box-shadow: 0 -1px 0 #193b6d88, inset 0 1px 0 #ffffff33;
+    backdrop-filter: blur(22px) saturate(160%);
 }
 
-.dsk-start {
-    padding: 5px 14px;
-    background: var(--dsk-accent);
-    color: var(--dsk-accent-ink);
-    border: 2px solid;
-    border-color: #6fb7ae var(--dsk-accent-dark) var(--dsk-accent-dark) #6fb7ae;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    white-space: nowrap;
-}
-
-.dsk-start.is-open {
-    border-color: var(--dsk-accent-dark) #6fb7ae #6fb7ae var(--dsk-accent-dark);
-    background: var(--dsk-accent-dark);
+.dsk-start:hover, .dsk-start.is-open {
+    box-shadow: inset 0 0 0 2px #dbf6ff88, 0 0 14px #78dbff;
+    filter: brightness(1.15);
 }
 
 .dsk-tasks {
     display: flex;
     flex: 1;
-    gap: 6px;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: auto;
+    scrollbar-width: thin;
 }
 
 .dsk-task {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    max-width: 190px;
-    padding: 5px 10px;
+    display: grid;
+    flex: 0 0 58px;
+    place-items: center;
+    height: 40px;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
     background: transparent;
-    border: 1px solid var(--dsk-bar-edge);
-    color: var(--dsk-ink);
 }
 
 .dsk-task span {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-.dsk-task.is-active {
-    background: var(--dsk-bar-edge);
-    border-color: var(--dsk-muted-on-dark);
+    font-size: 12px;
+    text-shadow: 0 1px 2px #002e53;
 }
 
 .dsk-task.is-minimized {
-    color: var(--dsk-muted-on-dark);
-    font-style: italic;
+    background: linear-gradient(#ffffff33, #b5e4ff0d);
+    border-color: #b1d3eb88;
 }
 
 .dsk-clock {
     flex: none;
-    padding: 4px 10px;
-    border: 1px solid var(--dsk-bar-edge);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 7px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #f3faff;
     font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px #002b4d;
+}
+
+.dsk-clock small {
+    font-size: 11px;
 }
 
 .dsk-menu {
     position: absolute;
-    left: 8px;
-    bottom: calc(var(--dsk-taskbar-h) + 4px);
+    left: 0;
+    bottom: var(--dsk-taskbar-h);
     z-index: 1001;
-    display: flex;
-    flex-direction: column;
-    min-width: 230px;
-    padding-bottom: 6px;
-    background: var(--dsk-panel);
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 155px;
+    width: 440px;
+    max-width: calc(100% - 8px);
+    max-height: calc(100% - var(--dsk-taskbar-h) - 12px);
+    overflow: auto;
+    padding: 7px;
+    border: 1px solid #b3d6ed;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(125deg, #729cbee6, #1b456ddd 70%);
+    backdrop-filter: blur(22px) saturate(150%);
     color: var(--dsk-panel-ink);
-    border: 2px solid;
-    border-color: var(--dsk-bevel-light) var(--dsk-bevel-dark)
-        var(--dsk-bevel-dark) var(--dsk-bevel-light);
-    box-shadow: 4px 6px 0 rgba(0, 0, 0, 0.32);
-    animation: dsk-open 120ms ease-out;
+    box-shadow: inset 0 0 0 1px #ffffff66, 0 0 25px #00163299;
+    animation: dsk-open 140ms ease-out;
 }
 
-.dsk-menu-header {
-    margin-bottom: 6px;
-    padding: 12px 14px;
-    background: linear-gradient(
-        90deg,
-        var(--dsk-accent-dark),
-        var(--dsk-accent)
-    );
-    color: var(--dsk-accent-ink);
-    font-size: 17px;
-    font-weight: bold;
+.dsk-menu-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 395px;
+    background: #fdfefe;
+    border: 1px solid #204765;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.dsk-menu-apps {
+    flex: 1;
+    padding: 6px 3px;
 }
 
 .dsk-menu-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 7px 14px;
+    gap: 9px;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: 3px;
     background: none;
-    border: none;
     text-align: left;
 }
 
-.dsk-menu-item:hover,
-.dsk-menu-item:focus-visible {
-    background: var(--dsk-accent);
-    color: var(--dsk-accent-ink);
+.dsk-menu-item strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.dsk-menu-item small {
+    display: block;
+    color: #61737e;
+    font-size: 10px;
+}
+
+.dsk-menu-item:hover, .dsk-menu-item:focus-visible {
+    background: linear-gradient(#f0faff, #cee8f9);
+    border-color: #91bddb;
     outline: none;
 }
 
-.dsk-menu hr {
-    width: calc(100% - 20px);
-    margin: 6px auto;
-    border: none;
-    border-top: 1px solid var(--dsk-rule);
+.dsk-menu-search {
+    position: relative;
+    padding: 12px;
+    border-top: 1px solid #d6e1e9;
+    background: linear-gradient(#f8fbfe, #dbe8f1);
+}
+
+.dsk-menu-search input {
+    width: 100%;
+    padding: 5px 25px 5px 7px;
+    border: 1px solid #7f9db1;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 3px #254a6a26;
+    font: inherit;
+    font-size: 12px;
+    color: #263f51;
+    background: white;
+    user-select: text;
+}
+
+.dsk-menu-search > span {
+    position: absolute;
+    right: 19px;
+    top: 11px;
+    color: #416781;
+    font-size: 21px;
+}
+
+.dsk-menu-empty {
+    padding: 14px;
+    color: #61737e;
+    font-size: 12px;
+}
+
+.dsk-menu-side {
+    padding: 10px 8px 4px 13px;
+    color: white;
+    text-shadow: 0 1px 3px #123b5e;
+}
+
+.dsk-avatar {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 10px;
+    border: 1px solid #d9f3ff;
+    border-radius: 7px;
+    background: linear-gradient(#dcf9ffb3, #73add899);
+    box-shadow: inset 0 0 0 3px #d7f2ff66, 0 2px 5px #00284c80;
+}
+
+.dsk-menu-owner {
+    display: block;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.dsk-menu-caption {
+    display: block;
+    margin: 2px 0 16px;
+    text-align: center;
+    font-size: 10px;
+    color: #ccdfef;
+}
+
+.dsk-menu-links button {
+    display: block;
+    width: 100%;
+    padding: 8px 6px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    font-size: 12px;
+    text-align: left;
+    text-shadow: 0 1px 2px #123b5e;
+}
+
+.dsk-menu-links button:hover, .dsk-menu-links button:focus-visible {
+    border-color: #e1f2ff88;
+    background: linear-gradient(#f2faff33, #a6cfed1a);
+    outline: none;
+}
+
+.dsk-menu-links hr {
+    border: 0;
+    border-top: 1px solid #041d374d;
+    border-bottom: 1px solid #b4d8f533;
+    margin: 8px 0;
+}
+
+.dsk-app-icon {
+    stroke-width: .85;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 1px #12334855);
+}
+
+.dsk-task.is-running {
+    border-color: #d5edff8c;
+    background: linear-gradient(#d7efff33, #629cca33);
+    box-shadow: inset 0 0 0 1px #ffffff26, 0 1px 3px #002b5266;
+}
+
+.dsk-task.is-active, .dsk-task:hover {
+    background: radial-gradient(ellipse at 50% 120%, #82e8ffe6, transparent 80%), linear-gradient(#d9f2ff66, #6fa7d344);
+    border-color: #e2f7ffbb;
+}
+
+.dsk-start {
+    box-shadow: inset 0 0 0 2px #dbf6ff55, 0 0 0 1px #092f61, 0 2px 6px #001937aa;
+    background: radial-gradient(ellipse at 50% 12%, #ffffffbd, transparent 55%), linear-gradient(#5eb4dd 45%, #17629b 46%, #104574);
+    color: white;
+    border-radius: 50%;
+    border: 1px solid #b6ebff;
+    padding: 0;
+    place-items: center;
+    display: grid;
+    flex: none;
+    position: relative;
+    top: -2px;
+    width: 43px;
+    height: 43px;
+    margin-right: 5px;
+}
+
+.dsk-start-mark {
+    transform: translateX(-1px);
+    font-weight: 600;
+    font-style: italic;
+    font-size: 26px;
+    color: #e7fff7;
+    text-shadow: 0 0 6px #a0ffdf, 0 2px 2px #00355f;
+}
+
+.dsk-show-desktop {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid #102c4f;
+    box-shadow: inset 1px 0 0 #d8f5ff99;
+    background: linear-gradient(110deg, #e3faff33, #8cbedf0d);
+}
+
+.dsk-show-desktop:hover {
+    background: #c6edff66;
+}
+
+.dsk-location {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    min-height: 33px;
+    margin: 0 0 5px;
+    padding: 4px 10px;
+    border: 1px solid #789bb5;
+    border-radius: 2px;
+    background: linear-gradient(#fff, #edf5fb);
+    box-shadow: 0 0 0 1px #ffffff80;
+    font-size: 12px;
+    color: #35516a;
+}
+
+.dsk-location b {
+    color: #7094ae;
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.dsk-window-body {
+    user-select: text;
+    box-shadow: 0 0 0 1px #ffffff66;
+    border: 1px solid #678ba8;
+    background: var(--dsk-panel);
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+    scrollbar-color: #c2d4e2 #eff3f7;
+    scrollbar-width: thin;
+}
+
+.dsk-list-item.is-selected {
+    color: #1d425d;
+    background: linear-gradient(#e6f4ff, #c7e3f6);
+    box-shadow: inset 0 0 0 1px #91bad5;
+}
+
+.dsk-list-item.is-selected span {
+    opacity: 0.85;
+    color: #496b83;
+}
+
+.dsk-split-list {
+    border-right: 1px solid var(--dsk-rule);
+    overflow: auto;
+    background: linear-gradient(100deg, #edf5fc, #fbfdff);
 }
 
 /* ------------------------------------------------------ Compact (phones) */
@@ -777,6 +1003,8 @@ h3 {
     height: auto;
     min-width: 0;
     border-width: 0;
+    padding: 0;
+    border-radius: 0;
     box-shadow: none;
 }
 
@@ -810,5 +1038,42 @@ h3 {
     .dsk-window,
     .dsk-menu {
         animation: none;
+    }
+}
+
+.is-compact .dsk-signature {
+    right: 24px;
+    bottom: 24px;
+}
+
+.is-compact .dsk-task {
+    padding: 5px 8px;
+}
+
+.is-compact .dsk-task span {
+    display: none;
+}
+
+.is-compact .dsk-clock {
+    padding: 0;
+}
+
+@media (max-width: 480px) {
+    .dsk-menu {
+        grid-template-columns: minmax(0, 1fr) 125px;
+    }
+    .dsk-menu-side {
+        padding-left: 8px;
+    }
+    .dsk-menu-item small {
+        display: none;
+    }
+    .dsk-location {
+        gap: 6px;
+        font-size: 11px;
+    }
+    .dsk-task {
+        flex-basis: 43px;
+        padding: 2px 5px;
     }
 }

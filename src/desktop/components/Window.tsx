@@ -164,6 +164,10 @@ const Window: React.FC<WindowProps> = ({
                     </button>
                 </div>
             </header>
+            <div className="dsk-location" aria-label={`Personal workspace, ${title}`}>
+                <Icon size={16} />
+                <span>Personal workspace</span><b aria-hidden="true">›</b><span>{title}</span>
+            </div>
             <div className="dsk-window-body">{children}</div>
         </section>
     );

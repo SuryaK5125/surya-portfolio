@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import Application from '../Application';
+import createWallPosters from './WallPosters';
 import { FLOOR_Y, FRAGRANCE_DISPLAY, WALL_Z } from './SceneLayout';
 
 /**
@@ -57,6 +58,7 @@ export default class Stage {
 
         this.group.add(
             this.createRoom(),
+            createWallPosters(this.application.resources.items.texture),
             this.createFragranceDisplay(),
         );
         this.scene.add(this.group);
