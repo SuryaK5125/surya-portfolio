@@ -9,3 +9,7 @@ public/
 assets-source/**
 !assets-source/**/
 !assets-source/**/license.txt
+
+# Local/dev-only wall posters (not cleared for publication; see src/Application/World/PosterLayout.ts)
+static/textures/posters/local/
+portfolio posters/

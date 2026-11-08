@@ -3,6 +3,7 @@ import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
 import CubingDrawer from './CubingDrawer';
 import { CHAIR, HENRY_DESK } from './SceneLayout';
+import createDeskFinish, { gradeBakedMaterial } from './DeskFinish';
 
 /**
  * TEMPORARY: the original project's desk (environment.glb, Henry
@@ -26,6 +27,8 @@ export default class DeskAndChair {
         const baked = new BakedModel(gltfModel.deskModel, texture.deskTexture);
         // Keep the baked look exactly: unlit and not tone mapped
         baked.material.toneMapped = false;
+        // Slightly deeper, warmer frame and pedestal tones (see DeskFinish)
+        gradeBakedMaterial(baked.material);
 
         const model = baked.getModel();
         model.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
@@ -44,6 +47,9 @@ export default class DeskAndChair {
         this.group.position.copy(HENRY_DESK.position);
         this.group.add(model);
         this.application.scene.add(this.group);
+
+        // Lit walnut tabletop over the baked one
+        this.application.scene.add(createDeskFinish());
 
         this.shadowCatcher = this.createShadowCatcher();
         this.application.scene.add(this.shadowCatcher);
@@ -81,7 +87,7 @@ export default class DeskAndChair {
         );
         plane.name = 'DeskShadowCatcher';
         plane.rotation.x = -Math.PI / 2;
-        plane.position.set((minX + maxX) / 2, 0.4, (minZ + maxZ) / 2);
+        plane.position.set((minX + maxX) / 2, 0.8, (minZ + maxZ) / 2);
         plane.receiveShadow = true;
         return plane;
     }

@@ -62,12 +62,11 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 
 ## Unlicensed third-party artwork: local use only, do not deploy publicly
 
-Added with the wall posters (Codex, 2a21d0c). They're fine for private local viewing, but there is no licence to redistribute them. **Replace them before any public deployment** with your own artwork or properly licensed prints.
+The House of Balloons and XO posters were removed (their files are deleted). The nine wall posters now in `static/textures/posters/local/` (McLaren P1, LaFerrari and 918 "Holy Trinity" posters, Ferrari F40, BMW E30 M3, Porsche 911, Imperial Star Destroyer, Blue Orchid, Tsubaki) are third-party artwork supplied by Surya K, with no redistribution licence. That folder is git-ignored, but `npm run build` still copies it, so keep them to private local viewing and **replace or remove them before any public deployment**. A missing file just leaves blank paper (layout: `src/Application/World/PosterLayout.ts`).
 
 | File | What it is | Rights holder | Status |
 |---|---|---|---|
-| `static/textures/posters/house-of-balloons.jpg` | Fan-made typographic poster for The Weeknd's *House of Balloons*, signed "LissKandXO". It also shows the Republic Records and XO marks. | The poster's designer (copyright); The Weeknd / XO / Republic Records (trademarks) | **Unlicensed.** Shipped in the build. Must be replaced |
-| `static/textures/posters/xo.jpg` | The Weeknd's "XO" logo on black | XO Records / The Weeknd (trademark and artwork) | **Unlicensed.** Shipped in the build. Must be replaced |
+| `static/textures/posters/local/*.jpg` | Nine poster images (see above) | Their original artists and brands | **Unlicensed, local/dev only.** Not committed; do not deploy |
 
 ## Cubing download review
 

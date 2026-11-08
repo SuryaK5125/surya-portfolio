@@ -11,7 +11,7 @@ export default class Stage {
         const application = new Application();
         this.group = new THREE.Group();
         this.group.name = 'Stage';
-        this.group.add(this.createRoom(), createWallPosters(application.resources.items.texture));
+        this.group.add(this.createRoom(), createWallPosters());
         application.scene.add(this.group);
     }
 

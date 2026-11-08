@@ -125,3 +125,71 @@ export function createMicrocement(): SurfaceSet {
         roughness: toTexture(size, (i) => 0.58 + (cloud[i] - 0.5) * 0.24, 'linear'),
     };
 }
+
+/**
+ * Dark walnut veneer, tileable. The texture covers about 1000 × 500 mm with
+ * the grain running along the long (u) axis: soft growth bands, fine fibres
+ * and a slightly varying satin sheen. Procedural, so no image assets.
+ */
+export function createWalnut(): SurfaceSet {
+    const width = 1024;
+    const height = 512;
+    const low = fbm(256, 53, [
+        { cells: 4, weight: 1 },
+        { cells: 8, weight: 0.6 },
+        { cells: 16, weight: 0.3 },
+    ]);
+    const fibre = fbm(256, 67, [
+        { cells: 64, weight: 1 },
+        { cells: 128, weight: 0.8 },
+        { cells: 256, weight: 0.5 },
+    ]);
+    const colour = document.createElement('canvas');
+    const relief = document.createElement('canvas');
+    const sheen = document.createElement('canvas');
+    for (const canvas of [colour, relief, sheen]) {
+        canvas.width = width;
+        canvas.height = height;
+    }
+    const cc = colour.getContext('2d') as CanvasRenderingContext2D;
+    const rc = relief.getContext('2d') as CanvasRenderingContext2D;
+    const sc = sheen.getContext('2d') as CanvasRenderingContext2D;
+    const ci = cc.createImageData(width, height);
+    const ri = rc.createImageData(width, height);
+    const si = sc.createImageData(width, height);
+    const dark = [0.2, 0.12, 0.08];
+    const light = [0.32, 0.2, 0.125];
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const n = low[((y * 0.5) | 0) % 256 * 256 + ((x * 0.25) | 0) % 256];
+            const f = fibre[((y * 2) | 0) % 256 * 256 + ((x * 0.5) | 0) % 256];
+            const s = (y / height) * 34 + (n - 0.5) * 4.2;
+            const band = 0.5 + 0.5 * Math.sin(s * Math.PI * 2);
+            const t = Math.min(1, Math.max(0, band * 0.45 + (f - 0.5) * 0.5 + (n - 0.5) * 0.35 + 0.15));
+            const i = (y * width + x) * 4;
+            for (let k = 0; k < 3; k++) {
+                const v = dark[k] + (light[k] - dark[k]) * t;
+                // The canvas holds sRGB values directly
+                ci.data[i + k] = Math.round(Math.min(1, v) * 255);
+            }
+            ci.data[i + 3] = 255;
+            const h = Math.round(Math.min(1, Math.max(0, 0.5 + (f - 0.5) * 0.7 + (t - 0.5) * 0.3)) * 255);
+            ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = h;
+            ri.data[i + 3] = 255;
+            const r = Math.round(Math.min(1, Math.max(0, 0.46 + (f - 0.5) * 0.2 - (t - 0.5) * 0.12)) * 255);
+            si.data[i] = si.data[i + 1] = si.data[i + 2] = r;
+            si.data[i + 3] = 255;
+        }
+    }
+    cc.putImageData(ci, 0, 0);
+    rc.putImageData(ri, 0, 0);
+    sc.putImageData(si, 0, 0);
+    const make = (canvas: HTMLCanvasElement, srgb: boolean) => {
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 8;
+        if (srgb) texture.encoding = THREE.sRGBEncoding;
+        return texture;
+    };
+    return { map: make(colour, true), bump: make(relief, false), roughness: make(sheen, false) };
+}

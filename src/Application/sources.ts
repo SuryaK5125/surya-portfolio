@@ -6,8 +6,6 @@ const sources: Resource[] = [
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.glb' },
     // "Office Chair Modern" by thethieme, CC-BY-4.0 (tools/model-pipeline/build-chair.js)
     { name: 'chairModel', type: 'gltfModel', path: 'models/Props/chair.glb' },
-    { name: 'xoPoster', type: 'texture', path: 'textures/posters/xo.jpg' },
-    { name: 'hobPoster', type: 'texture', path: 'textures/posters/house-of-balloons.jpg' },
     {
         // Dell Latitude 5400 by Yolala1232, CC-BY-4.0 (see ASSETS.md);
         // built by tools/model-pipeline/build-laptop.js

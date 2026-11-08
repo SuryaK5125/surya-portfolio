@@ -3,11 +3,13 @@ import Application from '../Application';
 import { CameraKey } from '../Camera/Camera';
 import { HENRY_DESK } from './SceneLayout';
 import { splitTopDrawer } from './DrawerGeometry';
+import { deskMaterials, planarUV } from './DeskFinish';
 import TimerRecordsPanel from './TimerRecordsPanel';
 import createCubingTimer from './CubingTimer';
 import UIEventBus from '../UI/EventBus';
 
-const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x30251f).convertSRGBToLinear(), roughness: .78 });
+// Edges and body of the drawer: dark walnut, matching the veneer front
+const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x2e1d13).convertSRGBToLinear(), roughness: .62 });
 const felt = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x373b36).convertSRGBToLinear(), roughness: 1 });
 const cavity = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x12120f).convertSRGBToLinear(), roughness: 1 });
 const rail = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x454a4e).convertSRGBToLinear(), metalness: .65, roughness: .4 });
@@ -45,7 +47,23 @@ export default class CubingDrawer {
         this.application = new Application();
         const parts = splitTopDrawer(desk.geometry);
         desk.geometry = parts.fixed;
-        this.front = new THREE.Mesh(parts.moving, desk.material);
+        // Finish: walnut drawer fronts with satin brass handles (the baked
+        // texture still colours the rest of the desk). Both drawers match.
+        const { woodFlat, brassFlat } = deskMaterials();
+        for (const geometry of [parts.moving, parts.lowerFront]) planarUV(geometry, HENRY_DESK.scale);
+        const lowerFront = new THREE.Mesh(parts.lowerFront, woodFlat);
+        const lowerHandle = new THREE.Mesh(parts.lowerHandle, brassFlat);
+        lowerFront.name = 'LowerDrawerFront';
+        lowerHandle.name = 'LowerDrawerHandle';
+        for (const piece of [lowerFront, lowerHandle]) {
+            piece.position.copy(desk.position);
+            piece.quaternion.copy(desk.quaternion);
+            piece.scale.copy(desk.scale);
+            piece.castShadow = true;
+            piece.receiveShadow = true;
+            desk.parent?.add(piece);
+        }
+        this.front = new THREE.Mesh(parts.moving, [woodFlat, brassFlat]);
         this.front.castShadow = true;
         this.front.name = 'TopDrawerOriginalFrontAndHandle';
         this.front.scale.setScalar(HENRY_DESK.scale);
