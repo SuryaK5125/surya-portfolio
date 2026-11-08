@@ -49,9 +49,11 @@ export default class Renderer {
         // this.instance.physicallyCorrectLights = true;
         this.instance.outputEncoding = THREE.sRGBEncoding;
         this.instance.toneMapping = THREE.ACESFilmicToneMapping;
-        this.instance.toneMappingExposure = 1.0;
+        // Lit surfaces only; the baked desk is not tone mapped and keeps its look
+        this.instance.toneMappingExposure = 0.82;
         this.instance.shadowMap.enabled = true;
-        this.instance.shadowMap.type = THREE.PCFSoftShadowMap;
+        // Variance shadows: genuinely soft, blurred penumbras (radius set per light)
+        this.instance.shadowMap.type = THREE.VSMShadowMap;
         this.instance.setSize(this.sizes.width, this.sizes.height);
         this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio, 2));
         this.instance.setClearColor(0x000000, 0.0);

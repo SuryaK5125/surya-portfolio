@@ -48,9 +48,9 @@ The same credit is shown on the site under *About this site*, and is embedded in
 
 LEGO is a trademark of the LEGO Group. Porsche, 911 and the Porsche crest are trademarks of Dr. Ing. h.c. F. Porsche AG. This project is not affiliated with or endorsed by either.
 
-### Desk and chair (temporary): `static/models/World/environment.glb`
+### Desk (temporary): `static/models/World/environment.glb`
 
-From Henry Heffernan's portfolio (henryjeff/portfolio-website, MIT License, Copyright 2024 Henry Heffernan). The baked texture's desk top has been cleaned of the original desk objects' footprints (`baked_environment_desk.jpg`). Whether the MIT grant covers these 3D assets is unconfirmed; see [ASSETS.md](ASSETS.md) before deploying.
+From Henry Heffernan's portfolio (henryjeff/portfolio-website, MIT License, Copyright 2024 Henry Heffernan). The baked texture's desk top has been cleaned of the original desk objects' footprints (`baked_environment_desk.jpg`). Its chair meshes are hidden (replaced by "Office Chair Modern", below). Whether the MIT grant covers these 3D assets is unconfirmed; see [ASSETS.md](ASSETS.md) before deploying.
 
 ## Bundled libraries
 
@@ -100,6 +100,12 @@ This work is based on "Cherry Tree" ([source](https://sketchfab.com/3d-models/ch
 Modifications: Geometry simplified and merged by material; textures limited to 512px; petals alpha-tested; scaled to a 330 mm miniature and set in an original ceramic planter. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/cherry_tree/license.txt`.
 
 Cartier and Tom Ford names and logos belong to their respective owners. The miniature tree presentation, planter and drawer mechanism are original scene adaptations.
+
+### Office Chair Modern
+
+This work is based on "Office Chair Modern" ([source](https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa)) by [thethieme](https://sketchfab.com/thethieme), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modified by `tools/model-pipeline/build-chair.js`: source transforms baked; converted to millimetres at true size (720 × 966 × 760 mm); turned to face the desk and grounded on its casters; unused tangents dropped; geometry otherwise unchanged (1,234 triangles). Textures downsampled from 2048 px to a 1024 px colour map and 512 px metallic/roughness and normal maps. The unmodified downloaded license is in `assets-source/office_chair_modern/license.txt`, and attribution is embedded in the GLB and shown in site credits.
 
 ### Computer mouse A4Tech bloody V7
 

@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
 import CubingDrawer from './CubingDrawer';
-import { HENRY_DESK } from './SceneLayout';
+import { CHAIR, HENRY_DESK } from './SceneLayout';
 
 /**
- * TEMPORARY: the original project's desk and chair (environment.glb, Henry
+ * TEMPORARY: the original project's desk (environment.glb, Henry
  * Heffernan) with its baked lighting texture. The desk-top region of the
  * texture has been cleaned of the old desk objects' footprints by
  * tools/model-pipeline/clean-desk-texture.js. The model's "Background" room
@@ -16,6 +16,7 @@ export default class DeskAndChair {
     application: Application;
     group: THREE.Group;
     shadowCatcher: THREE.Mesh;
+    chair: THREE.Group;
     drawer: CubingDrawer;
 
     constructor() {
@@ -30,6 +31,11 @@ export default class DeskAndChair {
         model.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
         const background = model.getObjectByName('Background');
         if (background) background.removeFromParent();
+        // The original chair is replaced by a lit, CC-BY office chair (below)
+        for (const name of ['chair_base', 'chair_seat']) {
+            const part = model.getObjectByName(name);
+            if (part) part.removeFromParent();
+        }
 
         this.group = new THREE.Group();
         this.group.name = 'temp:henry-desk-and-chair';
@@ -41,9 +47,26 @@ export default class DeskAndChair {
 
         this.shadowCatcher = this.createShadowCatcher();
         this.application.scene.add(this.shadowCatcher);
+        this.chair = this.createChair(gltfModel.chairModel.scene);
+        this.application.scene.add(this.chair);
         const desk = model.getObjectByName('desk');
         if (!(desk instanceof THREE.Mesh)) throw new Error('Henry desk mesh not found');
         this.drawer = new CubingDrawer(desk);
+    }
+
+    /** "Office Chair Modern" by thethieme (CC-BY-4.0), lit and shadowed in real time. */
+    createChair(scene: THREE.Group) {
+        const chair = new THREE.Group();
+        chair.name = 'OfficeChair';
+        scene.traverse((object) => {
+            if (!(object instanceof THREE.Mesh)) return;
+            object.castShadow = true;
+            object.receiveShadow = true;
+        });
+        chair.add(scene);
+        chair.position.copy(CHAIR.position);
+        chair.rotation.y = CHAIR.rotationY;
+        return chair;
     }
 
     /**

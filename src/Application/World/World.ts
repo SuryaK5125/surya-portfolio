@@ -10,6 +10,7 @@ import DeskAndChair from './DeskAndChair';
 import Speakers from './Speakers';
 import LegoPorsche from './LegoPorsche';
 import AudioManager from '../Audio/AudioManager';
+import ContactShadows from './ContactShadows';
 
 export default class World {
     application: Application;
@@ -26,6 +27,7 @@ export default class World {
     laptop: Laptop;
     monitorScreen: MonitorScreen;
     audioManager: AudioManager;
+    contactShadows: ContactShadows;
 
     constructor() {
         this.application = new Application();
@@ -42,6 +44,8 @@ export default class World {
             this.laptop = new Laptop();
             this.monitorScreen = new MonitorScreen(this.laptop.screenFrame);
             this.lighting.addScreenLight(this.laptop.screenFrame);
+            // After every object is placed: footprints are measured from them
+            this.contactShadows = new ContactShadows();
             this.lighting.applyEnvironmentIntensity();
             this.audioManager = new AudioManager();
         });

@@ -4,6 +4,8 @@ const sources: Resource[] = [
     { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.glb' },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.glb' },
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.glb' },
+    // "Office Chair Modern" by thethieme, CC-BY-4.0 (tools/model-pipeline/build-chair.js)
+    { name: 'chairModel', type: 'gltfModel', path: 'models/Props/chair.glb' },
     { name: 'xoPoster', type: 'texture', path: 'textures/posters/xo.jpg' },
     { name: 'hobPoster', type: 'texture', path: 'textures/posters/house-of-balloons.jpg' },
     {

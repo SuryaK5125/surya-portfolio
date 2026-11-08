@@ -3,21 +3,24 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import Application from '../Application';
 import { ScreenFrame } from './ScreenFrame';
 
-const BACKGROUND = 0x0b0908;
-// Reflections come from a procedural room (no image assets); kept subtle so
-// the warm key light dominates.
-const ENV_INTENSITY = 0.4;
+// Cool neutral darkness beyond the room (was a warm brown-black)
+const BACKGROUND = 0x0a0b0c;
+// Reflections come from a procedural room (no image assets); subtle, so the
+// key light still shapes everything.
+const ENV_INTENSITY = 0.45;
 
 /**
- * Restrained, warm lighting: one shadow-casting key, a soft hemisphere fill,
- * a gentle front fill, a cool rim, procedural reflections, and a soft spill
- * from the laptop screen. Tuned to sit with the desk's baked (unlit) lighting,
- * which is soft and neutral, so the key is warm-neutral rather than orange.
+ * Soft daylight. One large, gently warm-neutral key from the front-left (the
+ * scene's original light direction, so its identity is unchanged) casting
+ * soft, blurred shadows; a cool sky/ground hemisphere; a faint cool fill from
+ * the right so dark objects keep their form; a cool rim to lift them off the
+ * wall; procedural reflections; and the laptop screen's own spill.
+ * Contact darkening under objects comes from World/ContactShadows.
  */
 export default class Lighting {
     application: Application;
     scene: THREE.Scene;
-    key: THREE.DirectionalLight;
+    key: THREE.SpotLight;
     screenLight: THREE.PointLight | null = null;
 
     constructor() {
@@ -25,42 +28,42 @@ export default class Lighting {
         this.scene = this.application.scene;
 
         this.scene.background = new THREE.Color(BACKGROUND);
-        this.scene.fog = new THREE.Fog(BACKGROUND, 3200, 7500);
+        this.scene.fog = new THREE.Fog(BACKGROUND, 3400, 8000);
 
         const renderer = this.application.renderer.instance;
         const pmrem = new THREE.PMREMGenerator(renderer);
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
 
-        const hemisphere = new THREE.HemisphereLight(0xfff0e0, 0x2a221c, 0.5);
+        // Sky: cool and bright; ground bounce: neutral grey from the floor
+        const hemisphere = new THREE.HemisphereLight(0xdde4ec, 0x3b3936, 0.36);
         this.scene.add(hemisphere);
 
-        // Warm-neutral key from front-left, casting soft shadows across the desk
-        this.key = new THREE.DirectionalLight(0xffdcb8, 1.55);
-        this.key.position.set(-1060, 1400, 750);
-        this.key.target.position.set(-160, 0, -150);
+        // Key: a broad, soft source from the front-left (the scene's original
+        // light direction). A wide spotlight rather than a parallel light, so the
+        // light pools on the desk and falls off gently across the wall and floor.
+        this.key = new THREE.SpotLight(0xfff2e4, 2.0, 0, 0.56, 0.98, 0);
+        this.key.position.set(-2150, 3000, 1750);
+        this.key.target.position.set(-120, -80, -180);
         this.key.castShadow = true;
         this.key.shadow.mapSize.set(2048, 2048);
-        const shadowCamera = this.key.shadow.camera as THREE.OrthographicCamera;
-        shadowCamera.left = -1100;
-        shadowCamera.right = 1100;
-        shadowCamera.top = 900;
-        shadowCamera.bottom = -900;
-        shadowCamera.near = 200;
-        shadowCamera.far = 4000;
+        this.key.shadow.camera.near = 1200;
+        this.key.shadow.camera.far = 6500;
+        // Variance shadow map (Renderer.ts): radius/blurSamples give a soft penumbra
         this.key.shadow.bias = -0.0004;
-        this.key.shadow.normalBias = 0.6;
-        this.key.shadow.radius = 2.5;
+        this.key.shadow.normalBias = 0.4;
+        this.key.shadow.radius = 7;
+        this.key.shadow.blurSamples = 14;
         this.scene.add(this.key, this.key.target);
 
-        // Soft front fill so the speaker baffles and laptop keyboard don't go black
-        const fill = new THREE.DirectionalLight(0xe4e9ff, 0.3);
-        fill.position.set(800, 500, 1400);
+        // Soft cool fill from front-right so speaker baffles and the keyboard read
+        const fill = new THREE.DirectionalLight(0xdfe7f4, 0.32);
+        fill.position.set(900, 600, 1500);
         this.scene.add(fill);
 
         // Cool rim from behind-right to separate dark objects from the wall
-        const rim = new THREE.DirectionalLight(0xa9bcff, 0.35);
-        rim.position.set(900, 800, -900);
+        const rim = new THREE.DirectionalLight(0xbfcdff, 0.32);
+        rim.position.set(900, 900, -900);
         this.scene.add(rim);
     }
 
