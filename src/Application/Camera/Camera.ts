@@ -319,6 +319,10 @@ export default class Camera extends EventEmitter {
     resize() {
         this.instance.aspect = this.sizes.width / this.sizes.height;
         this.instance.updateProjectionMatrix();
+        if (this.orbitControls) {
+            this.updateOrbitLimits();
+            if (this.freeCam) this.orbitControls.update();
+        }
     }
 
     createControls() {
@@ -340,10 +344,17 @@ export default class Camera extends EventEmitter {
         this.orbitControls.maxPolarAngle = Math.PI / 2;
         this.orbitControls.minDistance = CAMERA.orbit.minDistance;
         this.orbitControls.maxDistance = CAMERA.orbit.maxDistance;
-        this.orbitControls.minAzimuthAngle = -CAMERA.orbit.maxAzimuth;
-        this.orbitControls.maxAzimuthAngle = CAMERA.orbit.maxAzimuth;
+        this.updateOrbitLimits();
 
         this.orbitControls.update();
+    }
+
+    /** Keep the full frustum on the sweep, including wide Free Camera views. */
+    private updateOrbitLimits() {
+        const halfHorizontal = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.instance.fov / 2)) * this.instance.aspect);
+        const limit = Math.max(0, Math.min(CAMERA.orbit.maxAzimuth, Math.PI / 2 - halfHorizontal - THREE.MathUtils.degToRad(10)));
+        this.orbitControls.minAzimuthAngle = -limit;
+        this.orbitControls.maxAzimuthAngle = limit;
     }
 
     update() {

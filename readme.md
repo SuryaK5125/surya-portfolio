@@ -2,7 +2,7 @@
 
 An interactive portfolio: a 3D desk scene rendered with Three.js, with a working desktop on the in-scene screen. The desktop is a separate same-origin page (`src/desktop`) shown through a CSS3D iframe.
 
-> **Work in progress.** The scene uses CC-BY laptop and speaker models, the original project's desk and chair (temporary; licensing unconfirmed), and placeholder geometry for the other desk objects. The desk, chair, audio, UI icons and favicon come from the original project, and must not be deployed publicly until their rights are confirmed or they're replaced. See [ASSETS.md](ASSETS.md).
+> **Work in progress.** The scene uses CC-BY laptop and speaker models, the original project's desk and chair (temporary; licensing unconfirmed), and placeholder geometry for the other desk objects. The desk, chair, UI icons and favicon come from the original project, and must not be deployed publicly until their rights are confirmed or they're replaced. See [ASSETS.md](ASSETS.md).
 
 ## Credits
 

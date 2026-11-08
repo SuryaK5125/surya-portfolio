@@ -14,8 +14,9 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Laptop model (Dell Latitude 5400) | `static/models/Laptop/laptop.glb` | Yolala1232; converted by `tools/model-pipeline/build-laptop.js` | [Sketchfab](https://sketchfab.com/3d-models/laptop-dell-latitude-5400-c3dfc53a600e427c9db9be83aec9860d) | CC-BY-4.0. Credit is on the site, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the GLB metadata. Shows Dell logos (trademark). | Yes |
 | Bookshelf speaker (used twice) | `static/models/Speaker/speaker.glb` | rendysix; converted by `tools/model-pipeline/build-speaker.js` | [Sketchfab](https://sketchfab.com/3d-models/speaker-bookshelf-v2-optimized-cbb87dee55e84a389cbccb4ddc0036e0) | CC-BY-4.0. Credit is on the site, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the GLB metadata. | Yes |
 | LEGO 10295 Porsche 911 model | `static/models/Porsche/porsche.glb` | Sleepy Sea Otter; optimised by `tools/model-pipeline/blender/optimize_porsche.py` + `build-porsche.js` (see [PORSCHE.md](tools/model-pipeline/PORSCHE.md)) | [Sketchfab](https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52) | CC-BY-4.0. Credit is on the site, in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the GLB metadata. Depicts LEGO and Porsche products and the Porsche crest (trademarks). | Yes |
-| Room surfaces: painted plaster wall, micro-cement floor, painted skirting | `src/Application/World/Stage.ts`, `src/Application/Utils/SurfaceTextures.ts` | Geometry in code; tileable textures generated procedurally at start-up (seeded value noise) | Original | Project (MIT) | Yes |
-| Contact shadows (soft footprints under objects, wall/floor occlusion) | `src/Application/World/ContactShadows.ts` | Gradients generated on a canvas in code | Original | Project (MIT) | Yes |
+| Seamless studio cyclorama | `src/Application/World/Stage.ts`, `StudioEnvironment.ts` | One original floor/cove/backdrop mesh, analytic smooth normals, subtle vertex tint; no image textures, side walls or fog | Original code | Project (MIT) | Yes |
+| Contact shadows (soft footprints under objects, wall/floor occlusion) | `src/Application/World/ContactShadows.ts` | Alpha falloffs generated on a canvas in code; seam band removed for the studio sweep | Original | Project (MIT) | Yes |
+| Interaction sounds (laptop controls, drawer slide) | `src/Application/Audio/AudioSources.ts` | Original Web Audio oscillator, seeded noise and envelope recipes; no recordings, system sounds or external assets | Original code | Project (MIT) | Yes |
 | Scene lighting and reflections | `src/Application/World/Lighting.ts` | three.js lights + procedural `RoomEnvironment` | Original code | Project (MIT) | Yes |
 | Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
 | Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original (Codex, 2371dd8) | Project (MIT) | Yes |
@@ -74,6 +75,20 @@ The House of Balloons and XO posters were removed (their files are deleted). The
 
 `assets-source/qiyi_timer_scanned/` is **Sketchfab Standard**, not CC BY. The bundled license and glTF metadata agree. [Sketchfab license restrictions](https://sketchfab.com/licenses) prohibit providing an extractable standalone model file; no additional author permission was available. **The scan is not loaded, converted into a shipped GLB, or included in the build.** The user selected an original unbranded code timer instead. The downloaded license is retained for the review record only. Inspection renders and raw downloads remain ignored local files.
 
+## Seamless studio environment
+
+`StudioEnvironment.ts` builds one original indexed floor/cove/backdrop mesh: 7,808 triangles, 4,030 vertices, one material/draw call, no texture maps or per-frame geometry work. A 650 mm quarter-circle joins the flat floor and vertical display surface with analytic, continuous normals. The sweep spans 160 m across, extends 28 m forward and rises 24 m, with a 120 m camera far plane; its boundaries stay outside supported views. A restrained vertex tint provides material variation without screen grain. The environment adds no side walls, enclosing room, furniture or fog.
+
+The floor remains at y = -743 mm. The poster display plane moves from z = -600 to -1,250 mm, placing the curve's floor tangent at z = -600 mm, behind the desk feet. All six current poster images, physical paper dimensions, authored x/y layout, spacing and proportions remain unchanged; they follow the display plane onto its flat vertical section. The latest poster renderer, its putty mounts and print-depth fix remain unchanged. Only the shared display-plane depth follows the new backdrop.
+
+Free Camera retains its zoom range, floor clearance, target and entry/exit behavior. Its yaw is bounded by the viewport's horizontal field of view with a 10-degree margin (about ±51 degrees at 16:9, ±44 degrees at 21:9 and up to ±65 degrees in portrait). Bounds update on resize. This prevents wide views from looking past the open sweep; there are no added side walls to hide those angles.
+
+The old skirting and wall/floor occlusion band are removed. Existing object contact footprints now read their actual alpha falloff, with lighter opacity; floor footprints fade fully before the cove instead of being cut off by its raised geometry. The key light keeps soft real-time shadows, supported by neutral bounce/fill and the original reflection environment.
+
+Verification: `node tools/model-pipeline/check-studio.js` checks geometry budget, smooth normals, tint range, desk clearance, poster mounting, contact alpha/floor clipping and 14,625 frustum rays across intro, desk, drawer, idle and orbit extremes at five viewport ratios. Run alongside the camera, drawer, input, audio and intro checks, TypeScript and production build. No source model, baked texture or poster image is modified by this environment change. Browser checks also covered the current walnut/brass desk, all six newer posters, normal view, side and overhead Free Camera views, and return to the normal camera.
+
+Integration base: `surya-redesign` at `1db18b8`, on isolated branch `codex/seamless-studio-latest`. `DeskFinish.ts`, `DeskAndChair.ts`, `DrawerGeometry.ts`, `PosterLayout.ts`, `WallPosters.ts` and `SurfaceTextures.ts` retain their current-base content. The stage keeps the new zero-argument poster API. The earlier original-audio work is carried separately in local commit `bea1f9c`; no shared checkout or branch is modified.
+
 ## Inherited assets: temporary, do not deploy publicly
 
 These files under `static/` came from the original project, and their provenance or redistribution rights are unknown. The full inventory is in [BASELINE.md §5](BASELINE.md).
@@ -87,6 +102,6 @@ These files under `static/` came from the original project, and their provenance
 | `static/models/World/baked_environment.jpg` | Original texture, kept unmodified; excluded from the build |
 | `static/models/{Computer,Decor}/**` | No longer used by the scene, and excluded from the build |
 | `static/textures/monitor/**` (screen layers, static videos) | No longer used by the scene, and excluded from the build |
-| `static/audio/**` | **Still shipped.** Replace in M10 (CC0 or self-recorded) |
+| `static/audio/**` | **Removed.** All 17 inherited recordings deleted; no audio files shipped. Replaced by original opt-in synthesis; see [AUDIO.md](AUDIO.md). |
 | `static/textures/UI/*.svg` | **Still shipped.** Replace in M11 |
 | `static/images/favicon.ico` | **Still shipped.** Replace in M13 |

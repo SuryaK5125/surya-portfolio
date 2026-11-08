@@ -54,6 +54,5 @@ export default class World {
     update() {
         if (this.deskAndChair) this.deskAndChair.drawer.update();
         if (this.monitorScreen) this.monitorScreen.update();
-        if (this.audioManager) this.audioManager.update();
     }
 }

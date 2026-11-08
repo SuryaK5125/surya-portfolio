@@ -38,8 +38,8 @@ export const HENRY_DESK = {
     },
 };
 
-// Room placeholders: wall just behind the desk, floor under the chair's feet
-export const WALL_Z = -600;
+// Studio display plane; its 650 mm cove finishes behind the desk feet.
+export const WALL_Z = -1250;
 export const FLOOR_Y = -743;
 
 // Bookshelf speakers (≈189 × 300 × 224 mm) flanking the laptop, slight toe-in
@@ -77,7 +77,7 @@ export const CHAIR = {
 export const CAMERA = {
     fov: 35,
     near: 5,
-    far: 20000,
+    far: 120000,
     desk: {
         // Include the poster stack and fully extended top drawer.
         position: v(-150, 800, 2050),
@@ -125,9 +125,9 @@ export const CAMERA = {
     orbit: {
         minDistance: 350,
         maxDistance: 3500,
-        // Below 90° so the free camera can't swing behind the wall plane
-        // (WALL_Z) or into the side of a speaker at close range.
-        maxAzimuth: deg(75),
+        // Camera.ts narrows this by the viewport's horizontal field of view,
+        // so even edge rays keep looking into the open studio sweep.
+        maxAzimuth: deg(65),
     },
     monitor: {
         // Distance multiplier beyond an exact fit, so a sliver of bezel shows

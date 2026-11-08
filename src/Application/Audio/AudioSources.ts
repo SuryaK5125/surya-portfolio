@@ -1,149 +1,71 @@
-import AudioManager from './AudioManager';
-import * as THREE from 'three';
-import UIEventBus from '../UI/EventBus';
-import { Vector3 } from 'three';
+/** Original, quiet one-shot synthesis. No samples, tunes or system sounds. */
+export type SoundCue = 'tap' | 'dismiss' | 'drawer-open' | 'drawer-close';
+export type SoundVoice = { stop: () => void };
 
-// Sound positions on the laptop (mm, see World/SceneLayout.ts)
-const TRACKPAD_POSITION = new THREE.Vector3(0, 12, 95);
-const KEYBOARD_POSITION = new THREE.Vector3(0, 16, 10);
-
-// Ambience follows the camera's distance from the desk (mm)
-const AMBIENCE_FILTER_RANGE = 2500;
-const AMBIENCE_VOLUME_NEAR = 300;
-
-export class AudioSource {
-    manager: AudioManager;
-
-    constructor(manager: AudioManager) {
-        this.manager = manager;
+// A short, seeded noise buffer is reused only for the drawer's soft slide.
+const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+function drawerNoise(context: BaseAudioContext) {
+    let buffer = noiseBuffers.get(context);
+    if (!buffer) {
+        buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.26), context.sampleRate);
+        const samples = buffer.getChannelData(0);
+        let seed = 731;
+        for (let i = 0; i < samples.length; i++) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            samples[i] = (seed / 4294967296) * 2 - 1;
+        }
+        noiseBuffers.set(context, buffer);
     }
-
-    update() {}
-}
-export class ComputerAudio extends AudioSource {
-    lastKey: string;
-
-    constructor(manager: AudioManager) {
-        super(manager);
-
-        document.addEventListener('mousedown', (event) => {
-            // @ts-ignore
-            if (event.inComputer) {
-                this.manager.playAudio('mouseDown', {
-                    volume: 0.8,
-                    position: TRACKPAD_POSITION,
-                });
-            }
-        });
-
-        document.addEventListener('mouseup', (event) => {
-            // @ts-ignore
-            if (event.inComputer) {
-                this.manager.playAudio('mouseUp', {
-                    volume: 0.8,
-                    position: TRACKPAD_POSITION,
-                });
-            }
-        });
-
-        document.addEventListener('keyup', (event) => {
-            // @ts-ignore
-            if (event.inComputer) {
-                this.lastKey = '';
-            }
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key.includes('_AUTO_')) {
-                this.manager.playAudio('ccType', {
-                    volume: 0.1,
-                    randDetuneScale: 0,
-                    pitch: 20,
-                });
-                return;
-            }
-            if (this.lastKey === event.key) return;
-            this.lastKey = event.key;
-
-            // @ts-ignore
-            if (event.inComputer) {
-                this.manager.playAudio('keyboardKeydown', {
-                    volume: 0.8,
-                    position: KEYBOARD_POSITION,
-                });
-            }
-        });
-    }
+    return buffer;
 }
 
-export class AmbienceAudio extends AudioSource {
-    poolKey: string;
+export function synthesize(context: BaseAudioContext, output: AudioNode, cue: SoundCue, ended: () => void): SoundVoice {
+    const drawer = cue === 'drawer-open' || cue === 'drawer-close';
+    const duration = drawer ? 0.24 : 0.035;
+    const now = context.currentTime;
+    const envelope = context.createGain();
+    const nodes: AudioNode[] = [envelope];
+    const sources: AudioScheduledSourceNode[] = [];
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(drawer ? 0.1 : 0.13, now + (drawer ? 0.025 : 0.003));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    envelope.gain.setValueAtTime(0, now + duration + 0.005);
+    envelope.connect(output);
 
-    constructor(manager: AudioManager) {
-        super(manager);
-        UIEventBus.on('loadingScreenDone', () => {
-            this.poolKey = this.manager.playAudio('office', {
-                volume: 1,
-                loop: true,
-                randDetuneScale: 0,
-                filter: {
-                    type: 'lowpass',
-                    frequency: 1000,
-                },
-            });
-            // Only on entry: if audio is still waiting for a first click, the
-            // chime would otherwise play late, in the middle of an interaction.
-            if (this.manager.listener.context.state === 'running') {
-                this.manager.playAudio('startup', {
-                    volume: 0.4,
-                    randDetuneScale: 0,
-                });
-            }
-        });
+    if (drawer) {
+        const noise = context.createBufferSource();
+        noise.buffer = drawerNoise(context);
+        const filter = context.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(cue === 'drawer-open' ? 650 : 480, now);
+        filter.Q.value = 0.65;
+        noise.connect(filter); filter.connect(envelope);
+        nodes.push(filter); sources.push(noise);
     }
+    // A low body resonance under the slide, or a dry, short laptop keycap tick.
+    const tone = context.createOscillator();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(drawer ? 130 : cue === 'tap' ? 620 : 390, now);
+    tone.frequency.exponentialRampToValueAtTime(drawer ? 85 : cue === 'tap' ? 420 : 260, now + duration);
+    const toneGain = context.createGain();
+    toneGain.gain.value = drawer ? 0.18 : 0.65;
+    tone.connect(toneGain); toneGain.connect(envelope);
+    nodes.push(toneGain); sources.push(tone);
 
-    mapValues(
-        input: number,
-        input_start: number,
-        input_end: number,
-        output_start: number,
-        output_end: number
-    ) {
-        return (
-            output_start +
-            ((output_end - output_start) / (input_end - input_start)) *
-                (input - input_start)
-        );
-    }
-
-    update() {
-        const cameraPosition =
-            this.manager.application.camera.instance.position;
-        const y = cameraPosition.y;
-        const x = cameraPosition.x;
-        const z = cameraPosition.z;
-
-        // calculate distance to origin
-        const distance = Math.sqrt(x * x + y * y + z * z);
-
-        const freq = this.mapValues(
-            distance,
-            0,
-            AMBIENCE_FILTER_RANGE,
-            100,
-            22000
-        );
-
-        const volume = this.mapValues(
-            distance,
-            AMBIENCE_VOLUME_NEAR,
-            AMBIENCE_FILTER_RANGE,
-            0,
-            0.2
-        );
-        const volumeClamped = Math.min(Math.max(volume, 0.05), 0.1);
-
-        this.manager.setAudioFilterFrequency(this.poolKey, freq - 3000);
-        this.manager.setAudioVolume(this.poolKey, volumeClamped);
-    }
+    let finished = false;
+    const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        sources.forEach(source => { source.onended = null; source.disconnect(); });
+        nodes.forEach(node => node.disconnect());
+        ended();
+    };
+    // All sources end together; the oscillator owns cleanup.
+    tone.onended = cleanup;
+    sources.forEach(source => { source.start(now); source.stop(now + duration + 0.01); });
+    return { stop: () => {
+        if (finished) return;
+        sources.forEach(source => { source.onended = null; source.stop(); });
+        cleanup();
+    } };
 }

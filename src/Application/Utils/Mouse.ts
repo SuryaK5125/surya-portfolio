@@ -14,7 +14,6 @@ export default class Mouse extends EventEmitter {
         this.y = 0;
         this.inComputer = false;
         // this.application = new Application();
-        // this.audio = this.application.world.audio;
 
         // Resize event
         this.on('mousemove', (event: any) => {

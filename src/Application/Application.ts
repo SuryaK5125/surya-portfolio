@@ -98,6 +98,7 @@ export default class Application {
     }
 
     destroy() {
+        this.world?.audioManager?.destroy();
         this.sizes.off('resize');
         this.time.off('tick');
 
