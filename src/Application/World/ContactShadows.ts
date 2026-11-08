@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import { FLOOR_Y, HENRY_DESK, WALL_Z } from './SceneLayout';
+import { STUDIO } from './StudioEnvironment';
 
 /**
  * Soft contact shadows ("ambient occlusion" where things touch a surface).
@@ -23,11 +24,10 @@ type Footprint = {
 
 type Clip = { minX: number; maxX: number; minZ: number; maxZ: number };
 
-const SURFACE_LIFT = 0.7; // mm above the surface, above the desk's shadow catcher (0.4)
+const SURFACE_LIFT = 1.1; // mm above the surface; clears the current desk shadow catcher (0.8)
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
 
 let softBoxTexture: THREE.Texture | null = null;
-let edgeTexture: THREE.Texture | null = null;
 
 /**
  * A rounded-rectangle falloff: full strength inside, smooth (quintic) fade
@@ -62,27 +62,12 @@ function getSoftBox() {
     return softBoxTexture;
 }
 
-/** A one-sided linear fade (dark at v = 0), for the wall/floor junction. */
-function getEdgeFade() {
-    if (edgeTexture) return edgeTexture;
-    const canvas = document.createElement('canvas');
-    canvas.width = 4;
-    canvas.height = 64;
-    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const gradient = context.createLinearGradient(0, 0, 0, 64);
-    gradient.addColorStop(0, 'rgba(0,0,0,1)');
-    gradient.addColorStop(0.35, 'rgba(0,0,0,0.45)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 4, 64);
-    edgeTexture = new THREE.CanvasTexture(canvas);
-    return edgeTexture;
-}
-
 function shadowMaterial(texture: THREE.Texture, opacity: number) {
     return new THREE.MeshBasicMaterial({
         color: 0x000000,
-        alphaMap: texture,
+        // The procedural image stores its falloff in alpha, not the green
+        // channel sampled by alphaMap. Use map so the footprint is visible.
+        map: texture,
         transparent: true,
         opacity,
         depthWrite: false,
@@ -130,15 +115,18 @@ export default class ContactShadows {
         const { world, scene } = this.application;
         const deskY = 0;
         const deskTop: Clip = HENRY_DESK.top;
+        // Keep the complete alpha falloff on the flat floor. A quad extending
+        // beneath the cove is cut off by its rising surface and creates a seam.
+        const floorClip: Clip = { minX: -STUDIO.halfWidth, maxX: STUDIO.halfWidth, minZ: WALL_Z + STUDIO.radius, maxZ: STUDIO.frontZ };
 
         // Desk-top objects: tight contact + wider soft falloff
         const onDesk: [THREE.Object3D | undefined | null, number, number][] = [
             // [object, contact strength, spread strength]
-            [world.laptop?.model, 0.55, 0.22],
-            [world.speakers?.left, 0.6, 0.24],
-            [world.speakers?.right, 0.6, 0.24],
-            [world.porsche?.model, 0.5, 0.2],
-            [scene.getObjectByName('BloodyV7Mouse'), 0.45, 0.15],
+            [world.laptop?.model, 0.32, 0.12],
+            [world.speakers?.left, 0.36, 0.14],
+            [world.speakers?.right, 0.36, 0.14],
+            [world.porsche?.model, 0.28, 0.11],
+            [scene.getObjectByName('BloodyV7Mouse'), 0.3, 0.12],
         ];
         for (const [object, contact, spread] of onDesk) {
             if (object) this.addFootprint(footprintOf(object), deskY, contact, spread, 1.6, deskTop);
@@ -149,7 +137,7 @@ export default class ContactShadows {
         if (headphones) {
             const f = footprintOf(headphones);
             const s = Math.max(f.width, f.depth);
-            this.addFootprint({ ...f, width: s * 0.9, depth: s * 0.9 }, deskY, 0.32, 0.14, 1.6, deskTop);
+            this.addFootprint({ ...f, width: s * 0.9, depth: s * 0.9 }, deskY, 0.25, 0.1, 1.6, deskTop);
         }
 
         // Floor: under the desk (its legs and the dark space beneath it)
@@ -159,9 +147,10 @@ export default class ContactShadows {
         this.addFootprint(
             { x: (top.minX + top.maxX) / 2, z: (top.minZ + top.maxZ) / 2, width: deskWidth * 0.96, depth: deskDepth * 0.9 },
             FLOOR_Y,
-            0.32,
-            0.16,
-            1.25
+            0.27,
+            0.12,
+            1.25,
+            floorClip
         );
 
         // Floor: the chair's five-star base
@@ -169,10 +158,9 @@ export default class ContactShadows {
         if (chair) {
             const f = footprintOf(chair);
             const s = Math.min(f.width, f.depth) * 0.95;
-            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.4, 0.18);
+            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.3, 0.14, 1.6, floorClip);
         }
 
-        this.addWallJunction();
     }
 
     /**
@@ -207,16 +195,4 @@ export default class ContactShadows {
         }
     }
 
-    /** Soft occlusion where the floor meets the wall (and the skirting). */
-    addWallJunction() {
-        const width = 9000;
-        const floorBand = new THREE.Mesh(new THREE.PlaneGeometry(width, 260), shadowMaterial(getEdgeFade(), 0.28));
-        floorBand.rotation.x = -Math.PI / 2;
-        // v = 0 (dark) at the wall: plane's top edge is −Z after the rotation
-        floorBand.position.set(0, FLOOR_Y + SURFACE_LIFT, WALL_Z + 14 + 130);
-        floorBand.name = 'WallFloorOcclusion';
-        floorBand.renderOrder = 1;
-        floorBand.raycast = () => {};
-        this.group.add(floorBand);
-    }
 }
