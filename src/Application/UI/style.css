@@ -237,3 +237,29 @@ br {
     #drawer-controls { bottom: 18px; flex-wrap: wrap; justify-content: center; width: max-content; }
     #drawer-controls span { width: 100%; text-align: center; }
 }
+
+#cubing-records {
+    position: fixed;
+    z-index: 35;
+    width: 252px;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 15px 17px;
+    border: 1px solid #ffffff25;
+    border-radius: 12px;
+    background: #192020f5;
+    box-shadow: 0 12px 36px #0005;
+    backdrop-filter: blur(14px);
+    color: #eeeee8;
+    font: 13px/1.5 system-ui, sans-serif;
+}
+#cubing-records[hidden] { display: none; }
+.cubing-records-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cubing-records-header strong { flex: 1; font-size: 13px; font-weight: 600; }
+.cubing-records-header span { color: #b5c8bf; font-size: 11px; letter-spacing: .04em; }
+.cubing-records-header button { border: 0; border-radius: 4px; background: transparent; color: #b7c2bd; font: 20px/1 system-ui; padding: 3px 5px; cursor: pointer; }
+.cubing-records-header button:hover, .cubing-records-header button:focus-visible { color: white; background: #ffffff18; }
+#cubing-records dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; }
+#cubing-records dt { color: #b9c7bf; }
+#cubing-records dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+#drawer-controls button:disabled { opacity: .45; cursor: default; }

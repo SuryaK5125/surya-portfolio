@@ -36,7 +36,6 @@ export enum CameraKey {
     LOADING = 'loading',
     DESK = 'desk',
     DRAWER = 'drawer',
-    BOTTLE = 'bottle',
     ORBIT_CONTROLS_START = 'orbitControlsStart',
 }
 export default class Camera extends EventEmitter {
@@ -81,7 +80,6 @@ export default class Camera extends EventEmitter {
             loading: new LoadingKeyframe(),
             desk: new DeskKeyframe(),
             drawer: new DetailKeyframe(CAMERA.drawer),
-            bottle: new DetailKeyframe(CAMERA.drawer),
             orbitControlsStart: new OrbitControlsStart(),
         };
 
@@ -95,7 +93,7 @@ export default class Camera extends EventEmitter {
                 return;
             }
             // Start/UI clicks and forwarded desktop input are not background clicks.
-            if ((event as MouseEvent & { inComputer?: boolean }).inComputer || target.closest('#computer-screen, #ui, #ui-interactive, #drawer-controls')) return;
+            if ((event as MouseEvent & { inComputer?: boolean }).inComputer || target.closest('#computer-screen, #ui, #ui-interactive, #drawer-controls, #cubing-records')) return;
             event.preventDefault();
             if (target.id === 'prevent-click') return;
             // print target and current keyframe
@@ -316,13 +314,6 @@ export default class Camera extends EventEmitter {
     /** Called once the laptop is loaded, so the monitor view can frame its display. */
     setScreenFrame(frame: ScreenFrame) {
         (this.keyframes.monitor as MonitorKeyframe).setScreenFrame(frame);
-    }
-
-    /** Frame a bottle without moving it out of its fitted recess. */
-    inspectBottle(target: THREE.Vector3) {
-        const detail = this.keyframes.bottle as DetailKeyframe;
-        detail.setView(target.clone().add(new THREE.Vector3(25, 320, 235)), target);
-        this.transition(CameraKey.BOTTLE, 850);
     }
 
     resize() {

@@ -271,6 +271,7 @@ function writeGlb(file, { asset, materials, images, samplers, textures, meshes, 
         };
         if (m.normals) attributes.NORMAL = q ? quantizedNormalAccessor(m.normals) : floatAccessor(m.normals, 'VEC3');
         if (m.uvs) attributes.TEXCOORD_0 = floatAccessor(m.uvs, 'VEC2');
+        if (m.colors) attributes.COLOR_0 = floatAccessor(m.colors, 'VEC3');
         return {
             name: m.name,
             primitives: [{ attributes, indices: indexAccessor(m.indices, m.positions.length), material: m.material }],
