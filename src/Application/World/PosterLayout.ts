@@ -58,8 +58,9 @@ const leftX = -1060;
 const leftTop = centreBottom + A4.height + STACK_GAP;
 
 // Right pair: two A4 video-game posters side by side, level with the car
-// row, past its right end towards the desk's right edge (desk maxX ≈ 727).
-const rightX = 600;
+// row, past its right end towards the desk's right edge (desk maxX ≈ 727). Left edge sits
+// 17 mm from the M3 poster.
+const rightX = 560;
 
 export const POSTERS: PosterDef[] = [
     { id: 'f40', file: 'f40.jpg', paper: A4, x: -rowStep, bottom: centreBottom },
