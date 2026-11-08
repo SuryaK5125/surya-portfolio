@@ -114,17 +114,24 @@ const AboutPage: React.FC = () => {
                     // The closing chapter ends with the present-day photograph
                     const last = i === (profile.story || []).length - 1;
                     const src = chapterPhoto || (last ? photoUrl : null);
-                    const alt = chapter.photo ? chapter.photo.alt : photo ? photo.alt : '';
+                    const shown = chapterPhoto ? chapter.photo : last ? photo : null;
                     return (
-                        <section className="ab-section ab-chapter" key={chapter.title}>
-                            <h2>
-                                {chapter.title}
-                                {chapter.placeholder && <span className="ab-tag">Placeholder</span>}
-                            </h2>
-                            {chapter.paragraphs.map((p, j) => (
-                                <p key={j}>{p}</p>
-                            ))}
-                            {src && <img className="ab-chapter-photo" src={src} alt={alt} />}
+                        <section className={`ab-section ab-chapter${src ? ' has-photo' : ''}`} key={chapter.title}>
+                            <div className="ab-chapter-text">
+                                <h2>
+                                    {chapter.title}
+                                    {chapter.placeholder && <span className="ab-tag">Placeholder</span>}
+                                </h2>
+                                {chapter.paragraphs.map((p, j) => (
+                                    <p key={j}>{p}</p>
+                                ))}
+                            </div>
+                            {src && shown && (
+                                <figure className="ab-figure">
+                                    <img src={src} alt={shown.alt} loading="lazy" />
+                                    {shown.caption && <figcaption>{shown.caption}</figcaption>}
+                                </figure>
+                            )}
                         </section>
                     );
                 })}

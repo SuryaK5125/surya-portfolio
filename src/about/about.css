@@ -74,6 +74,7 @@ a {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 50% 30%;
 }
 
 .ab-portrait-placeholder rect {
@@ -264,11 +265,40 @@ a {
     order: 1;
 }
 
-.ab-chapter-photo {
+.ab-chapter.has-photo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    gap: 8px 36px;
+    align-items: start;
+    padding-top: 20px;
+    border-top: 1px solid var(--ab-rule);
+}
+
+.ab-figure {
+    margin: 0;
+}
+
+.ab-figure img {
     display: block;
-    max-width: min(100%, 360px);
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px #0b1d2a22;
+}
+
+.ab-figure figcaption {
     margin-top: 8px;
-    border-radius: 10px;
+    color: var(--ab-muted);
+    font-size: 13px;
+    font-style: italic;
+}
+
+@media (max-width: 720px) {
+    .ab-chapter.has-photo {
+        grid-template-columns: 1fr;
+    }
 }
 
 .ab-tag {

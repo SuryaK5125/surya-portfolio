@@ -10,6 +10,8 @@ export type Photo = {
     /** Path relative to /desktop/, e.g. 'photo.jpg' for static/desktop/photo.jpg */
     src: string;
     alt: string;
+    /** One-line caption under the photo, e.g. 'City, Country · Month Year'. */
+    caption?: string;
 };
 
 /** A titled chapter on the About page, optionally with a photo. */

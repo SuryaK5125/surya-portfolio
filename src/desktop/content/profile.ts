@@ -11,9 +11,11 @@ export const profile: Profile = {
 
     interests: ['Backend systems', 'Data and machine learning', 'Debating and literature'],
 
-    // TODO(Surya): add static/desktop/photo.jpg (metadata stripped), then:
-    // photo: { src: 'photo.jpg', alt: 'Portrait of Surya Kalimuthu' },
-    photo: null,
+    photo: {
+        src: 'photo.jpeg', alt: 'Portrait of Surya Kalimuthu by a marina',
+        // TODO(Surya): replace with the real place and date of this photo.
+        caption: '[Location · Month Year]',
+    },
 
     story: [
         {
@@ -21,9 +23,12 @@ export const profile: Profile = {
             paragraphs: [
                 '[Placeholder: write about your childhood, LEGO and the early interest in engineering.]',
             ],
-            // TODO(Surya): add static/desktop/childhood.jpg (metadata stripped), then:
-            // photo: { src: 'childhood.jpg', alt: 'Surya as a child' },
-            photo: null,
+            photo: {
+                src: 'childhood.jpg',
+                alt: 'Surya as a child, driving a go-kart',
+                // TODO(Surya): replace with the real place and date of this photo.
+                caption: '[Location · Month Year]',
+            },
             placeholder: true,
         },
         {
@@ -39,7 +44,7 @@ export const profile: Profile = {
                 "I'm studying Information Technology at NIT Kurukshetra and building software projects: a distributed API rate limiter, a family health-records platform and a behavioral drift detection pipeline.",
                 'In summer 2026 I worked as a Machine Learning Engineering Intern at FlyRank AI. At college I lead the social media and design team of the English Literary and Debating Club.',
             ],
-            // The present-day photo is profile.photo (shown at the top and at the end of this chapter).
+            // The page ends this chapter with the present-day photograph (profile.photo).
         },
     ],
 
@@ -48,17 +53,12 @@ export const profile: Profile = {
             degree: 'B.Tech, Information Technology',
             institution: 'National Institute of Technology, Kurukshetra',
             period: '2023 – 2027',
-            score: 'CGPA 7.48',
+            score: 'CGPA 7.48 · Semester VI SGPA 9.26',
         },
         {
             degree: 'Senior Secondary (Class XII), CBSE',
             institution: 'Indian School Muscat',
             score: '88.6%',
-        },
-        {
-            degree: 'Secondary (Class X), CBSE',
-            institution: 'Indian School Muscat',
-            score: '74.4%',
         },
     ],
 };
