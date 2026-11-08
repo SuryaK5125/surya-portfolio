@@ -106,29 +106,20 @@ export type Resume = {
     skills: string[];
 };
 
-/** Paths are relative to /desktop/ (files live in static/desktop/…). */
-export type Track = {
+/** A favourite album shown in the Music app. Nothing is played in the portfolio. */
+export type Album = {
     id: string;
     title: string;
     artist: string;
-    album?: string;
-    /** Audio file, e.g. music/track-01.mp3 for static/desktop/music/track-01.mp3 */
-    src: string;
-    /** Square cover image, e.g. music/covers/album.jpg. Optional. */
-    artwork?: string;
-};
-
-export type Playlist = {
-    id: string;
-    name: string;
-    description?: string;
-    /** Track ids in play order. */
-    trackIds: string[];
-};
-
-export type MusicLibrary = {
-    tracks: Track[];
-    playlists: Playlist[];
+    /** Release year, e.g. 1997. null = not provided yet. */
+    year: number | null;
+    /** Square cover image relative to /desktop/, e.g. 'albums/ok-computer.jpg'. null = generated cover. */
+    cover: string | null;
+    /** Link to the album on Spotify (opens in a new tab). null = not provided yet. */
+    spotifyUrl: string | null;
+    /** Optional personal note about why the album matters to you. */
+    note?: string;
+    placeholder?: boolean;
 };
 
 /**

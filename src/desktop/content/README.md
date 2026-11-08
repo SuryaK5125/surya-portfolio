@@ -9,7 +9,7 @@ Everything visitors read on the desktop comes from these files. Edit them, and t
 | `experience.ts` | **Experience** timeline |
 | `resume.ts` | **Resume**: PDF viewer with Download and Open in new tab |
 | `contact.ts` | **Contact**: email and profile links (also listed on the About page) |
-| `music.ts` | **Music**: tracks and playlists from your own library |
+| `albums.ts` | **Music**: your favourite albums, each with an optional note and a Spotify link |
 | `wallpapers.ts` | **Wallpaper Studio**: the wallpaper gallery |
 
 The field types are documented in `types.ts`.
@@ -30,13 +30,10 @@ The field types are documented in `types.ts`.
    - `resume.ts` → `file: 'resume.pdf'`
 4. Record both files in [ASSETS.md](../../../ASSETS.md).
 
-## Adding music
-1. Put audio files you own, or have a licence to share (for example CC0 or CC-BY), in `static/desktop/music/`. Optional square cover images can go in `static/desktop/music/covers/`.
-2. List them in `music.ts`. Each track needs `id`, `title`, `artist` and `src`, for example `src: 'music/track-1.mp3'`. `album` and `artwork` are optional.
-3. Optionally group them into `playlists` by track id. Every track also appears under "All tracks".
-4. Record each file and its licence in [ASSETS.md](../../../ASSETS.md).
-
-Nothing plays until a visitor presses play. Formats depend on the browser: MP3 and AAC/M4A work everywhere, and OGG and Opus work in most browsers.
+## Adding albums
+1. Edit `albums.ts`. Each album needs `id`, `title`, `artist`, `year`, `cover`, `spotifyUrl` and optionally `note`. Set `placeholder: false` (or delete it) once the entry is real.
+2. Cover images are optional: put a square image in `static/desktop/albums/` and set `cover: 'albums/name.jpg'`. Use images you have the right to publish, and list them in ASSETS.md. Without one, an original generated cover is shown.
+3. `spotifyUrl` is a normal `https://open.spotify.com/album/...` link. It opens in a new tab; nothing is played, embedded or sent to Spotify from this site.
 
 ## Adding wallpapers
 1. Put static images (JPG, PNG or WebP; about 2560 px wide is plenty) in `static/desktop/wallpapers/`. Use your own photos or images licensed for redistribution. Optionally add a small thumbnail (about 400 px wide) for the gallery.

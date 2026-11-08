@@ -772,102 +772,6 @@ html[data-theme='minecraft'] .term-prompt {
     color: #55ff55;
 }
 
-/* ---------------------------------------------------------------- Music */
-
-html[data-theme='minecraft'] .mus-app {
-    background: #313131;
-    color: #fff;
-}
-
-html[data-theme='minecraft'] .mus-sidebar {
-    background: var(--mc-darker);
-    border-right: 2px solid var(--mc-edge);
-}
-
-html[data-theme='minecraft'] .mus-nav {
-    border: 2px solid transparent;
-}
-
-html[data-theme='minecraft'] .mus-nav:hover {
-    background: #3f3f3f;
-    border-color: #fff;
-}
-
-html[data-theme='minecraft'] .mus-nav.is-active {
-    background: var(--mc-slot);
-    border-color: var(--mc-edge);
-    box-shadow: var(--mc-sunk);
-}
-
-html[data-theme='minecraft'] .mus-main {
-    background: #3d3d3d;
-}
-
-html[data-theme='minecraft'] .mus-play-big {
-    background: var(--mc-green);
-    color: #fff;
-    border: 2px solid var(--mc-edge);
-    box-shadow: inset 2px 2px 0 #8fd04f, inset -2px -2px 0 #2b5a17;
-}
-
-html[data-theme='minecraft'] .mus-play-big:hover:not(:disabled) {
-    background: #5aa534;
-}
-
-html[data-theme='minecraft'] .mus-cover {
-    border: 2px solid var(--mc-edge);
-    box-shadow: none;
-}
-
-html[data-theme='minecraft'] .mus-table tr:hover td {
-    background: #4a4a4a;
-}
-
-html[data-theme='minecraft'] .mus-table tr.is-current strong,
-html[data-theme='minecraft'] .mus-table tr.is-current .mus-row-index {
-    color: var(--mc-gold);
-}
-
-html[data-theme='minecraft'] .mus-player {
-    background: var(--mc-darker);
-    border-top: 2px solid var(--mc-edge);
-}
-
-html[data-theme='minecraft'] .mus-buttons button {
-    border: 2px solid transparent;
-}
-
-html[data-theme='minecraft'] .mus-buttons button:hover:not(:disabled) {
-    background: #4a4a4a;
-    border-color: #fff;
-}
-
-html[data-theme='minecraft'] .mus-buttons .mus-toggle {
-    background: var(--mc-slot);
-    color: #fff;
-    border-color: var(--mc-edge);
-    box-shadow: var(--mc-button);
-}
-
-html[data-theme='minecraft'] .mus-buttons .mus-toggle:hover:not(:disabled) {
-    background: #6b7cb8;
-    color: #fff;
-}
-
-html[data-theme='minecraft'] .mus-app input[type='range'] {
-    background: linear-gradient(to right, var(--mc-green) var(--fill, 0%), #555 var(--fill, 0%));
-}
-
-html[data-theme='minecraft'] .mus-app input[type='range']::-webkit-slider-thumb {
-    background: #fff;
-    border: 2px solid var(--mc-edge);
-}
-
-html[data-theme='minecraft'] .mus-app input[type='range']::-moz-range-thumb {
-    background: #fff;
-    border: 2px solid var(--mc-edge);
-}
-
 /* ------------------------------------------------------ Wallpaper Studio */
 
 html[data-theme='minecraft'] .wps-app {
@@ -1092,4 +996,97 @@ html[data-theme='minecraft'] .dsk-balloon-close:hover {
 
 html[data-theme='minecraft'] .dsk-menu-hint {
     color: var(--mc-ink-soft);
+}
+
+/* ---------------------------------------------------------- Music (albums) */
+
+html[data-theme='minecraft'] .alb-app {
+    background: #313131;
+    color: #fff;
+}
+
+html[data-theme='minecraft'] .alb-top {
+    background: var(--mc-dark);
+    border-bottom: 2px solid var(--mc-edge);
+    box-shadow: inset 0 2px 0 #6b6b6b;
+}
+
+html[data-theme='minecraft'] .alb-crumbs,
+html[data-theme='minecraft'] .alb-info h2 {
+    text-shadow: var(--mc-shadow-text);
+}
+
+html[data-theme='minecraft'] .alb-sort button,
+html[data-theme='minecraft'] .alb-back {
+    border: 2px solid var(--mc-edge);
+    background: var(--mc-slot);
+    color: #fff;
+    box-shadow: var(--mc-button);
+    text-shadow: 1px 1px 0 #3f3f3f;
+}
+
+html[data-theme='minecraft'] .alb-sort button:hover,
+html[data-theme='minecraft'] .alb-back:hover {
+    background: #6b7cb8;
+}
+
+html[data-theme='minecraft'] .alb-sort button.is-on {
+    background: var(--mc-green);
+    box-shadow: inset 2px 2px 0 #8fd04f, inset -2px -2px 0 #2b5a17;
+}
+
+html[data-theme='minecraft'] .alb-tile {
+    border: 2px solid var(--mc-edge);
+    background: var(--mc-slot);
+    box-shadow: var(--mc-sunk);
+}
+
+html[data-theme='minecraft'] .alb-tile strong,
+html[data-theme='minecraft'] .alb-tile span {
+    color: #fff;
+    text-shadow: 1px 1px 0 #3f3f3f;
+}
+
+html[data-theme='minecraft'] .alb-tile:hover,
+html[data-theme='minecraft'] .alb-tile:focus-visible {
+    background: var(--mc-slot-light);
+    border-color: var(--mc-edge);
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+    box-shadow: var(--mc-sunk);
+}
+
+html[data-theme='minecraft'] .alb-cover {
+    border: 2px solid var(--mc-edge);
+    box-shadow: none;
+    -webkit-box-reflect: unset;
+}
+
+html[data-theme='minecraft'] .alb-listen {
+    border: 2px solid var(--mc-edge);
+    background: var(--mc-green);
+    box-shadow: inset 2px 2px 0 #8fd04f, inset -2px -2px 0 #2b5a17;
+    text-shadow: var(--mc-shadow-text);
+}
+
+html[data-theme='minecraft'] .alb-listen.is-disabled {
+    background: #6f6f6f;
+    border: 2px solid #333;
+    color: #d0d0d0;
+    box-shadow: none;
+}
+
+html[data-theme='minecraft'] .alb-year,
+html[data-theme='minecraft'] .alb-artist,
+html[data-theme='minecraft'] .alb-note,
+html[data-theme='minecraft'] .alb-note.is-empty,
+html[data-theme='minecraft'] .alb-fineprint,
+html[data-theme='minecraft'] .alb-empty {
+    color: #e6e6e6;
+}
+
+html[data-theme='minecraft'] .alb-status {
+    background: var(--mc-darker);
+    border-top: 2px solid var(--mc-edge);
+    color: #d0d0d0;
 }

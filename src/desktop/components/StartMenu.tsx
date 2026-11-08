@@ -16,7 +16,7 @@ const descriptions: Record<AppId, string> = {
     about: 'A little about me, in the browser',
     resume: 'View or download my resume',
     contact: 'Get in touch',
-    music: 'Playlists from my library',
+    music: 'My favourite albums',
     wallpapers: 'Change the desktop background',
     credits: 'The making of this portfolio',
 };

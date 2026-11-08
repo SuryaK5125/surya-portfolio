@@ -3,10 +3,12 @@
  * Original styling; system serif fonts only; light only.
  */
 :root {
-    --ab-paper: #fdfcf7;
+    --ab-paper: #faf5e8;
+    /* Faint paper/film grain (about 3%), drawn as SVG noise; sits behind all content */
+    --ab-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .12 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
     --ab-ink: #222;
     --ab-muted: #6b665c;
-    --ab-rule: #cfc9b8;
+    --ab-rule: #d4ccb4;
     --ab-link: #1c4f9c;
     --ab-visited: #5b3d8f;
     --ab-serif: Georgia, 'Times New Roman', Times, serif;
@@ -17,10 +19,18 @@
     box-sizing: border-box;
 }
 
+html {
+    background: var(--ab-paper);
+}
+
+body {
+    min-height: 100vh;
+    background: var(--ab-grain), var(--ab-paper);
+}
+
 html,
 body {
     margin: 0;
-    background: var(--ab-paper);
     color: var(--ab-ink);
     font-family: var(--ab-serif);
     font-size: 17px;
@@ -92,8 +102,9 @@ a:hover {
     width: 100%;
     height: auto;
     padding: 5px;
-    background: #fff;
+    background: #fffdf8;
     border: 1px solid var(--ab-rule);
+    box-shadow: 0 1px 3px #3a2f1a22;
 }
 
 .ab-figure figcaption {
@@ -210,7 +221,7 @@ html[data-theme='minecraft'] .ab-article h2 {
     text-shadow: 2px 2px 0 #3f3f3f;
 }
 
-html[data-theme='minecraft'] .is-draft p {
+html[data-theme='minecraft'] html[data-theme='minecraft'] .is-draft p {
     font-style: normal;
 }
 
