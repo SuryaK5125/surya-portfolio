@@ -58,6 +58,14 @@ const Figure: React.FC<{ photo: Photo | null | undefined; className: string }> =
 
 const THEME_KEY = 'desktop.theme';
 
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+
+const slug = (title: string) =>
+    title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
 /**
  * Follows the desktop's theme (same origin, same localStorage key). The
  * desktop writes it when the Konami code is entered; the `storage` event
@@ -95,78 +103,107 @@ const AboutPage: React.FC = () => {
         document.title = `About ${name}`;
     }, [name]);
 
+    const sections = [{ id: 'welcome', title: 'Welcome' }, ...story.map((c) => ({ id: slug(c.title), title: c.title }))];
+
     return (
-        <div className="ab-page">
+        <div className="ab-page" id="top">
             <header className="ab-masthead">
                 <h1>{name}</h1>
-                {headline && <p>{headline}</p>}
+                {headline && <p className="ab-tagline">{headline}</p>}
             </header>
 
-            <main className="ab-article">
-                <section>
-                    <h2>Welcome</h2>
-                    {intro.map((p, i) => (
-                        <p key={i}>{p}</p>
-                    ))}
-                </section>
+            <div className="ab-layout">
+                <nav className="ab-toc" aria-label="On this page">
+                    <h2>Contents</h2>
+                    <ol>
+                        {sections.map((section, i) => (
+                            <li key={section.id}>
+                                <span aria-hidden="true">{ROMAN[i]}.</span>{' '}
+                                <a href={`#${section.id}`}>{section.title}</a>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
 
-                {story.map((chapter, i) => {
-                    const last = i === story.length - 1;
-                    return (
-                        <section key={chapter.title} className={chapter.placeholder ? 'is-draft' : undefined}>
-                            <h2>{chapter.title}</h2>
-                            {/* The present-day photograph sits on the right of the final chapter */}
-                            {last && <Figure photo={photo} className="ab-figure is-right" />}
-                            {chapter.paragraphs.map((p, j) => (
-                                <p key={j}>{p}</p>
-                            ))}
-                            {!last && <Figure photo={chapter.photo} className="ab-figure is-wide" />}
-                        </section>
-                    );
-                })}
+                <main className="ab-article">
+                    <section id="welcome">
+                        <h2>
+                            <span className="ab-num">{ROMAN[0]}.</span> Welcome
+                        </h2>
+                        {intro.map((p, i) => (
+                            <p key={i} className={i === 0 ? 'ab-lead' : undefined}>
+                                {p}
+                            </p>
+                        ))}
+                    </section>
 
-                <section className="ab-closing">
-                    <p>
-                        Thanks for stopping by.
-                        {(resumeUrl || github || linkedin) && ' If you would like to know more, you can '}
-                        {resumeUrl && (
-                            <>
-                                read my{' '}
-                                <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
-                                    resume
-                                </a>
-                            </>
-                        )}
-                        {resumeUrl && github && (linkedin ? ', ' : ' or ')}
-                        {github && (
-                            <>
-                                {!resumeUrl && 'browse my code on '}
-                                {resumeUrl && 'look through my code on '}
-                                <a href={github} target="_blank" rel="noopener noreferrer">
-                                    GitHub
-                                </a>
-                            </>
-                        )}
-                        {(resumeUrl || github) && linkedin && ' or say hello on '}
-                        {!resumeUrl && !github && linkedin && 'say hello on '}
-                        {linkedin && (
-                            <a href={linkedin} target="_blank" rel="noopener noreferrer">
-                                LinkedIn
-                            </a>
-                        )}
-                        {(resumeUrl || github || linkedin) && '.'}
-                    </p>
-                    {!isFramed && (
+                    {story.map((chapter, i) => {
+                        const last = i === story.length - 1;
+                        return (
+                            <section
+                                key={chapter.title}
+                                id={slug(chapter.title)}
+                                className={chapter.placeholder ? 'is-draft' : undefined}
+                            >
+                                <h2>
+                                    <span className="ab-num">{ROMAN[i + 1]}.</span> {chapter.title}
+                                </h2>
+                                {/* The present-day photo floats right in the final chapter */}
+                                {last && <Figure photo={photo} className="ab-figure is-right" />}
+                                {chapter.paragraphs.map((p, j) => (
+                                    <p key={j}>{p}</p>
+                                ))}
+                                {/* Chapter photos (the childhood photo) follow the text at full width */}
+                                {!last && <Figure photo={chapter.photo} className="ab-figure is-wide" />}
+                            </section>
+                        );
+                    })}
+
+                    <section className="ab-closing">
                         <p>
-                            <a href="../">Back to the 3D desk</a>
+                            Thanks for stopping by.
+                            {(resumeUrl || github || linkedin) && ' If you would like to know more, you can '}
+                            {resumeUrl && (
+                                <>
+                                    read my{' '}
+                                    <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
+                                        resume
+                                    </a>
+                                </>
+                            )}
+                            {resumeUrl && github && (linkedin ? ', ' : ' or ')}
+                            {github && (
+                                <>
+                                    {!resumeUrl && 'browse my code on '}
+                                    {resumeUrl && 'look through my code on '}
+                                    <a href={github} target="_blank" rel="noopener noreferrer">
+                                        GitHub
+                                    </a>
+                                </>
+                            )}
+                            {(resumeUrl || github) && linkedin && ' or say hello on '}
+                            {!resumeUrl && !github && linkedin && 'say hello on '}
+                            {linkedin && (
+                                <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                                    LinkedIn
+                                </a>
+                            )}
+                            {(resumeUrl || github || linkedin) && '.'}
                         </p>
-                    )}
-                </section>
-            </main>
+                        {!isFramed && (
+                            <p>
+                                <a href="../">Back to the 3D desk</a>
+                            </p>
+                        )}
+                    </section>
+                </main>
+            </div>
 
             <footer className="ab-footer">
-                <hr />
-                <p>&copy; {name}. No tracking or analytics on this page.</p>
+                <span>
+                    &copy; {name}. No tracking or analytics on this page.
+                </span>
+                <a href="#top">Back to top</a>
             </footer>
         </div>
     );
