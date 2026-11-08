@@ -41,7 +41,7 @@ for (let row = 0; row < rows; row++) for (let column = 0; column < columns; colu
     if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) < .05, 'hard normal discontinuity along cove');
     if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
     assert(positions.getY(index) >= FLOOR_Y);
-    assert(colors.getX(index) >= .985 && colors.getX(index) <= 1.015, 'material variation exceeds subtle range');
+    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .23 && value <= .51, 'surface palette outside muted sage/teal range');
 }
 const clearance = HENRY_DESK.top.minZ - WALL_Z;
 assert(clearance >= 50 && clearance <= 100, 'desktop must stay 5–10 cm from the wall');

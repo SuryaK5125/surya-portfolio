@@ -12,8 +12,8 @@ export const STUDIO = {
     blendWidth: 2800,
     acrossSegments: 64,
     curveSegments: 48,
-    color: 0x646766,
-    background: 0x666968,
+    color: 0xaeb9b5,
+    background: 0x889797,
 };
 
 /** The small sweep behind the furniture opens gradually into a broad studio cove.
@@ -39,6 +39,8 @@ export function createStudioSweep() {
     ];
     const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
     const columns = STUDIO.acrossSegments + 1;
+    const sage = new THREE.Color(STUDIO.color).convertSRGBToLinear();
+    const teal = new THREE.Color(STUDIO.background).convertSRGBToLinear();
     for (const p of profile) {
         for (let column = 0; column < columns; column++) {
             // Concentrate samples around the furniture and cove blend, retaining
@@ -65,9 +67,14 @@ export function createStudioSweep() {
                 distance = floorLength + radius * Math.PI / 2 + p.value - radius;
             }
             positions.push(x, y, z); normals.push(normal.x, normal.y, normal.z);
-            // Broad tonal variation below 1.5%; no grain, noise overlay or textures.
-            const tint = 1 + 0.014 * (Math.sin(x * 0.0007 + distance * 0.0005) * 0.6 + Math.cos(x * 0.0003 - distance * 0.0008) * 0.4);
-            colors.push(tint, tint, tint);
+            // Matte plaster-like tonal variation, below 1.3%; no screen grain.
+            // The near wall is sage, rolling gently into grey-teal at the sides
+            // and on the floor. This is surface colour, not atmospheric fog.
+            const tint = 1 + 0.009 * Math.sin(x * 0.004 + y * 0.002) * Math.cos(x * 0.0013 - y * 0.003)
+                + 0.004 * Math.cos(x * 0.0003 - distance * 0.0008);
+            const wallWeight = normal.z * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 1600, 6000));
+            const tone = teal.clone().lerp(sage, wallWeight).multiplyScalar(tint);
+            colors.push(tone.r, tone.g, tone.b);
         }
     }
     for (let row = 0; row < profile.length - 1; row++) {
@@ -83,7 +90,7 @@ export function createStudioSweep() {
     geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     const material = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(STUDIO.color).convertSRGBToLinear(),
+        color: 0xffffff,
         roughness: 0.94, metalness: 0, vertexColors: true,
     });
     const sweep = new THREE.Mesh(geometry, material);

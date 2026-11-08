@@ -188,13 +188,14 @@ export default class CubingDrawer {
         return null;
     }
 
-    setOpen(open: boolean, input?: Event) {
+    setOpen(open: boolean, input?: Event, focusCamera = true) {
         const changed = this.open !== open;
         this.open = open;
         if (changed && input?.isTrusted) UIEventBus.dispatch('sceneSound', { cue: open ? 'drawer-open' : 'drawer-close', input });
         this.recordsPanel.hide();
         const camera = this.application.camera;
-        if (!camera.freeCam) camera.transition(open ? CameraKey.DRAWER : CameraKey.DESK, 1000);
+        // Laptop handoff closes the mechanism without starting a competing desk tween.
+        if (focusCamera && !camera.freeCam) camera.transition(open ? CameraKey.DRAWER : CameraKey.DESK, 1000);
         this.refreshControls();
     }
 
@@ -202,7 +203,7 @@ export default class CubingDrawer {
         this.controls = document.createElement('div');
         this.controls.id = 'drawer-controls'; this.controls.hidden = true;
         this.controls.setAttribute('aria-label', 'Speedcubing drawer');
-        this.caption = document.createElement('span'); this.caption.textContent = 'Handle or Esc to close';
+        this.caption = document.createElement('span'); this.caption.textContent = 'DRAWER / Esc closes';
         this.recordsButton = document.createElement('button');
         this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Records';
         this.recordsButton.title = 'View timer records';

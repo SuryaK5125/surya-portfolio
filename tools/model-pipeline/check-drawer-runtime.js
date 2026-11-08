@@ -31,8 +31,9 @@ function load(relative){
  const filename=path.join(root,relative);if(cache.has(filename))return cache.get(filename);
  const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
  mod.require=name=>{
+  if(name.includes('CSS3DRenderer'))return {CSS3DObject:class{}};
   if(name==='../Application')return {default:class{constructor(){return app;}}};
-  if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer'}};
+  if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer',MONITOR:'monitor'}};
   if(name==='./SceneLayout')return {HENRY_DESK};
   // Browser QA covers the real walnut finish; this fixture exercises geometry/input.
   if(name==='./DeskFinish')return {deskMaterials:()=>({woodFlat:new THREE.MeshBasicMaterial(),brassFlat:new THREE.MeshBasicMaterial()}),planarUV:()=>{}};
@@ -116,6 +117,30 @@ async function run(){
  assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,4,'close control must sound once; unchanged state must stay silent');
  drawer.setOpen(true);dispatch('keydown',{key:'Escape',isTrusted:true,type:'keydown'});
  assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,5,'Escape close must emit a physical drawer sound');
+ // Exercise the real screen handler with the real animated drawer and
+ // capture/bubble ordering, through desktop use and both return controls.
+ app.mouse={trigger(){}};app.world.deskAndChair.drawer=drawer;
+ app.camera.trigger=name=>app.camera.transition(name==='enterMonitor'?'monitor':'desk');
+ const Screen=load('src/Application/World/MonitorScreen.ts').default,screen=Object.create(Screen.prototype);
+ screen.application=app;screen.camera=app.camera;screen.monitorActive=false;
+ screen.initializeScreenEvents();screen.initializeExitControls();
+ const inside={inComputer:true,target:{id:'computer-screen',closest(){return null;}}};
+ for (const exit of ['Escape','requestLeaveMonitor']) {
+    drawer.setOpen(true);for(let i=0;i<45;i++)drawer.update();
+    drawer.recordsButton.fire('click');assert(!panel.element.hidden);
+    const from=transitions.length;
+    dispatch('mousedown',{...inside});dispatch('mouseup',{...inside});
+    assert.deepEqual(transitions.slice(from),['monitor'],'handoff must never start a desk tween');
+    assert(screen.monitorActive&&!drawer.open&&panel.element.hidden);
+    const moving=drawer.moving.position.z;drawer.update();
+    assert(drawer.moving.position.z>0&&drawer.moving.position.z<moving,'laptop entry must close smoothly');
+    for(let i=0;i<45;i++)drawer.update();assert.equal(drawer.progress,0);assert(!drawer.contents.visible&&drawer.controls.hidden);
+    dispatch('mousedown',{...inside});dispatch('mouseup',{...inside});assert.equal(transitions.length,from+1,'desktop use re-entered');
+    if(exit==='Escape')dispatch('keydown',{key:'Escape'});else dispatch(exit,{});
+    assert(!screen.monitorActive&&app.camera.currentKeyframe==='desk');
+    drawer.update();assert.equal(drawer.progress,0);
+ }
+ console.log('PASS: real desk → drawer → laptop → desktop → desk handoff; animated closure, no intermediate desk tween; Escape and Back both return with drawer closed');
  console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, return without drift, trusted physical drawer cues and silent camera/records/programmatic actions');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

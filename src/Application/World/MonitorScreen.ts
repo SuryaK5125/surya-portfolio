@@ -241,8 +241,14 @@ export default class MonitorScreen extends EventEmitter {
                     this.prevInComputer = this.inComputer;
                     return;
                 }
-                const key = this.camera.currentKeyframe;
-                if (isScreen && !this.monitorActive && !this.camera.freeCam && !this.camera.targetKeyframe && (key === CameraKey.DESK || key === CameraKey.IDLE)) {
+                const key = this.camera.targetKeyframe || this.camera.currentKeyframe;
+                // Drawer focus is a scene view too. Allow an explicit screen click
+                // during its opening glide, while retaining the intro/Free Camera locks.
+                const ready = !this.camera.targetKeyframe || this.camera.targetKeyframe === CameraKey.DRAWER;
+                if (isScreen && !this.monitorActive && !this.camera.freeCam && !this.camera.introPlaying && ready &&
+                    (key === CameraKey.DESK || key === CameraKey.IDLE || key === CameraKey.DRAWER)) {
+                    const drawer = this.application.world?.deskAndChair?.drawer;
+                    if (drawer?.open) drawer.setOpen(false, event, false);
                     this.monitorActive = true;
                     this.camera.trigger('enterMonitor');
                 }

@@ -14,7 +14,7 @@ import { isTouchPrimary } from '../../Utils/motion';
 
 type Mode = 'boot' | 'intro' | 'scene' | 'monitor' | 'free';
 
-const HINT_MS = { desk: 7000, monitor: 4500, free: 6000 };
+const HINT_MS = { desk: 4800, monitor: 3200, free: 4200 };
 
 const SceneHints: React.FC = () => {
     // Mounted with the boot screen so it hears introStart/introDone, which the
@@ -41,32 +41,36 @@ const SceneHints: React.FC = () => {
     };
 
     useEffect(() => {
-        const verb = touch ? 'Tap' : 'Click';
-        UIEventBus.on('introStart', () => setMode('intro'));
+        let activeMode: Mode = 'boot';
+        let drawerFocused = false;
+        let pending: number | undefined;
+        const changeMode = (next: Mode) => {
+            activeMode = next; setMode(next);
+            window.clearTimeout(pending); clearHint();
+        };
+        const schedule = (key: keyof typeof HINT_MS, text: string, delay: number) => {
+            window.clearTimeout(pending);
+            pending = window.setTimeout(() => {
+                if (!drawerFocused && activeMode === (key === 'desk' ? 'scene' : key)) showOnce(key, text);
+            }, delay);
+        };
+        UIEventBus.on('introStart', () => changeMode('intro'));
         UIEventBus.on('introDone', (detail?: { skipped?: boolean }) => {
-            setMode('scene');
-            // Delay slightly so a skip's short glide lands first
-            window.setTimeout(
-                () => showOnce('desk', `${verb} the laptop screen to use it · ${verb} the drawer to open it`),
-                detail && detail.skipped ? 900 : 200
-            );
+            changeMode('scene');
+            schedule('desk', touch ? 'Tap screen: laptop / Tap handle: drawer' : 'Click screen: laptop / Click handle: drawer', detail?.skipped ? 900 : 200);
         });
         UIEventBus.on('enterMonitor', () => {
-            setMode('monitor');
-            clearHint();
-            window.setTimeout(
-                () => showOnce('monitor', touch ? 'Tap Back to return to the desk' : 'Click outside the screen, or press Esc, to return to the desk'),
-                900
-            );
+            changeMode('monitor');
+            schedule('monitor', touch ? 'Desk: return to scene' : 'Esc / Click outside: desk', 900);
         });
-        UIEventBus.on('leftMonitor', () => {
-            setMode('scene');
-            clearHint();
-        });
+        UIEventBus.on('leftMonitor', () => changeMode('scene'));
         UIEventBus.on('freeCamToggle', (on: boolean) => {
-            setMode(on ? 'free' : 'scene');
-            clearHint();
-            if (on) showOnce('free', touch ? 'Drag to look around · Pinch to zoom' : 'Drag to look around · Scroll to zoom');
+            changeMode(on ? 'free' : 'scene');
+            if (on) schedule('free', touch ? 'Drag: orbit / Pinch: zoom' : 'Drag: orbit / Scroll: zoom', 200);
+        });
+        UIEventBus.on('drawerFocusChange', (focused: boolean) => {
+            drawerFocused = focused;
+            if (focused) { window.clearTimeout(pending); clearHint(); }
         });
         // The first real interaction dismisses the desk hint early
         const onDown = () => {
@@ -76,7 +80,10 @@ const SceneHints: React.FC = () => {
             }, 1200);
         };
         document.addEventListener('pointerdown', onDown);
-        return () => document.removeEventListener('pointerdown', onDown);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            window.clearTimeout(pending); window.clearTimeout(timer.current);
+        };
     }, []);
 
     return (
