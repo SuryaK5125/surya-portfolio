@@ -24,8 +24,9 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Pasha De Cartier Edition Noire | `static/models/Props/cartier.glb` | TURBO TURBO; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Tom Ford Perfume Bottle – High-Quality 3D Model | `static/models/Props/tom-ford.glb` | ProductViz; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Headphone with stand | `static/models/Props/headphones.glb` | Halil Kantarci; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
-| Cherry Tree | `static/models/Props/cherry-tree.glb` | local.yany; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/cherry-tree-2e8111f87c2b4c06826406accccfbdc2) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
-| Sliding drawer, fitted organizer and cherry-tree planter | `FragranceDrawer.ts`, `DeskProps.ts` | Original geometry and code | Original; drawer reuses Henry's original front/handle UVs | Project MIT; inherited desk license flag below remains applicable | Yes |
+| Cherry Tree (archived; excluded from build) | `static/models/Props/cherry-tree.glb` | local.yany; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/cherry-tree-2e8111f87c2b4c06826406accccfbdc2) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
+| Sliding drawer, contoured organizer, mousepad and room trim | `FragranceDrawer.ts`, `BottleCradle.ts`, `DeskProps.ts`, `Stage.ts` | Original geometry and code | Original; drawer reuses Henry's original front/handle UVs | Project MIT; inherited desk license flag below remains applicable | Yes |
+| Computer mouse A4Tech bloody V7 | `static/models/Props/mouse.glb` | Prokyovec; `tools/model-pipeline/blender/build_mouse.py` | [Sketchfab](https://sketchfab.com/3d-models/computer-mouse-a4tech-bloody-v7-69e3f3ec5cc44b14afaa85c53db09c1f) | CC BY 4.0; original license retained, attribution in credits, notices and GLB metadata. | Yes |
 
 See [desk prop pipeline and drawer inspection](tools/model-pipeline/DESK-PROPS.md) for budgets, measured geometry, clearances and verification.
 
@@ -41,6 +42,7 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 | `assets-source/pasha_de_cartier_edition_noire/`: "Pasha De Cartier Edition Noire" by TURBO TURBO | CC BY 4.0 | Optimized into `cartier.glb`; source remains unmodified |
 | `assets-source/tom_ford_perfume_bottle__high-quality_3d_model/`: "Tom Ford Perfume Bottle – High-Quality 3D Model" by ProductViz | CC BY 4.0 | Optimized into `tom-ford.glb`; source remains unmodified |
 | `assets-source/headphone_with_stand/`: "Headphone with stand" by Halil Kantarci | CC BY 4.0 | Optimized into `headphones.glb`; source remains unmodified |
+| `assets-source/computer_mouse_a4tech_bloody_v7/`: "Computer mouse A4Tech bloody V7" by Prokyovec | CC BY 4.0 | Built from the user-downloaded archive; transforms baked, simplified and grounded in mm; no textures |
 | `assets-source/cherry_tree/`: "Cherry Tree" by local.yany | CC BY 4.0 | Optimized into `cherry-tree.glb`; source remains unmodified |
 
 ## Inherited assets: temporary, do not deploy publicly

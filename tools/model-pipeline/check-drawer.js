@@ -29,26 +29,4 @@ assert.deepStrictEqual([...triangles(parts.fixed),...triangles(parts.moving)].so
 assert(parts.moving.boundingBox.min.y > -1.194,'lower drawer is part of moving geometry');
 assert.throws(() => splitTopDrawer(new THREE.BoxGeometry()),/Henry desk/,'unexpected source must fail safely');
 
-const scale=263.53, offsetY=.502*scale, offsetZ=-.834*scale;
-const centreX=(-3.45813-1.76203)/2*scale;
-const frontZ=1.60541*scale+offsetZ, top=-.68804*scale+offsetY, bottom=-1.1929*scale+offsetY;
-const floor=bottom+18, travel=290, deskFront=(1.821-.834)*scale;
-const boxes=[];
-for (const [i,name] of ['cartier','tom-ford'].entries()) {
-    const source=readGltf(path.join(root,`static/models/Props/${name}.glb`));
-    const rotation=new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(i===0?-2:2)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2));
-    const points=[];
-    for(const {world,prim} of source.primitives()) for(const p of source.readAccessor(prim.attributes.POSITION)) points.push(new THREE.Vector3(...transformPoint(world,p)).applyMatrix4(rotation));
-    const bounds=new THREE.Box3().setFromPoints(points), centre=bounds.getCenter(new THREE.Vector3());
-    bounds.translate(new THREE.Vector3(centreX+(i===0?-82:82)-centre.x,floor+23.2-bounds.min.y,frontZ-84-bounds.max.z));
-    assert(bounds.max.y < top-8,`${name} hits roof`);
-    assert(bounds.min.y > bottom+18,`${name} hits floor`);
-    assert(bounds.min.z > frontZ-416,`${name} hits back`);
-    assert(bounds.max.z < frontZ-22,`${name} hits front`);
-    assert(bounds.min.z+travel > deskFront+20,`${name} is not revealed beyond the desktop overhang`);
-    assert(bounds.max.x-bounds.min.x < 70,`${name} does not fit its 76 mm foam slot`);
-    boxes.push(bounds);
-    console.log(`${name}: roof clearance ${(top-bounds.max.y).toFixed(1)} mm, fully exposed at 290 mm travel`);
-}
-assert(!boxes[0].intersectsBox(boxes[1]),'bottles overlap');
-console.log('PASS: exact 70/234 triangle split, unchanged source/UVs, lower drawer fixed, bottle fit and open clearance');
+console.log('PASS: exact 70/234 triangle split, unchanged source/UVs, lower drawer fixed; runtime check covers the actual tilted bottle placement');

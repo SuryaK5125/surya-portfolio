@@ -44,6 +44,8 @@ module.exports = {
                             // no longer used by the scene (see ASSETS.md)
                             '**/models/Computer/**',
                             '**/models/Decor/**',
+                            // Removed from the desk; keep the source asset archived only.
+                            '**/models/Props/cherry-tree.glb',
                             // Original (uncleaned) baked texture; the scene uses
                             // baked_environment_desk.jpg
                             '**/models/World/baked_environment.jpg',

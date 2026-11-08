@@ -93,10 +93,18 @@ This work is based on "Headphone with stand" ([source](https://sketchfab.com/3d-
 
 Modifications: Geometry simplified; shared earcup finish; optional clearcoat/specular layers removed; colour maps limited to 1024px, normal and packed maps to 512px; grounded at 300 mm tall. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/headphone_with_stand/license.txt`.
 
-### Cherry Tree
+### Cherry Tree (archived; excluded from production build)
 
 This work is based on "Cherry Tree" ([source](https://sketchfab.com/3d-models/cherry-tree-2e8111f87c2b4c06826406accccfbdc2)) by [local.yany](https://sketchfab.com/local.yany), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Modifications: Geometry simplified and merged by material; textures limited to 512px; petals alpha-tested; scaled to a 330 mm miniature and set in an original ceramic planter. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/cherry_tree/license.txt`.
 
 Cartier and Tom Ford names and logos belong to their respective owners. The miniature tree presentation, planter and drawer mechanism are original scene adaptations.
+
+### Computer mouse A4Tech bloody V7
+
+This work is based on "Computer mouse A4Tech bloody V7" ([source](https://sketchfab.com/3d-models/computer-mouse-a4tech-bloody-v7-69e3f3ec5cc44b14afaa85c53db09c1f)) by [Prokyovec](https://sketchfab.com/fipro333), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modified by `tools/model-pipeline/blender/build_mouse.py`: baked source transforms, Y-up millimetres, base-centred pivot, 125 mm length; welded/simplified from 136,520 to 40,400 triangles; six primitives joined into three material groups, near-identical matte plastics shared. Original colours and emissive hand logo/wheel retained. No image textures. The unmodified downloaded license is in `assets-source/computer_mouse_a4tech_bloody_v7/license.txt`, and attribution is embedded in the GLB and shown in site credits. A4Tech/Bloody names and logos belong to their owners; no endorsement is implied.
+
+The contoured bottle supports, fitted organizer, felt mousepad and wall skirting are original code geometry. The cherry tree and its planter are no longer displayed.

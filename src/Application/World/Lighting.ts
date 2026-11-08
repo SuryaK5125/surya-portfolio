@@ -50,7 +50,7 @@ export default class Lighting {
         shadowCamera.far = 4000;
         this.key.shadow.bias = -0.0004;
         this.key.shadow.normalBias = 0.6;
-        this.key.shadow.radius = 4;
+        this.key.shadow.radius = 2.5;
         this.scene.add(this.key, this.key.target);
 
         // Soft front fill so the speaker baffles and laptop keyboard don't go black
