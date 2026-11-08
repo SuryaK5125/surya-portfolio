@@ -134,10 +134,12 @@ export default class CubingDrawer {
         this.contents.add(lining);
         const { gltfModel } = this.application.resources.items;
         const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
+        // Uneven spacing across the liner, rather than a display-like row.
+        // Each cube rests flat; yaw and position vary while the timer stays put.
         const placements = [
-            { x: -150, z: frontZ - 233, yaw: -12, name: 'Solved2x2' },
-            { x: -148, z: frontZ - 154, yaw: 8, name: 'Solved3x3' },
-            { x: -142, z: frontZ - 82, yaw: -4, name: 'Solved4x4' },
+            { x: -18, z: frontZ - 249, yaw: -24, name: 'Solved2x2' },
+            { x: -146, z: frontZ - 115, yaw: 19, name: 'Solved3x3' },
+            { x: 110, z: frontZ - 63, yaw: -9, name: 'Solved4x4' },
             { x: 43, z: frontZ - 150, yaw: 0, name: 'OriginalCubingTimer' },
         ];
         const occupied: THREE.Box3[] = [];
