@@ -148,13 +148,15 @@ const AboutPage: React.FC = () => {
                                 <h2>
                                     <span className="ab-num">{ROMAN[i + 1]}.</span> {chapter.title}
                                 </h2>
-                                {/* The present-day photo floats right in the final chapter */}
-                                {last && <Figure photo={photo} className="ab-figure is-right" />}
+                                {/* Photographs float on the right: the childhood photo in its chapter, the present-day photo in the last */}
+                                {last ? (
+                                    <Figure photo={photo} className="ab-figure is-right" />
+                                ) : (
+                                    <Figure photo={chapter.photo} className="ab-figure is-right is-large" />
+                                )}
                                 {chapter.paragraphs.map((p, j) => (
                                     <p key={j}>{p}</p>
                                 ))}
-                                {/* Chapter photos (the childhood photo) follow the text at full width */}
-                                {!last && <Figure photo={chapter.photo} className="ab-figure is-wide" />}
                             </section>
                         );
                     })}
