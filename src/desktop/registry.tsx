@@ -8,6 +8,8 @@ import {
     IconProps,
     InfoIcon,
     MusicIcon,
+    ExplorerIcon,
+    TerminalIcon,
     WallpaperIcon,
 } from './icons';
 import ProjectsApp from './apps/ProjectsApp';
@@ -18,8 +20,12 @@ import ContactApp from './apps/ContactApp';
 import CreditsApp from './apps/CreditsApp';
 import MusicApp from './apps/MusicApp';
 import WallpaperStudioApp from './apps/WallpaperStudioApp';
+import ExplorerApp from './apps/ExplorerApp';
+import TerminalApp from './apps/TerminalApp';
 
 export type AppId =
+    | 'explorer'
+    | 'terminal'
     | 'projects'
     | 'experience'
     | 'about'
@@ -46,6 +52,24 @@ export type AppDef = {
 };
 
 export const APPS: AppDef[] = [
+    {
+        id: 'explorer',
+        title: 'File Explorer',
+        Icon: ExplorerIcon,
+        size: { w: 860, h: 560 },
+        Component: ExplorerApp,
+        onDesktop: true,
+        locationBar: false,
+    },
+    {
+        id: 'terminal',
+        title: 'Command Prompt',
+        Icon: TerminalIcon,
+        size: { w: 760, h: 480 },
+        Component: TerminalApp,
+        onDesktop: true,
+        locationBar: false,
+    },
     {
         id: 'projects',
         title: 'Projects',

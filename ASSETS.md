@@ -23,6 +23,7 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Wallpapers "Deep Water", "Warm Dusk", "Graphite" | `src/desktop/content/wallpapers.ts` | CSS gradients written in code | Original | Project (MIT) | Yes |
 | About page (`/about/`), including the placeholder portrait silhouette | `src/about/*` | Hand-written code, CSS and SVG | Original | Project (MIT) | Yes |
 | Music tracks and covers | `static/desktop/music/` | *Pending: your own library* | Must be files you own or are licensed to share; record each one here | — | — |
+| Wallpapers "Windows 7 Default" and "Autumn Leaves" | `static/desktop/wallpapers/img0.jpg`, `img6.jpg` | Windows 7 stock wallpapers (Img0 shows the Windows logo), supplied by Surya K | Microsoft Windows 7 | **Not cleared for redistribution.** Microsoft copyright/trademark; confirm rights or replace before publishing. | No |
 | Wallpaper images | `static/desktop/wallpapers/` | *Pending: provided by Surya K* | Own photos or images licensed for redistribution; record each one here | — | — |
 | Poster frames (paper sheets, layout) | `src/Application/World/WallPosters.ts` | Geometry in code | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |

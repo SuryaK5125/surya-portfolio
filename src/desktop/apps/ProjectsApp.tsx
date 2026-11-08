@@ -12,7 +12,7 @@ import {
 } from '../components/ui';
 import { safeUrl } from '../util';
 
-const ProjectDetail: React.FC<{ project: Project }> = ({ project }) => {
+export const ProjectDetail: React.FC<{ project: Project }> = ({ project }) => {
     const meta = [project.role, project.period].filter(Boolean).join(' · ');
     const github = safeUrl(project.links.github);
     const demo = safeUrl(project.links.demo);

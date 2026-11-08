@@ -126,6 +126,21 @@ export const BrowserIcon = objectIcon((id) => <>
     <path fill="none" stroke="#e9f8ff" d="M14.5 27.5h19M24 18q-6 9.5 0 19M24 18q6 9.5 0 19M16.5 22h15M16.5 33h15" />
 </>);
 
+export const ExplorerIcon = objectIcon((id) => <>
+    <path fill={`url(#${id}-blue)`} stroke="#25629d" d="M4 12q0-3 3-3h11l3 4h20q3 0 3 3v19q0 3-3 3H7q-3 0-3-3z" />
+    <path fill={`url(#${id}-paper)`} stroke="#8ca5b5" d="M9 16h30v18H9z" />
+    <path fill={`url(#${id}-gold)`} stroke="#b2812c" d="M4 22q0-2 3-2h34q3 0 2 3l-3 16q0 2-3 2H8q-3 0-3-3z" />
+    <path stroke="#fff3b3" d="M8 23h32" />
+</>);
+
+export const TerminalIcon = objectIcon((id) => <>
+    <rect x="4" y="7" width="40" height="34" rx="4" fill={`url(#${id}-blue)`} stroke="#25629d" />
+    <rect x="7" y="14" width="34" height="24" rx="2" fill="#0d1620" stroke="#06101a" />
+    <path fill="none" stroke="#e8f3fa" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M13 20l7 5-7 5" />
+    <path stroke="#8fd0f2" strokeWidth="2.4" strokeLinecap="round" d="M24 31h10" />
+    <circle cx="10" cy="10.5" r="1.4" fill="#fff" /><circle cx="15" cy="10.5" r="1.4" fill="#fff" />
+</>);
+
 export const InfoIcon = icon(
     <>
         <circle cx="12" cy="12" r="10" />

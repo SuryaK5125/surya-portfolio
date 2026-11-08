@@ -1968,3 +1968,333 @@ h2, h3 {
         animation: none;
     }
 }
+
+/* ---------- File Explorer ---------- */
+.fx {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--dsk-panel);
+    color: var(--dsk-panel-ink);
+    outline: none;
+}
+.fx-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: linear-gradient(#f6fafd, #e3edf6);
+    border-bottom: 1px solid var(--dsk-rule);
+}
+.fx-nav {
+    width: 28px;
+    height: 26px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--dsk-panel-ink);
+    background: linear-gradient(#fff, #dde9f3);
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 3px;
+    font: inherit;
+    cursor: pointer;
+}
+.fx-nav:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.fx-address {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    height: 26px;
+    background: #fff;
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.fx-address ol {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.fx-address li {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+.fx-address li b {
+    margin: 0 2px;
+    color: var(--dsk-panel-muted);
+}
+.fx-address button {
+    padding: 1px 5px;
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    cursor: pointer;
+}
+.fx-address button:hover {
+    background: #e6f2fb;
+    border-color: #9cc4e0;
+}
+.fx-search {
+    flex: 0 0 170px;
+    width: 170px;
+    height: 26px;
+    padding: 2px 8px;
+    font: inherit;
+    color: var(--dsk-panel-ink);
+    background: #fff;
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 3px;
+}
+.fx-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    background: var(--dsk-panel-sunk);
+    border-bottom: 1px solid var(--dsk-rule);
+}
+.fx-tools-title {
+    font-weight: 600;
+}
+.fx-views button {
+    padding: 2px 10px;
+    font: inherit;
+    color: var(--dsk-panel-ink);
+    background: linear-gradient(#fff, #e3edf5);
+    border: 1px solid var(--dsk-bevel-dark);
+    cursor: pointer;
+}
+.fx-views button:first-child { border-radius: 3px 0 0 3px; }
+.fx-views button:last-child { border-radius: 0 3px 3px 0; margin-left: -1px; }
+.fx-views button.is-on {
+    background: linear-gradient(#cfe6f7, #a9d0ee);
+    border-color: #5e9ac4;
+}
+.fx-main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+}
+.fx-side {
+    flex: 0 0 160px;
+    padding: 8px 6px;
+    overflow-y: auto;
+    background: linear-gradient(#f4f9fd, #e8f1f8);
+    border-right: 1px solid var(--dsk-rule);
+}
+.fx-side h4 {
+    margin: 2px 6px 6px;
+    font-size: 12px;
+    color: var(--dsk-panel-muted);
+}
+.fx-side button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 4px 6px;
+    font: inherit;
+    text-align: left;
+    color: var(--dsk-panel-ink);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.fx-side button:hover { background: #e3f1fb; border-color: #b4d5ec; }
+.fx-side button.is-active { background: #cde6f7; border-color: #8cbbdc; }
+.fx-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+    background: #fff;
+}
+.fx-empty {
+    margin: 24px;
+    color: var(--dsk-panel-muted);
+    text-align: center;
+}
+.fx-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 10px;
+    list-style: none;
+}
+.fx-icons li { display: flex; }
+.fx-icons button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 8px 4px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--dsk-panel-ink);
+    text-align: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    cursor: default;
+}
+.fx-icons button span { overflow-wrap: anywhere; }
+.fx-icons button:hover { background: #eaf5fc; border-color: #c7e0f1; }
+.fx-icons button.is-selected {
+    background: #cde6f7;
+    border-color: #8cbbdc;
+}
+.fx-list {
+    width: 100%;
+    border-collapse: collapse;
+}
+.fx-list th {
+    position: sticky;
+    top: 0;
+    padding: 4px 10px;
+    text-align: left;
+    font-weight: 400;
+    color: var(--dsk-panel-muted);
+    background: linear-gradient(#fff, #eef4f9);
+    border-bottom: 1px solid var(--dsk-rule);
+}
+.fx-list td {
+    padding: 3px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+}
+.fx-list td:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: none;
+}
+.fx-list tbody tr { cursor: default; }
+.fx-list tbody tr:hover { background: #eaf5fc; }
+.fx-list tbody tr.is-selected { background: #cde6f7; }
+.fx-viewer { padding: 14px 18px; }
+.fx-viewer.is-image { text-align: center; }
+.fx-viewer img { max-width: 100%; max-height: 100%; }
+.fx-text {
+    margin: 0;
+    font: 13px/1.5 Consolas, 'Courier New', monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.fx-status {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: var(--dsk-panel-muted);
+    background: var(--dsk-panel-sunk);
+    border-top: 1px solid var(--dsk-rule);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fx-menu {
+    position: absolute;
+    z-index: 5;
+    min-width: 150px;
+    margin: 0;
+    padding: 2px;
+    list-style: none;
+    background: #f7fafd;
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 3px;
+    box-shadow: 2px 3px 8px rgba(0, 20, 40, 0.35);
+}
+.fx-menu button {
+    display: block;
+    width: 100%;
+    padding: 5px 22px 5px 14px;
+    font: inherit;
+    text-align: left;
+    color: var(--dsk-panel-ink);
+    background: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+}
+.fx-menu button:hover { background: #cfe6f7; border-color: #8cbbdc; }
+.fx-dialog-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 30, 50, 0.25);
+}
+.fx-dialog {
+    width: min(340px, 90%);
+    padding: 14px 16px;
+    background: var(--dsk-panel);
+    border: 1px solid var(--dsk-bevel-dark);
+    border-radius: 4px;
+    box-shadow: 0 6px 20px rgba(0, 20, 40, 0.45);
+}
+.fx-dialog h3 { margin: 0 0 8px; font-size: 15px; overflow-wrap: anywhere; }
+.fx-dialog dl { display: grid; grid-template-columns: 70px 1fr; gap: 4px 8px; margin: 0 0 12px; }
+.fx-dialog dt { color: var(--dsk-panel-muted); }
+.fx-dialog dd { margin: 0; overflow-wrap: anywhere; }
+.fx.is-narrow .fx-search { flex-basis: 110px; width: 110px; }
+.is-compact .fx-search { flex-basis: 90px; width: 90px; }
+
+/* ---------- Command Prompt ---------- */
+.term {
+    height: 100%;
+    padding: 8px 10px;
+    overflow-y: auto;
+    background: #0c0c0c;
+    color: #cccccc;
+    font: 14px/1.35 Consolas, 'Lucida Console', 'Courier New', monospace;
+    cursor: text;
+}
+.term-line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.term-line.is-err { color: #ff8f8f; }
+.term-line.is-cmd { color: #e6e6e6; }
+.term-input {
+    display: flex;
+    align-items: baseline;
+}
+.term-prompt {
+    flex: 0 0 auto;
+    white-space: pre;
+}
+.term-input input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    color: #fff;
+    background: transparent;
+    border: 0;
+    outline: none;
+    caret-color: #fff;
+}
+.term ::selection { background: #3a6ea5; }
+.is-compact .term { font-size: 13px; }

@@ -9,6 +9,8 @@ type StartMenuProps = {
 };
 
 const descriptions: Record<AppId, string> = {
+    explorer: 'Browse files and folders',
+    terminal: 'Command-line tour of my work',
     projects: 'Explore selected work',
     experience: 'Roles, teams & milestones',
     about: 'A little about me, in the browser',
@@ -50,6 +52,9 @@ const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
                 <strong className="dsk-menu-owner">{owner}</strong>
                 <span className="dsk-menu-caption">Personal folder</span>
                 <div className="dsk-menu-links">
+                    <button onClick={() => onOpen('explorer')}>File Explorer</button>
+                    <button onClick={() => onOpen('terminal')}>Command Prompt</button>
+                    <hr />
                     <button onClick={() => onOpen('projects')}>Projects</button>
                     <button onClick={() => onOpen('experience')}>Experience</button>
                     <button onClick={() => onOpen('resume')}>Resume</button>

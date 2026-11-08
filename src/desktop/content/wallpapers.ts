@@ -52,4 +52,18 @@ export const wallpapers: Wallpaper[] = [
             'radial-gradient(ellipse at 50% 35%, #4a5561 0%, #1d2228 75%)',
         credit: 'Original pattern',
     },
+    {
+        id: 'win7-default',
+        title: 'Windows 7 Default',
+        kind: 'image',
+        src: 'wallpapers/img0.jpg',
+        credit: 'Windows 7 stock wallpaper (Img0), supplied by Surya K',
+    },
+    {
+        id: 'win7-autumn',
+        title: 'Autumn Leaves',
+        kind: 'image',
+        src: 'wallpapers/img6.jpg',
+        credit: 'Windows 7 stock wallpaper (Img6), supplied by Surya K',
+    },
 ];
