@@ -1,6 +1,6 @@
 # Speedcubing drawer
 
-The drawer keeps Henry's original front/handle, UVs and baked material, its opaque cavity, 290mm travel, 650ms smooth animation, closed default and existing drawer-focus camera. The lower drawer stays fixed. Perfume bottles, fitted recesses and bottle inspection are removed; their GLBs are archived/excluded from the build.
+The drawer keeps Henry's original front/handle, UVs and baked material, its opaque cavity, 365mm travel (it was 290mm; the extra 75mm brings the back of the drawer, where the Xbox controller lies, out from under the desktop), 650ms smooth animation, closed default and existing drawer-focus camera. The lower drawer stays fixed. Perfume bottles, fitted recesses and bottle inspection are removed; their GLBs are archived/excluded from the build.
 
 ## Assets and rebuild
 

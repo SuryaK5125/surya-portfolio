@@ -22,6 +22,17 @@ The same credit is shown on the site under *About this site*, and is embedded in
 
 Dell and the Dell logo are trademarks of Dell Inc. This project is not affiliated with or endorsed by Dell.
 
+### Xbox 360 controller: `static/models/Props/controller.glb`
+
+This work is based on "XBox 360 controller" (https://sketchfab.com/3d-models/xbox-360-controller-31f699500e58427ebf042ff75abd4bec) by Carlos Nava (https://sketchfab.com/carlosnavapa), licensed under CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/).
+
+**Changes made** (by `tools/model-pipeline/build-controller.js`):
+- dropped the emissive and transmission textures, the blend mode, tangents and extra UV sets
+- baked the node transforms, scaled to a real 152 mm width in millimetres and re-oriented to lie flat
+- reduced the textures from 4096² to 1024² (colour) and 512² (normal, metal-roughness)
+
+Because the licence is ShareAlike, this modified GLB (`controller.glb`) is also licensed under CC-BY-SA-4.0. The rest of the project is not affected.
+
 ### Speakers: `static/models/Speaker/speaker.glb`
 
 This work is based on "Speaker Bookshelf V2 - Optimized" (https://sketchfab.com/3d-models/speaker-bookshelf-v2-optimized-cbb87dee55e84a389cbccb4ddc0036e0) by rendysix (https://sketchfab.com/ironmenleader), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).

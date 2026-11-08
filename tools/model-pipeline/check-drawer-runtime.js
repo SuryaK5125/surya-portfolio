@@ -21,6 +21,8 @@ class Element {
  matches(){return this.keyboardFocus;}
  closest(){for(let p=this;p;p=p.parent)if(['drawer-controls','cubing-records'].includes(p.id))return p;return null;}
  getBoundingClientRect(){return {width:252,height:180,left:0,top:0};}
+ // Canvas stub: enough 2D context for the controller's soft contact footprint
+ getContext(){return {createRadialGradient:()=>({addColorStop(){}}),fillRect(){},fillStyle:null};}
  focus(){const old=document.activeElement;document.activeElement=this;old?.fire('blur',{relatedTarget:this});this.fire('focus');}
 }
 global.document={createElement:tag=>new Element(tag),body:new Element('body'),addEventListener(name,fn,capture=false){const a=handlers.get(name)||[];a.push({fn,capture});handlers.set(name,a);}};
@@ -50,7 +52,9 @@ function model(size){
  for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
  return {scene};
 }
-app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4)}}};
+// The real controller GLB (all primitives, transforms baked) placed by CubingDrawer
+function propModel(file){const gl=readGltf(path.join(root,file)),scene=new THREE.Group();for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));return {scene};}
+app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4),controllerModel:propModel('static/models/Props/controller.glb')}}};
 const gl=readGltf(path.join(root,'static/models/World/environment.glb')),prim=gl.primitives().find(p=>p.node==='desk').prim;
 const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);app.scene.add(desk);
 const Drawer=load('src/Application/World/CubingDrawer.ts').default,drawer=new Drawer(desk);
@@ -72,10 +76,10 @@ const click={...eventAt(front),isTrusted:true,type:'mousedown'};dispatch('mousem
 assert.equal(viewEvents.filter(e=>e.name==='sceneSound'&&e.value.cue==='drawer-open').length,1,'trusted handle must emit one open sound');
 const lower=eventAt(front.clone().add(new THREE.Vector3(0,-150,0)));dispatch('mousedown',lower);assert(!lower.stopped,'lower drawer must remain fixed');
 for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);
-assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,290);
+assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,drawer.travel);
 const ray=new THREE.Raycaster();
 contents.forEach((o,i)=>{
- const b=new THREE.Box3().setFromObject(o);assert(Math.abs(b.min.z-closed[i].min.z-290)<.001,'prop did not move with drawer');
+ const b=new THREE.Box3().setFromObject(o);assert(Math.abs(b.min.z-closed[i].min.z-drawer.travel)<.001,'prop did not move with drawer');
  const target=b.getCenter(new THREE.Vector3());target.y=b.max.y-.4;target.x+=(b.max.x-b.min.x)*.15;target.z-=(b.max.z-b.min.z)*.15;ray.set(app.camera.instance.position,target.clone().sub(app.camera.instance.position).normalize());
  const hit=ray.intersectObjects(app.scene.children,true).find(h=>{for(let p=h.object;p;p=p.parent)if(!p.visible)return false;return true;});
  let own=false;for(let p=hit?.object;p;p=p.parent)if(p===o)own=true;assert(own,`${o.name} top blocked by ${hit?.object.name||hit?.object.type}`);
@@ -105,7 +109,7 @@ async function run(){
  assert.equal(transitions.at(-1),'desk');assert(panel.element.hidden);assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:false});
  drawer.viewButton.fire('click');assert(drawer.open&&!drawer.recordsButton.disabled);assert.equal(transitions.at(-1),'drawer');assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:true});
  assert.equal(viewEvents.filter(e=>e.name==='sceneSound').length,1,'records and camera-only controls must stay silent');
- const close={...eventAt(front.clone().add(new THREE.Vector3(0,0,290))),isTrusted:true,type:'mousedown'};dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
+ const close={...eventAt(front.clone().add(new THREE.Vector3(0,0,drawer.travel))),isTrusted:true,type:'mousedown'};dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
  assert.equal(viewEvents.filter(e=>e.name==='sceneSound'&&e.value.cue==='drawer-close').length,1,'trusted handle must emit one close sound');
  for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert(panel.element.hidden);
  contents.forEach((o,i)=>assert(new THREE.Box3().setFromObject(o).min.distanceTo(closed[i].min)<.001,'closed position drift'));
