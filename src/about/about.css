@@ -1,23 +1,28 @@
 /*
  * "Who Am I?" personal page (/about/), also shown inside the desktop's
- * Windows 7 browser. A classic personal homepage: narrow sidebar with the
- * site name and section links, one long white reading column, serif type,
- * blue/purple links, a status-bar footer. Original styling; system fonts
- * only (Cambria/Georgia serif, Segoe UI for small labels). Light only.
+ * Windows 7 browser. A carefully set personal homepage: a sidebar with the
+ * site name and section links, a long reading column with a controlled
+ * measure, editorial serif type, hairline and double rules, photographs
+ * set like mounted prints, and a status-bar footer. Original styling;
+ * system fonts only (Palatino/Cambria serif, Segoe UI for small labels).
+ * Light only; the Minecraft block at the end follows the desktop's toggle.
  */
 
 :root {
-    --ab-page: #ffffff;
-    --ab-ink: #1d1f22;
-    --ab-soft: #4b5059;
-    --ab-muted: #6c727c;
-    --ab-rule: #1d1f22;
-    --ab-hair: #d9e2ea;
+    --ab-page: #fdfeff;
+    --ab-ink: #1b1d21;
+    --ab-soft: #454b55;
+    --ab-muted: #6a717c;
+    --ab-rule: #1b1d21;
+    --ab-hair: #d3dde7;
     --ab-link: #0b57b5;
     --ab-visited: #5b2f8f;
     --ab-accent: #2d7fcf;
-    --ab-sidebar: 232px;
-    --ab-serif: Cambria, 'Hoefler Text', Georgia, 'Times New Roman', serif;
+    --ab-sidebar: 236px;
+    --ab-measure: 37.5rem;
+    /* Paper grain: about 2.5% opacity, behind all content, never over photographs */
+    --ab-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .24 0 0 0 0 .3 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+    --ab-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Cambria, Georgia, serif;
     --ab-ui: 'Segoe UI', 'Segoe UI Variable', Tahoma, system-ui, sans-serif;
     color-scheme: light;
     scroll-behavior: smooth;
@@ -43,30 +48,33 @@ body {
 }
 
 body {
-    background: var(--ab-page);
+    background: var(--ab-grain), var(--ab-page);
     color: var(--ab-ink);
     font-family: var(--ab-serif);
-    font-size: 16px;
-    line-height: 1.62;
+    font-size: 17px;
+    line-height: 1.68;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    font-kerning: normal;
+    font-feature-settings: 'kern', 'liga', 'onum';
 }
 
 a {
     color: var(--ab-link);
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
+    text-underline-offset: 3px;
 }
 a:visited {
     color: var(--ab-visited);
 }
 a:hover {
     color: #0d6fe0;
+    text-decoration-thickness: 2px;
 }
 a:focus-visible {
     outline: 1px dotted currentColor;
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -82,136 +90,207 @@ a:focus-visible {
 .ab-sidebar {
     grid-row: 1 / 2;
     border-right: 1px solid var(--ab-hair);
-    background: linear-gradient(180deg, #f8fbfe 0%, #f1f6fb 100%);
+    background: linear-gradient(180deg, #f9fcff 0%, #eff5fb 100%);
+    box-shadow: inset -1px 0 0 #ffffffcc;
 }
 .ab-sidebar-inner {
     position: sticky;
     top: 0;
-    padding: 44px 26px 32px 34px;
+    padding: 46px 26px 32px 34px;
 }
 
+/* Site title: a short accent bar, the name stacked, then a small-caps label
+   between hairlines */
 .ab-sitename {
+    position: relative;
     display: block;
+    padding-top: 20px;
     color: var(--ab-ink);
-    font-size: 31px;
+    font-size: 34px;
     font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.01em;
+    line-height: 1.04;
+    letter-spacing: -0.015em;
     text-decoration: none;
+}
+.ab-sitename::before {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: 0;
+    width: 38px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--ab-accent), #8cc6f0);
+    box-shadow: 0 1px 0 #ffffff;
 }
 .ab-sitename span {
     display: block;
+}
+.ab-sitename span + span {
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: 0;
 }
 .ab-sitename:visited,
 .ab-sitename:hover {
     color: var(--ab-ink);
 }
 .ab-sitelabel {
-    margin: 10px 0 0;
-    color: var(--ab-soft);
-    font-size: 17px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 0;
+    color: var(--ab-muted);
+    font-size: 12px;
+    font-variant: small-caps;
+    letter-spacing: 0.2em;
+    text-transform: lowercase;
+    white-space: nowrap;
+}
+.ab-sitelabel::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--ab-hair);
 }
 
 .ab-sidebar nav ul {
-    margin: 44px 0 0;
+    margin: 38px 0 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--ab-hair);
 }
 .ab-sidebar nav li {
     position: relative;
-    margin: 0 0 20px;
-    padding-left: 16px;
+    margin: 0;
+    padding: 11px 0 11px 18px;
+    border-bottom: 1px dotted #b8c7d6;
 }
 .ab-sidebar nav a {
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.1em;
+    text-decoration: none;
     text-transform: uppercase;
 }
 .ab-sidebar nav a:visited {
     color: var(--ab-link);
 }
+.ab-sidebar nav a:hover {
+    text-decoration: underline;
+}
 /* Current section: a small glowing Aero ring, the modern cousin of the ○ marker */
-.ab-sidebar nav li.is-current::before {
+.ab-sidebar nav li::before {
     content: '';
     position: absolute;
-    left: 0;
-    top: 0.42em;
+    left: 1px;
+    top: 50%;
     width: 7px;
     height: 7px;
-    border: 1.6px solid var(--ab-accent);
+    margin-top: -3.5px;
+    border: 1.5px solid #c0cedb;
     border-radius: 50%;
-    box-shadow: 0 0 4px #7fc1f2;
+}
+.ab-sidebar nav li.is-current::before {
+    border-color: var(--ab-accent);
+    background: #e6f3fd;
+    box-shadow: 0 0 5px #7fc1f2;
+}
+.ab-sidebar nav li.is-current a {
+    color: #08397a;
 }
 
 /* Main reading column */
 .ab-main {
     grid-row: 1 / 2;
     min-width: 0;
-    padding: 34px 56px 56px 52px;
-    max-width: 1000px;
+    max-width: 940px;
+    padding: 40px 56px 64px 54px;
+}
+.ab-main > section > p,
+.ab-main > section > h1,
+.ab-main > section > h2,
+.ab-split-text {
+    max-width: var(--ab-measure);
 }
 
 /* ---------------------------------------------------------------- welcome */
 
 .ab-welcome h1 {
     margin: 0;
-    font-size: 66px;
+    font-size: 68px;
     font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: -0.035em;
+    line-height: 1;
+    letter-spacing: -0.04em;
 }
 .ab-subtitle {
-    margin: 2px 0 0 4px;
-    font-size: 23px;
+    margin: 6px 0 0 3px;
+    font-size: 24px;
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.005em;
 }
 .ab-headline {
-    margin: 2px 0 26px 4px;
+    margin: 4px 0 0 3px;
+    padding-bottom: 24px;
     color: var(--ab-muted);
-    font-family: var(--ab-ui);
-    font-size: 13px;
+    font-size: 15px;
+    font-style: italic;
+}
+/* Thick-over-thin rule closing the masthead block */
+.ab-welcome .ab-headline {
+    position: relative;
+    margin-bottom: 26px;
+}
+.ab-welcome .ab-headline::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: var(--ab-measure);
+    height: 5px;
+    border-top: 2px solid var(--ab-rule);
+    border-bottom: 1px solid var(--ab-rule);
 }
 .ab-main p {
-    margin: 0 0 18px;
+    margin: 0 0 1.05em;
     text-align: left;
-}
-/* Justified like a printed page only where lines are long enough not to gape */
-@media (min-width: 1100px) {
-    .ab-main p {
-        text-align: justify;
-        hyphens: auto;
-    }
+    hyphens: auto;
 }
 .ab-main p.ab-subtitle,
 .ab-main p.ab-headline {
     text-align: left;
 }
+/* First paragraph after a heading is set a touch larger */
+.ab-welcome > .ab-headline + p,
+.ab-welcome > .ab-subtitle + p {
+    font-size: 1.1em;
+    line-height: 1.6;
+}
 .ab-main p.ab-draft {
     color: var(--ab-muted);
     font-style: italic;
-    text-align: left;
 }
 
-/* "Looking for my resume?" between two rules, as on classic homepages */
+/* "Looking for my resume?" between a thick and a thin rule */
 .ab-resume {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin: 30px 0 34px;
-    padding: 12px 4px 12px 8px;
-    border-top: 1.5px solid var(--ab-rule);
-    border-bottom: 1.5px solid var(--ab-rule);
+    gap: 18px;
+    max-width: var(--ab-measure);
+    margin: 34px 0 40px;
+    padding: 14px 6px 14px 10px;
+    border-top: 3px double var(--ab-rule);
+    border-bottom: 1px solid var(--ab-rule);
 }
 .ab-resume-icon {
     flex: 0 0 auto;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(0 1px 1.5px #1d2a3a33);
 }
 .ab-resume h3 {
-    margin: 0;
-    font-size: 21px;
+    margin: 0 0 1px;
+    font-size: 22px;
     font-weight: 700;
     line-height: 1.2;
 }
@@ -219,78 +298,112 @@ a:focus-visible {
 /* ---------------------------------------------------------------- chapters */
 
 .ab-chapter {
-    margin: 0 0 34px;
+    position: relative;
+    margin: 0 0 42px;
+    padding-top: 30px;
+}
+/* A faint rule fading to the right opens each chapter */
+.ab-chapter::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: calc(var(--ab-measure) + 120px);
+    height: 1px;
+    background: linear-gradient(90deg, #aebfd0, #d3dde7 55%, transparent);
 }
 .ab-chapter h2 {
     margin: 0 0 14px;
-    font-size: 25px;
+    font-size: 27px;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0.005em;
+    letter-spacing: 0;
 }
-.ab-chapter:not(:first-of-type) {
-    scroll-margin-top: 16px;
+.ab-chapter h2::after {
+    content: '';
+    display: block;
+    width: 34px;
+    height: 3px;
+    margin-top: 9px;
+    background: var(--ab-accent);
 }
-#welcome {
-    scroll-margin-top: 16px;
+#welcome,
+.ab-chapter {
+    scroll-margin-top: 14px;
 }
 
-/* Figures: a thin light mat and a soft drop shadow, like a Windows 7 photo */
+/* ---------------------------------------------------------------- figures */
+
+/* A mounted print: white mat, hairline edge, soft shadow; the photograph is
+   shown whole, in its own proportions */
 .ab-figure {
-    margin: 26px 0 30px;
+    margin: 28px 0 32px;
 }
 .ab-frame {
-    padding: 0;
+    padding: 9px;
     background: #fff;
-    box-shadow: 0 0 0 1px #c9d4de, 0 3px 10px #1d2a3a24;
+    box-shadow:
+        0 0 0 1px #bccad8,
+        0 1px 0 1px #ffffff,
+        0 6px 16px #1d2a3a2e;
 }
 .ab-frame img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    box-shadow: 0 0 0 1px #00000026;
 }
 .ab-figure figcaption {
-    margin-top: 9px;
-    color: var(--ab-ink);
+    margin-top: 11px;
+    padding-top: 7px;
+    border-top: 1px solid var(--ab-hair);
+    color: var(--ab-soft);
     font-size: 13.5px;
-    text-align: center;
+    font-style: italic;
+    line-height: 1.45;
+    text-align: left;
+}
+.ab-figure figcaption b {
+    color: var(--ab-ink);
+    font-style: normal;
+    font-variant: small-caps;
+    font-weight: 700;
+    letter-spacing: 0.08em;
 }
 
-/* Childhood photo: wide 4:3 figure at ~80% of the column, centred */
+/* Childhood photo: large, ~90% of the column (about 640 px), natural proportions */
 .ab-landscape {
-    width: 80%;
-    margin-left: auto;
-    margin-right: auto;
-}
-.ab-landscape .ab-frame {
-    aspect-ratio: 4 / 3;
+    width: 90%;
+    max-width: 660px;
 }
 
-/* Where I Am Now: text beside a 3:4 portrait at ~36% of the column */
+/* Where I Am Now: text beside the present-day portrait, nearer to the bottom */
 .ab-split {
     display: flex;
-    align-items: center;
-    gap: 34px;
-    margin-top: 52px;
+    align-items: flex-start;
+    gap: 40px;
+    margin-top: 56px;
 }
 .ab-split-text {
     flex: 1 1 auto;
     min-width: 0;
 }
 .ab-portrait {
-    flex: 0 0 36%;
-    margin: 0;
-}
-.ab-portrait .ab-frame {
-    aspect-ratio: 3 / 4;
-}
-.ab-portrait .ab-frame img {
-    object-position: 50% 30%;
+    flex: 0 0 38%;
+    max-width: 320px;
+    margin: 6px 0 0;
 }
 
 .ab-closing {
-    margin-top: 44px;
+    max-width: var(--ab-measure);
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 3px double var(--ab-rule);
+}
+.ab-closing p:last-child {
+    margin-bottom: 0;
+    font-style: italic;
 }
 
 /* Status bar, like the bottom edge of an Explorer window */
@@ -301,7 +414,8 @@ a:focus-visible {
     justify-content: space-between;
     padding: 5px 14px;
     border-top: 1px solid #c5d3e0;
-    background: linear-gradient(#f5f8fb, #e5ecf3);
+    background: linear-gradient(#f7fafd, #e4ecf4);
+    box-shadow: inset 0 1px 0 #ffffffcc;
     color: #3c4651;
     font-family: var(--ab-ui);
     font-size: 11.5px;
@@ -312,6 +426,21 @@ a:focus-visible {
 }
 
 /* ---------------------------------------------------------------- narrow */
+
+@media (max-width: 860px) {
+    .ab-main {
+        padding: 34px 30px 52px 34px;
+    }
+    .ab-welcome h1 {
+        font-size: 58px;
+    }
+    .ab-split {
+        gap: 26px;
+    }
+    .ab-portrait {
+        flex-basis: 40%;
+    }
+}
 
 @media (max-width: 760px) {
     .ab-site {
@@ -328,7 +457,8 @@ a:focus-visible {
         padding: 20px 20px 14px;
     }
     .ab-sitename {
-        font-size: 26px;
+        padding-top: 16px;
+        font-size: 28px;
     }
     .ab-sitename span {
         display: inline;
@@ -337,24 +467,25 @@ a:focus-visible {
         content: ' ';
     }
     .ab-sitelabel {
-        margin-top: 4px;
-        font-size: 15px;
+        margin-top: 8px;
+        font-size: 11.5px;
     }
     .ab-sidebar nav ul {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px 18px;
-        margin-top: 14px;
+        gap: 0 18px;
+        margin-top: 12px;
     }
     .ab-sidebar nav li {
-        margin: 0;
+        padding: 8px 0 8px 15px;
+        border-bottom: 0;
     }
     .ab-sidebar nav a {
-        font-size: 12.5px;
+        font-size: 12px;
     }
     .ab-main {
         grid-row: auto;
-        padding: 24px 20px 36px;
+        padding: 26px 20px 38px;
     }
     .ab-welcome h1 {
         font-size: 46px;
@@ -371,11 +502,12 @@ a:focus-visible {
     .ab-split {
         flex-direction: column;
         align-items: stretch;
-        gap: 20px;
+        gap: 14px;
     }
     .ab-portrait {
         flex-basis: auto;
-        width: 64%;
+        width: 72%;
+        max-width: 320px;
         margin: 0 auto;
     }
 }
@@ -432,10 +564,35 @@ html[data-theme='minecraft'] .ab-chapter h2 {
     font-size: 17px;
     text-shadow: 2px 2px 0 #3f3f3f;
 }
+html[data-theme='minecraft'] body {
+    font-feature-settings: normal;
+}
 html[data-theme='minecraft'] .ab-frame {
+    padding: 4px;
     border: 3px solid #000;
-    box-shadow: inset 2px 2px 0 #fff;
-    image-rendering: pixelated;
+    background: #8b8b8b;
+    box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff;
+}
+html[data-theme='minecraft'] .ab-frame img {
+    box-shadow: none;
+}
+html[data-theme='minecraft'] .ab-sitename::before,
+html[data-theme='minecraft'] .ab-chapter h2::after,
+html[data-theme='minecraft'] .ab-chapter::before,
+html[data-theme='minecraft'] .ab-welcome .ab-headline::after {
+    display: none;
+}
+html[data-theme='minecraft'] .ab-sitename span + span {
+    font-style: normal;
+}
+html[data-theme='minecraft'] .ab-resume,
+html[data-theme='minecraft'] .ab-closing {
+    border-top-style: solid;
+}
+html[data-theme='minecraft'] .ab-sitelabel {
+    font-variant: normal;
+    letter-spacing: 0;
+    text-transform: none;
 }
 html[data-theme='minecraft'] .ab-sidebar nav li.is-current::before {
     border-radius: 0;

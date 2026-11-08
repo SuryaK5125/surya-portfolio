@@ -113,10 +113,10 @@ const Figure: React.FC<{ photo: Photo | null | undefined; number: number; classN
     return (
         <figure className={className}>
             <div className="ab-frame">
-                <img src={src} alt={photo.alt} loading="lazy" />
+                <img src={src} alt={photo.alt} decoding="async" />
             </div>
             <figcaption>
-                <b>Figure {number}:</b> {photo.caption || photo.alt}
+                <b>Figure {number}</b>. {photo.caption || photo.alt}
             </figcaption>
         </figure>
     );
