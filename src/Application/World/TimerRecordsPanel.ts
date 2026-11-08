@@ -14,6 +14,7 @@ export default class TimerRecordsPanel {
         const panel = this.element;
         panel.id = 'cubing-records'; panel.hidden = true;
         panel.setAttribute('role', 'region');
+        panel.setAttribute('aria-live', 'polite');
         panel.setAttribute('aria-label', 'Speedcubing personal best records');
         trigger.setAttribute('aria-controls', panel.id);
         trigger.setAttribute('aria-expanded', 'false');
@@ -95,11 +96,21 @@ export default class TimerRecordsPanel {
         this.trigger.setAttribute('aria-expanded', 'false');
     }
 
-    position(x: number, y: number, width: number, height: number) {
+    position(x: number, y: number, width: number, height: number, contents?: { left: number; right: number; top: number }) {
         if (this.element.hidden) return;
-        const rect = this.element.getBoundingClientRect();
-        const left = x + 22 + rect.width <= width - 16 ? x + 22 : x - rect.width - 22;
-        this.element.style.left = `${Math.max(16, Math.min(left, width - rect.width - 16))}px`;
-        this.element.style.top = `${Math.max(16, Math.min(y - rect.height - 18, height - rect.height - 95))}px`;
+        const rect = this.element.getBoundingClientRect(), gap = 18;
+        const right = Math.max(x+gap, (contents?.right ?? x)+gap);
+        const left = Math.min(x-gap, (contents?.left ?? x)-gap)-rect.width;
+        let px: number, py = y-rect.height/2;
+        if (right+rect.width <= width-16) {
+            px=right; this.element.setAttribute('data-side','right');
+        } else if (left >= 16) {
+            px=left; this.element.setAttribute('data-side','left');
+        } else {
+            px=x-rect.width/2; py=(contents?.top ?? y)-rect.height-gap;
+            this.element.setAttribute('data-side','above');
+        }
+        this.element.style.left = `${Math.max(16,Math.min(px,width-rect.width-16))}px`;
+        this.element.style.top = `${Math.max(16,Math.min(py,height-rect.height-72))}px`;
     }
 }

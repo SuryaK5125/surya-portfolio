@@ -6,7 +6,7 @@ const {readGltf,transformPoint}=require('./lib/gltf');
 const root=path.resolve(__dirname,'../..'),scale=263.53;
 const HENRY_DESK={scale,position:new THREE.Vector3(0,.502*scale,-.834*scale)};
 const app={scene:new THREE.Scene(),time:{delta:16},world:{deskAndChair:{}},sizes:{width:1280,height:720}};
-const transitions=[];
+const transitions=[],viewEvents=[];
 app.camera={instance:new THREE.PerspectiveCamera(35,1280/720,5,20000),freeCam:false,currentKeyframe:'desk',transition(key){transitions.push(key);this.currentKeyframe=key;if(key==='drawer'){this.instance.position.set(-670,930,1240);this.instance.lookAt(-650,-60,350);this.instance.updateMatrixWorld();}}};
 app.camera.instance.position.set(-150,800,2050);app.camera.instance.lookAt(-150,160,-100);app.camera.instance.updateMatrixWorld();
 const handlers=new Map();
@@ -34,6 +34,7 @@ function load(relative){
   if(name==='../Application')return {default:class{constructor(){return app;}}};
   if(name==='../Camera/Camera')return {CameraKey:{IDLE:'idle',DESK:'desk',DRAWER:'drawer'}};
   if(name==='./SceneLayout')return {HENRY_DESK};
+  if(name==='../UI/EventBus')return {default:{dispatch(name,value){viewEvents.push({name,value});}}};
   if(name.startsWith('.'))return load(path.relative(root,path.resolve(path.dirname(filename),name+'.ts')));
   return require(name);
  };
@@ -56,7 +57,12 @@ assert(contents.every(Boolean));assert.equal(drawer.contents.getObjectByName('Tw
 assert.equal(drawer.open,false);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);
 app.scene.updateMatrixWorld(true);const closed=contents.map(o=>new THREE.Box3().setFromObject(o));
 const top=-.68804*scale+HENRY_DESK.position.y,bottom=-1.1929*scale+HENRY_DESK.position.y;
-assert(closed[3].max.y-closed[3].min.y<30,'original timer bounds include an unbaked instance transform');
+const timerSize=closed[3].getSize(new THREE.Vector3());
+let timerTriangles=0,timerDraws=0;
+drawer.timer.traverse(o=>{if(o instanceof THREE.Mesh){timerTriangles+=(o.geometry.index?.count||o.geometry.getAttribute('position').count)/3;timerDraws++;}});
+assert(timerSize.x>260&&timerSize.x<285&&timerSize.z>80&&timerSize.z<100&&timerSize.y<34,'timer dimensions are not handheld scale');
+assert(timerTriangles<8000&&timerDraws<=8,'timer exceeded its geometry/material budget');
+console.log(`Original timer: ${timerSize.x.toFixed(1)} x ${timerSize.z.toFixed(1)} x ${timerSize.y.toFixed(1)} mm; ${timerTriangles} triangles / ${timerDraws} material meshes`);
 closed.forEach((b,i)=>{assert(b.max.y<top-8,'prop hits cabinet');assert(Math.abs(b.min.y-(bottom+18+2.7))<.05,'prop floats above the plain liner');for(const other of closed.slice(i+1))assert(!b.intersectsBox(other),'props overlap');});
 const front=new THREE.Vector3((-3.45813-1.76203)/2*scale,-.95*scale+HENRY_DESK.position.y,1.60541*scale+HENRY_DESK.position.z);
 function eventAt(point){const p=point.clone().project(app.camera.instance);return {button:0,clientX:(p.x+1)*640,clientY:(1-p.y)*360,target:document.body};}
@@ -85,7 +91,16 @@ async function run(){
  const timerClick=eventAt(point);dispatch('mousedown',timerClick);assert(!panel.element.hidden&&timerClick.stopped,'timer click/touch compatibility must show records');
  dispatch('mousedown',{button:0,clientX:0,clientY:0,target:document.body});assert(panel.element.hidden,'outside click must dismiss panel');
  drawer.recordsButton.fire('click');assert(!panel.element.hidden,'touch/click records control failed');
+ panel.position(650,430,1280,720,{left:420,right:800,top:300});
+ assert(Number.parseFloat(panel.element.style.left)>=818,'records obscure drawer contents');
+ assert.equal(panel.element.attributes['data-side'],'right');
+ panel.position(195,430,390,844,{left:5,right:385,top:400});
+ assert.equal(panel.element.attributes['data-side'],'above');
+ assert(Number.parseFloat(panel.element.style.top)+180<400,'narrow viewport popup obscures contents');
  panel.element.children[0].children[2].fire('click');assert(panel.element.hidden,'dismiss control failed');
+ drawer.viewButton.fire('click');assert(drawer.open&&drawer.recordsButton.disabled,'desk view must leave drawer open and disable its distant records control');
+ assert.equal(transitions.at(-1),'desk');assert(panel.element.hidden);assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:false});
+ drawer.viewButton.fire('click');assert(drawer.open&&!drawer.recordsButton.disabled);assert.equal(transitions.at(-1),'drawer');assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:true});
  const close=eventAt(front.clone().add(new THREE.Vector3(0,0,290)));dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
  for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert(panel.element.hidden);
  contents.forEach((o,i)=>assert(new THREE.Box3().setFromObject(o).min.distanceTo(closed[i].min)<.001,'closed position drift'));

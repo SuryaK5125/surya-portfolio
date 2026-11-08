@@ -184,64 +184,165 @@ br {
     }
 }
 
-#drawer-controls {
+/* Scene chrome: original Aero-inspired treatment, without desktop app styles. */
+#drawer-controls,
+#cubing-records {
     position: fixed;
     z-index: 30;
+    box-sizing: border-box;
+    color: #243744;
+    font: 12px/1.4 "Segoe UI", Tahoma, sans-serif;
+    border: 1px solid #6c889a;
+    border-radius: 3px;
+    background: linear-gradient(145deg, #f4fbffed, #d7e6eeeb 48%, #b4cedfe8);
+    box-shadow: inset 0 0 0 1px #ffffffc9, 0 3px 12px #17243038;
+    backdrop-filter: blur(9px);
+}
+#drawer-controls {
     left: 50%;
-    bottom: 28px;
+    bottom: 24px;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 12px;
-    max-width: calc(100vw - 32px);
-    padding: 10px 14px;
-    border: 1px solid #ffffff24;
-    border-radius: 12px;
-    background: #181b1be8;
-    box-shadow: 0 8px 30px #0005;
-    color: #e9e6df;
-    font: 13px/1.4 system-ui, sans-serif;
-    backdrop-filter: blur(14px);
+    gap: 5px;
+    max-width: calc(100vw - 24px);
+    padding: 5px;
 }
-#drawer-controls[hidden], #drawer-controls button[hidden] { display: none; }
+#drawer-controls > span {
+    padding: 0 9px 0 5px;
+    margin-right: 1px;
+    border-right: 1px solid #9baeba;
+    color: #415b6d;
+    font-size: 11px;
+    text-shadow: 0 1px white;
+    white-space: nowrap;
+}
+#drawer-controls[hidden], #cubing-records[hidden] { display: none; }
 #drawer-controls button {
-    border: 1px solid #ffffff30;
-    border-radius: 6px;
-    padding: 7px 11px;
-    background: #ffffff0c;
-    color: inherit;
+    padding: 3px 9px 4px;
+    border: 1px solid #8295a3;
+    border-radius: 2px;
+    background: linear-gradient(#ffffffd9 0%, #edf2f5 46%, #dbe3e9 50%, #eaf0f5);
+    box-shadow: inset 0 0 0 1px #ffffffc0, 0 1px 1px #263d4912;
+    color: #213342;
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
 }
-#drawer-controls button:hover, #drawer-controls button:focus-visible { background: #ffffff24; }
-@media (max-width: 600px) {
-    #drawer-controls { bottom: 18px; flex-wrap: wrap; justify-content: center; width: max-content; }
-    #drawer-controls span { width: 100%; text-align: center; }
-}
-
+#drawer-controls button:hover { border-color: #4d8eaf; background: linear-gradient(#f7fcff, #c8e6f8); }
+#drawer-controls button:active { background: #c5dce9; box-shadow: inset 0 1px 2px #4f748a40; }
+#drawer-controls button:disabled { opacity: .5; cursor: default; }
+#drawer-controls button:focus-visible,
+#cubing-records button:focus-visible { outline: 1px dotted #203f54; outline-offset: -4px; }
 #cubing-records {
-    position: fixed;
     z-index: 35;
-    width: 252px;
+    width: 204px;
     max-width: calc(100vw - 32px);
-    box-sizing: border-box;
-    padding: 15px 17px;
-    border: 1px solid #ffffff25;
-    border-radius: 12px;
-    background: #192020f5;
-    box-shadow: 0 12px 36px #0005;
-    backdrop-filter: blur(14px);
-    color: #eeeee8;
-    font: 13px/1.5 system-ui, sans-serif;
+    padding: 5px;
 }
-#cubing-records[hidden] { display: none; }
-.cubing-records-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.cubing-records-header strong { flex: 1; font-size: 13px; font-weight: 600; }
-.cubing-records-header span { color: #b5c8bf; font-size: 11px; letter-spacing: .04em; }
-.cubing-records-header button { border: 0; border-radius: 4px; background: transparent; color: #b7c2bd; font: 20px/1 system-ui; padding: 3px 5px; cursor: pointer; }
-.cubing-records-header button:hover, .cubing-records-header button:focus-visible { color: white; background: #ffffff18; }
-#cubing-records dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; }
-#cubing-records dt { color: #b9c7bf; }
-#cubing-records dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
-#drawer-controls button:disabled { opacity: .45; cursor: default; }
+#cubing-records::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 4px);
+    width: 7px;
+    height: 7px;
+    background: #e7f0f6;
+    transform: rotate(45deg);
+}
+#cubing-records[data-side="right"]::before { left: -5px; border: solid #6c889a; border-width: 0 0 1px 1px; }
+#cubing-records[data-side="left"]::before { right: -5px; border: solid #6c889a; border-width: 1px 1px 0 0; }
+#cubing-records[data-side="above"]::before { top: auto; bottom: -5px; left: calc(50% - 4px); border: solid #6c889a; border-width: 0 1px 1px 0; }
+.cubing-records-header { display: flex; align-items: center; gap: 8px; padding: 0 1px 5px 4px; text-shadow: 0 1px #fff; }
+.cubing-records-header strong { flex: 1; font-size: 12px; font-weight: 600; }
+.cubing-records-header span { color: #536977; font-size: 10px; }
+.cubing-records-header button {
+    width: 23px;
+    height: 18px;
+    border: 1px solid #879ba9;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px #fff9;
+    background: linear-gradient(#f9fcff9c, #b6cbdca1);
+    color: #314653;
+    font: 16px/14px Tahoma, sans-serif;
+    cursor: pointer;
+}
+.cubing-records-header button:hover { color: #fff; border-color: #9a5047; background: linear-gradient(#e9a699, #b94c3c); text-shadow: 0 1px #69352b; }
+#cubing-records dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 16px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid #a7b6c0;
+    background: linear-gradient(#fffffff5, #f0f4f7f5);
+    box-shadow: 0 1px #fff9;
+}
+#cubing-records dt, #cubing-records dd { padding: 5px 0; border-bottom: 1px solid #dde4e8; }
+#cubing-records dt:nth-last-of-type(1), #cubing-records dd:last-child { border-bottom: 0; }
+#cubing-records dt { color: #536471; }
+#cubing-records dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
+/* Low-key room introduction. Contrast comes from the glyph shadows, not a card. */
+.scene-introduction {
+    position: fixed;
+    z-index: 25;
+    left: 32px;
+    bottom: 28px;
+    max-width: calc(100vw - 270px);
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity .18s ease, visibility .18s;
+}
+.scene-introduction p {
+    margin: 0;
+    color: #fff;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    text-shadow: 0 1px 3px #111c24cc, 0 0 12px #111c2466;
+}
+.scene-introduction-name { font-size: 18px; font-weight: 500; line-height: 1.5; letter-spacing: -.3px; }
+.scene-introduction-detail { font-size: 12px; font-weight: 400; line-height: 1.6; opacity: .85; }
+.scene-utilities {
+    position: fixed;
+    z-index: 25;
+    right: 24px;
+    bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 1;
+    transition: opacity .18s ease, visibility .18s;
+}
+.scene-utilities button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #ffffffe6;
+    font: 11px/1.3 "Segoe UI", Tahoma, sans-serif;
+    text-shadow: 0 1px 3px #111c24cc;
+    cursor: pointer;
+}
+.scene-utilities svg { width: 14px; height: 14px; filter: drop-shadow(0 1px 2px #111c2499); }
+.scene-utilities button:hover { background: #ffffff18; color: #fff; }
+.scene-utilities button[aria-pressed="true"] { color: #fff; background: #ffffff0d; }
+.scene-utilities button:focus-visible { outline: 1px dotted #fff; outline-offset: -2px; }
+.scene-introduction[aria-hidden="true"], .scene-utilities[aria-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 600px) {
+    #drawer-controls { bottom: 64px; gap: 4px; }
+    #drawer-controls > span { display: none; }
+    #drawer-controls button { padding: 5px 8px; }
+    .scene-introduction { left: 18px; bottom: 19px; max-width: calc(100vw - 116px); }
+    .scene-introduction-name { font-size: 17px; }
+    .scene-introduction-detail { font-size: 11px; line-height: 1.45; }
+    .scene-utilities { right: 14px; bottom: 14px; }
+    .scene-utilities button { min-width: 34px; min-height: 34px; padding: 7px; }
+    .scene-utilities button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-introduction, .scene-utilities { transition: none; }
+}

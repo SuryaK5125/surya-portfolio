@@ -5,6 +5,7 @@ import { HENRY_DESK } from './SceneLayout';
 import { splitTopDrawer } from './DrawerGeometry';
 import TimerRecordsPanel from './TimerRecordsPanel';
 import createCubingTimer from './CubingTimer';
+import UIEventBus from '../UI/EventBus';
 
 const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x30251f).convertSRGBToLinear(), roughness: .78 });
 const felt = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x373b36).convertSRGBToLinear(), roughness: 1 });
@@ -33,9 +34,11 @@ export default class CubingDrawer {
     private controls: HTMLDivElement;
     private recordsButton: HTMLButtonElement;
     private caption: HTMLSpanElement;
+    private viewButton: HTMLButtonElement;
     private raycaster = new THREE.Raycaster();
     private pointer = new THREE.Vector2();
     private hovered = false;
+    private drawerFocused = false;
     private lastPointer: { x: number; y: number } | null = null;
 
     constructor(desk: THREE.Mesh) {
@@ -114,10 +117,10 @@ export default class CubingDrawer {
         const { gltfModel } = this.application.resources.items;
         const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
         const placements = [
-            { x: 32, z: frontZ - 191, yaw: -12, name: 'Solved2x2' },
+            { x: 32, z: frontZ - 233, yaw: -12, name: 'Solved2x2' },
             { x: -148, z: frontZ - 154, yaw: 8, name: 'Solved3x3' },
             { x: -142, z: frontZ - 82, yaw: -4, name: 'Solved4x4' },
-            { x: 43, z: frontZ - 108, yaw: 0, name: 'OriginalCubingTimer' },
+            { x: 43, z: frontZ - 150, yaw: 0, name: 'OriginalCubingTimer' },
         ];
         const occupied: THREE.Box3[] = [];
         models.forEach((model, i) => {
@@ -179,14 +182,24 @@ export default class CubingDrawer {
         this.controls = document.createElement('div');
         this.controls.id = 'drawer-controls'; this.controls.hidden = true;
         this.controls.setAttribute('aria-label', 'Speedcubing drawer');
-        this.caption = document.createElement('span'); this.caption.textContent = 'Speedcubing';
+        this.caption = document.createElement('span'); this.caption.textContent = 'Top drawer';
         this.recordsButton = document.createElement('button');
-        this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Timer records';
+        this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Personal bests';
+        this.recordsButton.title = 'View timer records';
         this.recordsPanel = new TimerRecordsPanel(this.recordsButton);
         const close = document.createElement('button');
         close.type = 'button'; close.textContent = 'Close drawer';
+        close.title = 'Close drawer and return to desk (Esc)';
         close.addEventListener('click', () => this.setOpen(false));
-        this.controls.append(this.caption, this.recordsButton, close);
+        this.viewButton = document.createElement('button'); this.viewButton.type = 'button';
+        this.viewButton.addEventListener('click', () => {
+            const camera = this.application.camera;
+            const key = camera.targetKeyframe || camera.currentKeyframe;
+            this.recordsPanel.hide();
+            camera.transition(key === CameraKey.DRAWER ? CameraKey.DESK : CameraKey.DRAWER, 1000);
+            this.refreshControls();
+        });
+        this.controls.append(this.caption, this.recordsButton, close, this.viewButton);
         document.body.appendChild(this.controls);
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && this.open && this.canInteract()) this.setOpen(false);
@@ -196,9 +209,16 @@ export default class CubingDrawer {
     private refreshControls() {
         const camera = this.application.camera;
         const key = camera.targetKeyframe || camera.currentKeyframe;
-        this.controls.hidden = !this.open || camera.freeCam || key !== CameraKey.DRAWER;
-        this.recordsButton.disabled = this.progress < 1;
-        if (this.controls.hidden) this.recordsPanel.hide();
+        const drawerFocused = this.open && !camera.freeCam && key === CameraKey.DRAWER;
+        if (drawerFocused !== this.drawerFocused) {
+            this.drawerFocused = drawerFocused;
+            UIEventBus.dispatch('drawerFocusChange', drawerFocused);
+        }
+        this.controls.hidden = !this.open || camera.freeCam || ![CameraKey.DRAWER, CameraKey.DESK].includes(key as CameraKey);
+        this.recordsButton.disabled = this.progress < 1 || key !== CameraKey.DRAWER;
+        this.viewButton.textContent = key === CameraKey.DRAWER ? 'Desk view' : 'Drawer view';
+        this.viewButton.title = key === CameraKey.DRAWER ? 'Return to desk view; keep drawer open' : 'Look inside the open drawer';
+        if (this.controls.hidden || key !== CameraKey.DRAWER) this.recordsPanel.hide();
     }
 
     installInteraction() {
@@ -243,6 +263,19 @@ export default class CubingDrawer {
         const anchor = new THREE.Box3().setFromObject(this.timer).getCenter(new THREE.Vector3());
         anchor.y += 20;
         anchor.project(this.application.camera.instance);
-        this.recordsPanel.position((anchor.x + 1) / 2 * this.application.sizes.width, (1 - anchor.y) / 2 * this.application.sizes.height, this.application.sizes.width, this.application.sizes.height);
+        if (!this.recordsPanel.element.hidden) {
+            // Keep the dialog outside the projected contents, even after resize.
+            const bounds = new THREE.Box3().setFromObject(this.contents);
+            const projected: THREE.Vector3[] = [];
+            [bounds.min.x,bounds.max.x].forEach(x => [bounds.min.y,bounds.max.y].forEach(y => [bounds.min.z,bounds.max.z].forEach(z => {
+                projected.push(new THREE.Vector3(x,y,z).project(this.application.camera.instance));
+            })));
+            const { width, height } = this.application.sizes;
+            this.recordsPanel.position((anchor.x+1)/2*width,(1-anchor.y)/2*height,width,height,{
+                left: (Math.min(...projected.map(p=>p.x))+1)/2*width,
+                right: (Math.max(...projected.map(p=>p.x))+1)/2*width,
+                top: (1-Math.max(...projected.map(p=>p.y)))/2*height,
+            });
+        }
     }
 }
