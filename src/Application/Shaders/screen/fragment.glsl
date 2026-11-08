@@ -14,7 +14,8 @@ float noise(vec2 xy, float seed) {
 }
 
 void main() {
-  gl_FragColor = vec4(noise(gl_FragCoord.xy, fract(u_time) + 1.0),
-                      noise(gl_FragCoord.xy, fract(u_time) + 2.0),
-                      noise(gl_FragCoord.xy, fract(u_time) + 3.0), 0.01);
+  // Monochrome film grain (soft-light blended in Renderer.ts), so it adds
+  // texture without shifting the scene's colours.
+  float n = noise(gl_FragCoord.xy, fract(u_time) + 1.0);
+  gl_FragColor = vec4(vec3(n), 1.0);
 }

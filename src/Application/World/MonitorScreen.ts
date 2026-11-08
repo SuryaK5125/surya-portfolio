@@ -5,6 +5,12 @@ import Camera, { CameraKey } from '../Camera/Camera';
 import EventEmitter from '../Utils/EventEmitter';
 import { ScreenFrame } from './ScreenFrame';
 
+// Inlined so this module stays loadable by the Node checks in tools/model-pipeline.
+const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // CSS resolution of the desktop. The height follows the panel's aspect ratio,
 // and the CSS plane is scaled to the panel's physical size (mm).
 const SCREEN_CSS_WIDTH = 1600;
@@ -90,15 +96,69 @@ void main() {
 }
 `;
 
+/**
+ * Additive "live panel" layer: diagonal sheen, faint fingerprint smudges,
+ * fine animated grain and a slow refresh shimmer. All procedural (original),
+ * in the spirit of the layered screen in the original project.
+ */
 const GLASS_FRAGMENT = /* glsl */ `
 uniform float uStrength;
+uniform float uTime;
+uniform vec2 uResolution;
 varying vec2 vUv;
+
+float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
+    return v;
+}
+
 void main() {
     float band = smoothstep(0.0, 0.55, vUv.x + vUv.y * 0.6 - 0.15)
         * (1.0 - smoothstep(0.55, 1.25, vUv.x + vUv.y * 0.6));
     float edge = smoothstep(0.75, 1.0, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0);
-    float alpha = uStrength * (0.55 * band + 0.25 * edge);
+
+    // Smudges: soft, low-frequency blotches, strongest where the sheen catches them
+    float smudge = smoothstep(0.55, 0.85, fbm(vUv * vec2(5.0, 3.2) + 7.3));
+
+    // Grain at roughly desktop-pixel scale, re-seeded ~24 times a second
+    float frame = floor(uTime * 24.0);
+    float grain = hash(floor(vUv * uResolution * 0.5) + frame * 17.0);
+
+    // Slow refresh shimmer travelling down the panel
+    float roll = fract(vUv.y * 0.6 + uTime * 0.035);
+    float shimmer = smoothstep(0.0, 0.08, roll) * (1.0 - smoothstep(0.08, 0.22, roll));
+
+    float alpha = uStrength * (0.55 * band + 0.25 * edge)
+        + smudge * (0.018 + 0.05 * band)
+        + grain * 0.035
+        + shimmer * 0.012;
     gl_FragColor = vec4(vec3(1.0), alpha);
+}
+`;
+
+/** Inner-bezel shadow and vignette: gives the panel depth under the glass. */
+const SHADOW_FRAGMENT = /* glsl */ `
+uniform float uAspect;
+varying vec2 vUv;
+void main() {
+    vec2 d = abs(vUv - 0.5) * 2.0;
+    // Thin shadow cast by the bezel lip along every edge
+    float lip = max(smoothstep(1.0 - 0.035, 1.0, d.x), smoothstep(1.0 - 0.035 * uAspect, 1.0, d.y));
+    // Broad, gentle vignette towards the corners
+    float vig = smoothstep(0.45, 1.45, length(d * vec2(1.0, 0.85)));
+    gl_FragColor = vec4(vec3(0.0), 0.42 * lip + 0.22 * vig);
 }
 `;
 
@@ -121,6 +181,7 @@ export default class MonitorScreen extends EventEmitter {
     inComputer: boolean;
     mouseClickInProgress: boolean;
     dimmer: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    glassUniforms: { uStrength: { value: number }; uTime: { value: number }; uResolution: { value: THREE.Vector2 } };
 
     constructor(frame: ScreenFrame) {
         super();
@@ -354,26 +415,46 @@ export default class MonitorScreen extends EventEmitter {
             })
         );
         occluder.name = 'ScreenOccluder';
-        // Explicit order: occluder, then glass, then dimmer (they're < 1 mm apart)
+        // Explicit order: occluder, shadow, glass, then dimmer (they're < 1 mm apart)
         occluder.renderOrder = 1;
         occluder.position.z = SURFACE_OFFSET;
         this.group.add(occluder);
     }
 
     createGlass() {
+        const shadow = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
+            new THREE.ShaderMaterial({
+                vertexShader: GLASS_VERTEX,
+                fragmentShader: SHADOW_FRAGMENT,
+                uniforms: { uAspect: { value: this.frame.width / this.frame.height } },
+                transparent: true,
+                depthWrite: false,
+            })
+        );
+        shadow.name = 'ScreenShadow';
+        shadow.renderOrder = 2;
+        shadow.position.z = (SURFACE_OFFSET + GLASS_OFFSET) / 2;
+        this.group.add(shadow);
+
+        this.glassUniforms = {
+            uStrength: { value: 0.07 },
+            uTime: { value: 0 },
+            uResolution: { value: new THREE.Vector2(this.cssSize.w, this.cssSize.h) },
+        };
         const glass = new THREE.Mesh(
             new THREE.PlaneGeometry(this.frame.width, this.frame.height),
             new THREE.ShaderMaterial({
                 vertexShader: GLASS_VERTEX,
                 fragmentShader: GLASS_FRAGMENT,
-                uniforms: { uStrength: { value: 0.07 } },
+                uniforms: this.glassUniforms,
                 transparent: true,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
             })
         );
         glass.name = 'ScreenGlass';
-        glass.renderOrder = 2;
+        glass.renderOrder = 3;
         glass.position.z = GLASS_OFFSET;
         this.group.add(glass);
     }
@@ -391,13 +472,17 @@ export default class MonitorScreen extends EventEmitter {
             })
         );
         this.dimmer.name = 'ScreenDimmer';
-        this.dimmer.renderOrder = 3;
+        this.dimmer.renderOrder = 4;
         this.dimmer.position.z = GLASS_OFFSET + 0.1;
         this.group.add(this.dimmer);
     }
 
     update() {
         if (!this.dimmer) return;
+        // Animated grain/shimmer; held still for visitors who prefer reduced motion
+        if (this.glassUniforms && !prefersReducedMotion()) {
+            this.glassUniforms.uTime.value = this.application.time.elapsed / 1000;
+        }
         const cameraPosition = this.camera.instance.position;
         const toCamera = cameraPosition.clone().sub(this.frame.position);
         const distance = toCamera.length();
