@@ -64,6 +64,10 @@ const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
                     <button onClick={() => onOpen('contact')}>Contact</button>
                     <button onClick={() => onOpen('credits')}>About this site</button>
                 </div>
+                <p className="dsk-menu-hint" title="Press these keys one after another on your keyboard">
+                    Psst… try <span aria-hidden="true">↑↑↓↓←→←→BA</span>
+                    <span className="dsk-sr-only">: Up, Up, Down, Down, Left, Right, Left, Right, B, A</span>
+                </p>
             </aside>
         </div>
     );

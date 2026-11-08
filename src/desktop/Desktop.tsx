@@ -10,6 +10,8 @@ import { profile } from './content/profile';
 import { minecraftTheme } from './content/theme';
 import { useTheme } from './hooks/useTheme';
 import { useKonami } from './hooks/useKonami';
+import { useHintBalloon } from './hooks/useHintBalloon';
+import HintBalloon from './components/HintBalloon';
 import { safeUrl } from './util';
 
 const MARGIN = 8;
@@ -27,7 +29,9 @@ const Desktop: React.FC = () => {
     const zCounter = useRef(0);
 
     // Konami code toggles the Minecraft-inspired theme
+    const [hintVisible, dismissHint] = useHintBalloon(!compact);
     useKonami(() => {
+        dismissHint();
         const next = toggleTheme();
         setToast(next === 'minecraft' ? 'Minecraft mode on. Repeat the code to go back.' : 'Back to Aero.');
     });
@@ -206,6 +210,8 @@ const Desktop: React.FC = () => {
                         );
                     })}
                 </main>
+
+                {hintVisible && <HintBalloon onClose={dismissHint} />}
 
                 {toast && (
                     <div className="dsk-toast" role="status" aria-live="polite">

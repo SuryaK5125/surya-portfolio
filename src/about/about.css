@@ -148,3 +148,119 @@ a:hover {
         margin: 12px 0;
     }
 }
+
+/* ------------------------------------------------------------------
+ * Minecraft theme (follows the desktop's Konami toggle). Same content,
+ * photographs and layout; only colours, type and framing change.
+ * Original CSS only: no Mojang/Microsoft textures, fonts or logos.
+ * ------------------------------------------------------------------ */
+html[data-theme='minecraft'] {
+    --ab-paper: #6f4e33;
+    --ab-ink: #202020;
+    --ab-muted: #404040;
+    --ab-rule: #555;
+    --ab-link: #1a3f7a;
+    --ab-visited: #4a2f7a;
+    --ab-serif: 'Lucida Console', Consolas, 'Courier New', monospace;
+    -webkit-font-smoothing: none;
+}
+
+html[data-theme='minecraft'] body {
+    /* Blocky dirt: three browns on a 32px grid */
+    background:
+        conic-gradient(#7a5638 25%, #6f4e33 0 50%, #866043 0 75%, #7a5638 0) 0 0 / 32px 32px,
+        #6f4e33;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+html[data-theme='minecraft'] .ab-page {
+    margin: 18px auto;
+    padding: 22px 24px 18px;
+    border: 3px solid #000;
+    background: #c6c6c6;
+    box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 6px 6px 0 #0000004d;
+}
+
+html[data-theme='minecraft'] .ab-masthead {
+    border-bottom: 3px solid #555;
+}
+
+html[data-theme='minecraft'] .ab-masthead h1 {
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: 0;
+    text-shadow: 2px 2px 0 #8b8b8b;
+}
+
+html[data-theme='minecraft'] .ab-masthead p {
+    font-style: normal;
+}
+
+html[data-theme='minecraft'] .ab-article h2 {
+    display: inline-block;
+    margin: 26px 0 10px;
+    padding: 2px 12px;
+    border: 2px solid #000;
+    background: #8b8b8b;
+    box-shadow: inset 2px 2px 0 #b9b9b9, inset -2px -2px 0 #4a4a4a;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    text-shadow: 2px 2px 0 #3f3f3f;
+}
+
+html[data-theme='minecraft'] .is-draft p {
+    font-style: normal;
+}
+
+html[data-theme='minecraft'] a:hover {
+    color: #a83232;
+}
+
+/* Photographs sit in inventory frames; images are never cropped */
+html[data-theme='minecraft'] .ab-figure img {
+    padding: 4px;
+    border: 3px solid #000;
+    background: #8b8b8b;
+    box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff;
+}
+
+html[data-theme='minecraft'] .ab-figure figcaption {
+    font-style: normal;
+    font-size: 12px;
+}
+
+html[data-theme='minecraft'] .ab-footer hr {
+    border-top: 3px solid #555;
+}
+
+html[data-theme='minecraft'] ::selection {
+    background: #3d5fb4;
+    color: #fff;
+}
+
+html[data-theme='minecraft'] {
+    scrollbar-color: #555 #8b8b8b;
+}
+
+html[data-theme='minecraft'] ::-webkit-scrollbar {
+    width: 16px;
+}
+
+html[data-theme='minecraft'] ::-webkit-scrollbar-track {
+    background: #8b8b8b;
+}
+
+html[data-theme='minecraft'] ::-webkit-scrollbar-thumb {
+    background: #c6c6c6;
+    border: 2px solid #000;
+    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555;
+}
+
+@media (max-width: 560px) {
+    html[data-theme='minecraft'] .ab-page {
+        margin: 0;
+        border-width: 0;
+    }
+}

@@ -56,7 +56,34 @@ const Figure: React.FC<{ photo: Photo | null | undefined; className: string }> =
     );
 };
 
+const THEME_KEY = 'desktop.theme';
+
+/**
+ * Follows the desktop's theme (same origin, same localStorage key). The
+ * desktop writes it when the Konami code is entered; the `storage` event
+ * reaches this page even while it is framed inside the browser app.
+ */
+const useDesktopTheme = () => {
+    useEffect(() => {
+        const read = () => {
+            try {
+                return window.localStorage.getItem(THEME_KEY) === 'minecraft' ? 'minecraft' : 'aero';
+            } catch {
+                return 'aero';
+            }
+        };
+        const apply = () => document.documentElement.setAttribute('data-theme', read());
+        apply();
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === THEME_KEY || event.key === null) apply();
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, []);
+};
+
 const AboutPage: React.FC = () => {
+    useDesktopTheme();
     const { name, headline, intro, photo, story = [] } = profile;
     const resumeUrl = desktopAsset(resume.file);
     const link = (label: string) =>

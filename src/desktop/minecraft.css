@@ -28,6 +28,120 @@
     animation: dsk-open 160ms ease-out;
 }
 
+/* --------------------------------------------- Hint balloon + menu hint (both) */
+
+/* Windows 7 style tray balloon pointing at the clock */
+.dsk-balloon {
+    position: absolute;
+    right: 14px;
+    bottom: calc(var(--dsk-taskbar-h) + 14px);
+    z-index: 1002;
+    width: 300px;
+    max-width: calc(100% - 20px);
+    padding: 10px 26px 10px 12px;
+    border: 1px solid #6f6a52;
+    border-radius: 7px;
+    background: linear-gradient(#fffff4, #f2eecf);
+    color: #2b2a22;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: inset 0 0 0 1px #ffffffcc, 0 6px 18px #00142f77;
+    animation: dsk-balloon-in 260ms ease-out;
+}
+
+.dsk-balloon::after {
+    content: '';
+    position: absolute;
+    right: 46px;
+    bottom: -8px;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #6f6a52;
+    border-top: 0;
+    border-left: 0;
+    background: #f2eecf;
+    transform: rotate(45deg);
+}
+
+@keyframes dsk-balloon-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+.dsk-balloon-title {
+    display: block;
+    font-size: 13px;
+}
+
+.dsk-balloon p {
+    margin: 6px 0 4px;
+}
+
+.dsk-balloon small {
+    display: block;
+    color: #5b5944;
+    font-size: 11px;
+}
+
+.dsk-keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    vertical-align: middle;
+}
+
+.dsk-keys kbd {
+    min-width: 18px;
+    padding: 0 3px;
+    border: 1px solid #8d8868;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    background: #fff;
+    font: 600 11px/16px var(--dsk-font);
+    text-align: center;
+}
+
+.dsk-balloon-close {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: #4a4838;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+.dsk-balloon-close:hover {
+    border-color: #b13a2a;
+    background: linear-gradient(#f3a899, #cf5642);
+    color: #fff;
+}
+
+.dsk-menu-hint {
+    margin: 12px 0 0;
+    color: #a9c6dc;
+    letter-spacing: 0.5px;
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.dsk-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* ------------------------------------------------------------ Variables */
 
 html[data-theme='minecraft'] {
@@ -619,7 +733,7 @@ html[data-theme='minecraft'] .fx-status {
 /* Context menus and dialogs: inventory-tooltip look */
 html[data-theme='minecraft'] .fx-menu {
     border: 2px solid #2d0a63;
-    background: #100010f2;
+    background: #100010;
     box-shadow: none;
 }
 
@@ -931,8 +1045,51 @@ html[data-theme='minecraft'] .dsk-root ::-webkit-scrollbar-corner {
 /* Toast in the Minecraft theme */
 html[data-theme='minecraft'] .dsk-toast {
     border: 2px solid #2d0a63;
-    background: #100010f2;
+    background: #100010;
     color: #fff;
     text-shadow: var(--mc-shadow-text);
     box-shadow: none;
+}
+
+/* Hint balloon and menu hint in the Minecraft theme */
+html[data-theme='minecraft'] .dsk-balloon {
+    border: 2px solid #2d0a63;
+    background: #100010;
+    color: #fff;
+    text-shadow: var(--mc-shadow-text);
+    box-shadow: none;
+}
+
+html[data-theme='minecraft'] .dsk-balloon::after {
+    border: 2px solid #2d0a63;
+    border-top: 0;
+    border-left: 0;
+    background: #100010;
+}
+
+html[data-theme='minecraft'] .dsk-balloon small {
+    color: #c9c9c9;
+}
+
+html[data-theme='minecraft'] .dsk-keys kbd {
+    border: 2px solid var(--mc-edge);
+    background: var(--mc-slot);
+    color: #fff;
+    box-shadow: var(--mc-button);
+}
+
+html[data-theme='minecraft'] .dsk-balloon-close {
+    color: #fff;
+    border: 2px solid var(--mc-edge);
+    background: var(--mc-red);
+    box-shadow: var(--mc-button);
+}
+
+html[data-theme='minecraft'] .dsk-balloon-close:hover {
+    background: #d04848;
+    border-color: var(--mc-edge);
+}
+
+html[data-theme='minecraft'] .dsk-menu-hint {
+    color: var(--mc-ink-soft);
 }
