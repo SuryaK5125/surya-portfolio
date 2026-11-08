@@ -57,6 +57,10 @@ const topBottom = centreBottom + A4.height + STACK_GAP;
 const leftX = -1060;
 const leftTop = centreBottom + A4.height + STACK_GAP;
 
+// Right pair: two A4 video-game posters side by side, level with the car
+// row, past its right end towards the desk's right edge (desk maxX ≈ 727).
+const rightX = 600;
+
 export const POSTERS: PosterDef[] = [
     { id: 'f40', file: 'f40.jpg', paper: A4, x: -rowStep, bottom: centreBottom },
     { id: 'porsche-911', file: 'porsche-911.jpg', paper: A4, x: 0, bottom: centreBottom },
@@ -65,6 +69,9 @@ export const POSTERS: PosterDef[] = [
 
     { id: 'blue-orchid', file: 'blue-orchid.jpg', paper: A4, x: leftX, bottom: leftTop },
     { id: 'tsubaki', file: 'tsubaki.jpg', paper: A4, x: leftX, bottom: centreBottom },
+
+    { id: 'gos-game', file: 'gos-game.jpg', paper: A4, x: rightX - rowStep / 2, bottom: centreBottom },
+    { id: 'resident-evil-4', file: 'resident-evil-4.jpg', paper: A4, x: rightX + rowStep / 2, bottom: centreBottom },
 ];
 
 /** Gap between paper and wall: lets the key light cast a soft contact shadow */
