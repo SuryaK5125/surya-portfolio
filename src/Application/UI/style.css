@@ -202,13 +202,14 @@ br {
     }
 }
 
-/* Neutral room UI. Windows-era desktop styling stays inside the laptop. */
+/* Room UI: compact monochrome labels and a precise records plaque. */
 #drawer-controls,
 #cubing-records {
     position: fixed;
     z-index: 30;
     box-sizing: border-box;
-    font: 12px/1.4 Arial, Helvetica, sans-serif;
+    font-family: "Courier New", Courier, monospace;
+    color: #f5f5f2;
 }
 #drawer-controls {
     left: 32px;
@@ -216,36 +217,35 @@ br {
     display: grid;
     grid-template-columns: repeat(3, max-content);
     align-items: center;
-    column-gap: 14px;
+    gap: 1px;
     width: max-content;
     max-width: calc(100vw - 40px);
-    color: #ffffffe0;
-    text-shadow: 0 1px 3px #111c24cc;
 }
 #drawer-controls > span {
     grid-column: 1 / -1;
-    color: #ffffffa6;
-    font-size: 11px;
-    padding-bottom: 2px;
+    justify-self: start;
+    padding: 4px 8px;
+    margin-bottom: 3px;
+    background: #111312;
+    color: #c7cbc8;
+    font-size: 10px;
+    line-height: 1.4;
 }
 #drawer-controls button {
-    min-height: 32px;
-    padding: 5px 0;
+    min-height: 30px;
+    padding: 5px 8px;
     border: 0;
     border-radius: 0;
-    background: transparent;
+    background: #111312;
     color: inherit;
-    text-shadow: inherit;
-    font: inherit;
+    font: 11px/1.4 "Courier New", Courier, monospace;
     white-space: nowrap;
     cursor: pointer;
-    text-underline-offset: 4px;
 }
-#drawer-controls button:hover:not(:disabled) { color: #fff; text-decoration: underline; }
-#drawer-controls button:disabled { opacity: .4; cursor: default; }
+#drawer-controls button:hover:not(:disabled) { background: #eeefeb; color: #151715; }
+#drawer-controls button:disabled { color: #777c78; cursor: default; }
 #drawer-controls button:focus-visible,
-#cubing-records button:focus-visible { outline: 1px dotted #fff; outline-offset: 3px; }
-/* In the wider desk view leave the bottom-left introduction unobstructed. */
+#cubing-records button:focus-visible { outline: 1px dotted #fff; outline-offset: -3px; }
 #drawer-controls[data-view="desk"] { display: flex; left: 50%; transform: translateX(-50%); }
 #drawer-controls[data-view="desk"] > span,
 #drawer-controls[data-view="desk"] button:disabled { display: none; }
@@ -253,58 +253,69 @@ br {
 #drawer-controls[hidden], #cubing-records[hidden] { display: none; }
 #cubing-records {
     z-index: 35;
-    width: 184px;
+    width: 204px;
     max-width: calc(100vw - 32px);
     padding: 8px 12px 10px;
-    color: #f4f4f2;
-    background: #202423e8;
-    border-left: 1px solid #ffffff4d;
+    background: #111312f5;
+    border: 1px solid #ffffff2e;
+    box-shadow: 0 2px 7px #00000018;
 }
-.cubing-records-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
-.cubing-records-header strong { flex: 1; font-size: 11px; font-weight: 500; }
-.cubing-records-header span { color: #c1c7c4; font-size: 10px; }
+.cubing-records-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 5px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid #ffffff30;
+}
+.cubing-records-header strong { flex: 1; font-size: 11px; line-height: 1.4; font-weight: 400; white-space: nowrap; }
+.cubing-records-header span { font-size: 10px; color: #aeb6b0; }
 .cubing-records-header button {
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
-    margin: -3px -7px -3px -3px;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    margin-right: -6px;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: #c1c7c4;
-    font: 18px/1 Arial, sans-serif;
+    color: #aeb6b0;
+    font: 17px/1 "Courier New", Courier, monospace;
     cursor: pointer;
 }
-.cubing-records-header button:hover { color: white; background: #ffffff0d; }
+.cubing-records-header button:hover { color: white; background: #ffffff13; }
 #cubing-records dl { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; margin: 0; }
-#cubing-records dt, #cubing-records dd { padding: 4px 0; }
-#cubing-records dt { color: #c1c7c4; }
-#cubing-records dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; text-align: right; }
+#cubing-records dt, #cubing-records dd { padding: 5px 0; border-bottom: 1px solid #ffffff12; }
+#cubing-records dt { display: flex; align-items: center; color: #aeb6b0; font-size: 11px; }
+#cubing-records dd { margin: 0; font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; text-align: right; }
+#cubing-records dt:nth-last-of-type(1), #cubing-records dd:last-child { border-bottom: 0; }
 
-/* Low-key room introduction. Contrast comes from the glyph shadows, not a card. */
+/* Two fitted typewriter labels, anchored at the bottom-left of the room. */
 .scene-introduction {
     position: fixed;
     z-index: 25;
     left: 32px;
     bottom: 28px;
-    max-width: calc(100vw - 270px);
+    display: grid;
+    justify-items: start;
+    row-gap: 4px;
+    max-width: calc(100vw - 64px);
     pointer-events: none;
     opacity: 1;
     transition: opacity .18s ease, visibility .18s;
 }
 .scene-introduction p {
+    display: flex;
     position: relative;
+    min-height: 27px;
     margin: 0;
     color: #fff;
-    font-family: "Segoe UI", Tahoma, sans-serif;
-    text-shadow: 0 1px 3px #111c24cc, 0 0 12px #111c2466;
+    font: 400 16px/19px "Courier New", Courier, monospace;
+    white-space: nowrap;
 }
 .scene-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.scene-type-measure { visibility: hidden; }
-.scene-type-reveal { position: absolute; inset: 0; }
-.scene-introduction-name { font-size: 18px; font-weight: 500; line-height: 1.5; letter-spacing: -.3px; }
-.scene-introduction-detail { font-size: 12px; font-weight: 400; line-height: 1.6; opacity: .85; }
+.scene-type-reveal { display: inline-block; padding: 4px 14px; background: #000; }
+.scene-type-reveal[data-empty="true"] { visibility: hidden; }
 .scene-utilities {
     position: fixed;
     z-index: 25;
@@ -337,18 +348,17 @@ br {
 .scene-utilities button:focus-visible { outline: 1px dotted #fff; outline-offset: -2px; }
 .scene-introduction[aria-hidden="true"], .scene-utilities[aria-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 600px) {
-    #drawer-controls { left: 18px; bottom: 64px; column-gap: 18px; max-width: calc(100vw - 36px); }
+    #drawer-controls { left: 18px; bottom: 64px; max-width: calc(100vw - 36px); }
     #drawer-controls[data-view="desk"] { bottom: 72px; }
     #drawer-controls button { min-height: 36px; }
-    .scene-introduction { left: 18px; bottom: 19px; max-width: calc(100vw - 116px); }
-    .scene-introduction-name { font-size: 17px; }
-    .scene-introduction-detail { font-size: 11px; line-height: 1.45; }
+    .scene-introduction { left: 18px; bottom: 19px; max-width: calc(100vw - 36px); }
+    .scene-introduction p { min-height: 24px; font-size: 11px; line-height: 16px; }
+    .scene-type-reveal { padding: 4px 10px; }
     .scene-utilities { right: 14px; bottom: 14px; }
     .scene-utilities button { min-width: 34px; min-height: 34px; padding: 7px; }
     .scene-utilities button span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .scene-introduction, .scene-utilities { transition: none; }
-    .scene-type-measure { visibility: visible; }
-    .scene-type-reveal { display: none; }
+
 }

@@ -98,7 +98,7 @@ void main() {
 
 /**
  * Additive "live panel" layer: diagonal sheen, faint fingerprint smudges,
- * fine animated grain and a slow refresh shimmer. All procedural (original),
+ * very faint static grain and a slow refresh shimmer. All procedural (original),
  * in the spirit of the layered screen in the original project.
  */
 const GLASS_FRAGMENT = /* glsl */ `
@@ -132,18 +132,18 @@ void main() {
     // Smudges: soft, low-frequency blotches, strongest where the sheen catches them
     float smudge = smoothstep(0.55, 0.85, fbm(vUv * vec2(5.0, 3.2) + 7.3));
 
-    // Grain at roughly desktop-pixel scale, re-seeded ~24 times a second
-    float frame = floor(uTime * 24.0);
-    float grain = hash(floor(vUv * uResolution * 0.5) + frame * 17.0);
+    // Static, sub-percent grain is confined to the physical display glass.
+    // It never covers the room/UI, and does not crawl over text while reading.
+    float grain = hash(floor(vUv * uResolution));
 
     // Slow refresh shimmer travelling down the panel
     float roll = fract(vUv.y * 0.6 + uTime * 0.035);
     float shimmer = smoothstep(0.0, 0.08, roll) * (1.0 - smoothstep(0.08, 0.22, roll));
 
     float alpha = uStrength * (0.55 * band + 0.25 * edge)
-        + smudge * (0.018 + 0.05 * band)
-        + grain * 0.035
-        + shimmer * 0.012;
+        + smudge * (0.004 + 0.012 * band)
+        + grain * 0.004
+        + shimmer * 0.003;
     gl_FragColor = vec4(vec3(1.0), alpha);
 }
 `;
@@ -479,7 +479,7 @@ export default class MonitorScreen extends EventEmitter {
 
     update() {
         if (!this.dimmer) return;
-        // Animated grain/shimmer; held still for visitors who prefer reduced motion
+        // Gentle glass shimmer; held still for visitors who prefer reduced motion
         if (this.glassUniforms && !prefersReducedMotion()) {
             this.glassUniforms.uTime.value = this.application.time.elapsed / 1000;
         }

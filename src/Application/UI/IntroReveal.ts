@@ -1,25 +1,15 @@
 /** Timing for the room introduction only; no desktop events or typing sounds. */
 export const INTRO_NAME = 'Surya Kalimuthu';
-export const INTRO_DETAIL = 'IT undergraduate · NIT Kurukshetra';
+export const INTRO_DETAIL = 'B.Tech IT @ NIT Kurukshetra';
 export const INTRO_LENGTH = INTRO_NAME.length + INTRO_DETAIL.length;
-const VISIT_KEY = 'portfolio-room-intro-v1';
-const REPLAY_AFTER = 24 * 60 * 60 * 1000;
-let revealedThisVisit = false;
+// This flag resets on a fresh page load. Inspection views do not replay it.
+let revealedThisLoad = false;
 
 export function initialIntroCount() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || revealedThisVisit) return INTRO_LENGTH;
-    try {
-        const saved = window.localStorage.getItem(VISIT_KEY);
-        const age = Date.now() - Number(saved);
-        if (saved !== null && age >= 0 && age < REPLAY_AFTER) return INTRO_LENGTH;
-    } catch (_) { /* Private browsing/storage restrictions must not block the UI. */ }
-    return 0;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches || revealedThisLoad ? INTRO_LENGTH : 0;
 }
 
-export function completeIntroReveal() {
-    revealedThisVisit = true;
-    try { window.localStorage.setItem(VISIT_KEY, String(Date.now())); } catch (_) {}
-}
+export function completeIntroReveal() { revealedThisLoad = true; }
 
 /** Emits actual character counts, with a small pause between the two lines. */
 export function startIntroReveal(update: (count: number) => void) {
@@ -33,7 +23,7 @@ export function startIntroReveal(update: (count: number) => void) {
     };
     const finish = () => { stop(); update(INTRO_LENGTH); };
     const changedMotion = () => { if (motion.matches) finish(); };
-    // Record the visit immediately so a refresh/interruption never restarts it.
+    // Only suppress a remount within this page; refresh always starts anew.
     completeIntroReveal();
     if (motion.matches) { update(INTRO_LENGTH); return stop; }
     motion.addEventListener('change', changedMotion);
@@ -41,9 +31,9 @@ export function startIntroReveal(update: (count: number) => void) {
         if (stopped) return;
         update(++count);
         if (count === INTRO_LENGTH) { stop(); return; }
-        const delay = count === INTRO_NAME.length ? 160 : count < INTRO_NAME.length ? 40 : 26;
+        const delay = count === INTRO_NAME.length ? 180 : 55;
         timeout = setTimeout(next, delay);
     };
-    timeout = setTimeout(next, 180);
+    timeout = setTimeout(next, 220);
     return stop;
 }
