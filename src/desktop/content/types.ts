@@ -12,6 +12,24 @@ export type Photo = {
     alt: string;
 };
 
+/** A titled chapter on the About page, optionally with a photo. */
+export type StorySection = {
+    title: string;
+    paragraphs: string[];
+    photo?: Photo | null;
+    /** Shows a "Placeholder" tag while the text is still a template. */
+    placeholder?: boolean;
+};
+
+export type EducationEntry = {
+    degree: string;
+    institution: string;
+    /** e.g. '2023 – 2027'. Omit when unknown. */
+    period?: string;
+    /** e.g. 'CGPA 7.48'. */
+    score?: string;
+};
+
 export type Profile = {
     name: string;
     /** Short line under the name, e.g. a role or focus. Empty = not provided yet. */
@@ -21,6 +39,9 @@ export type Profile = {
     /** Short interest labels, e.g. hobbies or topics. Empty = not provided yet. */
     interests: string[];
     photo: Photo | null;
+    /** Chapters shown after the introduction, in order. */
+    story?: StorySection[];
+    education?: EducationEntry[];
 };
 
 export type ProjectLinks = {

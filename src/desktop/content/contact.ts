@@ -1,16 +1,17 @@
 import { Contact } from './types';
 
-// Professional contact methods only. Never add phone numbers, home addresses
-// or institutional/employee IDs.
+// Professional links only. Never add phone numbers, email addresses, home
+// addresses or institutional/employee IDs.
 export const contact: Contact = {
-    // TODO(Surya): e.g. { user: 'name', domain: 'example.com' }
     email: null,
 
-    // TODO(Surya): fill in the URLs (and optional display handles), or
-    // remove rows you don't want shown.
     links: [
-        { label: 'GitHub', url: null },
-        { label: 'LinkedIn', url: null },
+        { label: 'GitHub', url: 'https://github.com/SuryaK5125', handle: 'SuryaK5125' },
+        {
+            label: 'LinkedIn',
+            url: 'https://www.linkedin.com/in/surya-kalimuthu/',
+            handle: 'surya-kalimuthu',
+        },
     ],
 
     note: '',

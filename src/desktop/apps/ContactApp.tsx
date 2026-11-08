@@ -14,15 +14,13 @@ const ContactApp: React.FC = () => {
             {contact.note && <p className="dsk-lead">{contact.note}</p>}
 
             <ul className="dsk-contact-list">
-                <li>
-                    <EnvelopeIcon size={20} />
-                    <span className="dsk-contact-label">Email</span>
-                    {email ? (
+                {email && (
+                    <li>
+                        <EnvelopeIcon size={20} />
+                        <span className="dsk-contact-label">Email</span>
                         <a href={`mailto:${email}`}>{email}</a>
-                    ) : (
-                        <Hint>Add your email in src/desktop/content/contact.ts</Hint>
-                    )}
-                </li>
+                    </li>
+                )}
                 {contact.links.map((link) => {
                     const href = safeUrl(link.url);
                     return (

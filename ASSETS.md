@@ -27,7 +27,7 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Wallpaper images | `static/desktop/wallpapers/` | *Pending: provided by Surya K* | Own photos or images licensed for redistribution; record each one here | — | — |
 | Poster frames (paper sheets, layout) | `src/Application/World/WallPosters.ts` | Geometry in code | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |
-| Public resume | `static/desktop/resume.pdf` | *Pending: provided by Surya K* | Own document | — | — |
+| Public resume | `static/desktop/resume.pdf` | Surya K's own resume; phone number, email and metadata removed with PyMuPDF | Own document | Own work | Yes |
 | Pasha De Cartier Edition Noire | `static/models/Props/cartier.glb` | TURBO TURBO; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Tom Ford Perfume Bottle – High-Quality 3D Model | `static/models/Props/tom-ford.glb` | ProductViz; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |
 | Headphone with stand | `static/models/Props/headphones.glb` | Halil Kantarci; `build_desk_props.py` + `package-desk-props.js` | [Sketchfab](https://sketchfab.com/3d-models/headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05) | CC BY 4.0; attribution in credits, notices and GLB metadata. | Yes |

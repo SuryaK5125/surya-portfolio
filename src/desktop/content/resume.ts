@@ -1,13 +1,17 @@
 import { Resume } from './types';
 
 export const resume: Resume = {
-    // TODO(Surya): add a public-safe PDF at static/desktop/resume.pdf
-    // (no phone number, home address or IDs; metadata stripped), then set:
-    // file: 'resume.pdf',
-    file: null,
+    // Public copy with phone number, email and PDF metadata removed.
+    file: 'resume.pdf',
 
-    updated: null,
+    updated: 'October 2026',
 
-    // TODO(Surya): your key skills, e.g. languages, frameworks, tools.
-    skills: [],
+    skills: [
+        'Programming Languages: C++, Python, JavaScript, SQL',
+        'Web & Backend: Node.js, Express.js, React.js, REST APIs, JWT',
+        'Databases & Infrastructure: Redis, MongoDB, Docker',
+        'Testing & Developer Tools: Git, GitHub, Jest, k6',
+        'Data & Machine Learning: PySpark, Pandas, NumPy, scikit-learn',
+        'Core CS: Data Structures & Algorithms, OOP, DBMS, Operating Systems, Computer Networks',
+    ],
 };

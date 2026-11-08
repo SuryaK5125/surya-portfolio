@@ -109,6 +109,40 @@ const AboutPage: React.FC = () => {
                     )}
                 </section>
 
+                {(profile.story || []).map((chapter, i) => {
+                    const chapterPhoto = chapter.photo ? desktopAsset(chapter.photo.src) : null;
+                    // The closing chapter ends with the present-day photograph
+                    const last = i === (profile.story || []).length - 1;
+                    const src = chapterPhoto || (last ? photoUrl : null);
+                    const alt = chapter.photo ? chapter.photo.alt : photo ? photo.alt : '';
+                    return (
+                        <section className="ab-section ab-chapter" key={chapter.title}>
+                            <h2>
+                                {chapter.title}
+                                {chapter.placeholder && <span className="ab-tag">Placeholder</span>}
+                            </h2>
+                            {chapter.paragraphs.map((p, j) => (
+                                <p key={j}>{p}</p>
+                            ))}
+                            {src && <img className="ab-chapter-photo" src={src} alt={alt} />}
+                        </section>
+                    );
+                })}
+
+                {profile.education && profile.education.length > 0 && (
+                    <section className="ab-section ab-edu" aria-labelledby="ab-edu-title">
+                        <h2 id="ab-edu-title">Education</h2>
+                        <ul className="ab-links">
+                            {profile.education.map((e) => (
+                                <li key={e.degree}>
+                                    <span>{[e.period, e.score].filter(Boolean).join(' · ') || ' '}</span>
+                                    <b>{e.degree}</b>, {e.institution}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
                 <section className="ab-section" aria-labelledby="ab-interests-title">
                     <h2 id="ab-interests-title">Interests</h2>
                     {interests.length ? (
