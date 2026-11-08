@@ -182,9 +182,9 @@ export default class CubingDrawer {
         this.controls = document.createElement('div');
         this.controls.id = 'drawer-controls'; this.controls.hidden = true;
         this.controls.setAttribute('aria-label', 'Speedcubing drawer');
-        this.caption = document.createElement('span'); this.caption.textContent = 'Top drawer';
+        this.caption = document.createElement('span'); this.caption.textContent = 'Handle or Esc to close';
         this.recordsButton = document.createElement('button');
-        this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Personal bests';
+        this.recordsButton.type = 'button'; this.recordsButton.textContent = 'Records';
         this.recordsButton.title = 'View timer records';
         this.recordsPanel = new TimerRecordsPanel(this.recordsButton);
         const close = document.createElement('button');
@@ -214,6 +214,7 @@ export default class CubingDrawer {
             this.drawerFocused = drawerFocused;
             UIEventBus.dispatch('drawerFocusChange', drawerFocused);
         }
+        this.controls.setAttribute('data-view', drawerFocused ? 'detail' : 'desk');
         this.controls.hidden = !this.open || camera.freeCam || ![CameraKey.DRAWER, CameraKey.DESK].includes(key as CameraKey);
         this.recordsButton.disabled = this.progress < 1 || key !== CameraKey.DRAWER;
         this.viewButton.textContent = key === CameraKey.DRAWER ? 'Desk view' : 'Drawer view';
