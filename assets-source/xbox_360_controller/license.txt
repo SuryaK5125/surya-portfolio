@@ -1,0 +1,11 @@
+Model Information:
+* title:	XBox 360 controller
+* source:	https://sketchfab.com/3d-models/xbox-360-controller-31f699500e58427ebf042ff75abd4bec
+* author:	Carlos Nava (https://sketchfab.com/carlosnavapa)
+
+Model License:
+* license type:	CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)
+* requirements:	Author must be credited. Modified versions must have the same license. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "XBox 360 controller" (https://sketchfab.com/3d-models/xbox-360-controller-31f699500e58427ebf042ff75abd4bec) by Carlos Nava (https://sketchfab.com/carlosnavapa) licensed under CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)

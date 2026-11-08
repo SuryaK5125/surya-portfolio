@@ -69,10 +69,10 @@ function eventAt(point){const p=point.clone().project(app.camera.instance);retur
 const click=eventAt(front);dispatch('mousemove',click);assert.equal(document.body.style.cursor,'pointer');dispatch('mousedown',click);assert(drawer.open&&click.stopped);assert.equal(transitions.at(-1),'drawer');
 const lower=eventAt(front.clone().add(new THREE.Vector3(0,-150,0)));dispatch('mousedown',lower);assert(!lower.stopped,'lower drawer must remain fixed');
 for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);
-assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,290);
+assert.equal(drawer.progress,1);assert.equal(drawer.moving.position.z,drawer.travel);
 const ray=new THREE.Raycaster();
 contents.forEach((o,i)=>{
- const b=new THREE.Box3().setFromObject(o);assert(Math.abs(b.min.z-closed[i].min.z-290)<.001,'prop did not move with drawer');
+ const b=new THREE.Box3().setFromObject(o);assert(Math.abs(b.min.z-closed[i].min.z-drawer.travel)<.001,'prop did not move with drawer');
  const target=b.getCenter(new THREE.Vector3());target.y=b.max.y-.4;target.x+=(b.max.x-b.min.x)*.15;target.z-=(b.max.z-b.min.z)*.15;ray.set(app.camera.instance.position,target.clone().sub(app.camera.instance.position).normalize());
  const hit=ray.intersectObjects(app.scene.children,true).find(h=>{for(let p=h.object;p;p=p.parent)if(!p.visible)return false;return true;});
  let own=false;for(let p=hit?.object;p;p=p.parent)if(p===o)own=true;assert(own,`${o.name} top blocked by ${hit?.object.name||hit?.object.type}`);
@@ -101,7 +101,7 @@ async function run(){
  drawer.viewButton.fire('click');assert(drawer.open&&drawer.recordsButton.disabled,'desk view must leave drawer open and disable its distant records control');
  assert.equal(transitions.at(-1),'desk');assert(panel.element.hidden);assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:false});
  drawer.viewButton.fire('click');assert(drawer.open&&!drawer.recordsButton.disabled);assert.equal(transitions.at(-1),'drawer');assert.deepEqual(viewEvents.at(-1),{name:'drawerFocusChange',value:true});
- const close=eventAt(front.clone().add(new THREE.Vector3(0,0,290)));dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
+ const close=eventAt(front.clone().add(new THREE.Vector3(0,0,drawer.travel)));dispatch('mousedown',close);assert(!drawer.open&&close.stopped);assert.equal(transitions.at(-1),'desk');
  for(let i=0;i<45;i++)drawer.update();app.scene.updateMatrixWorld(true);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);assert(panel.element.hidden);
  contents.forEach((o,i)=>assert(new THREE.Box3().setFromObject(o).min.distanceTo(closed[i].min)<.001,'closed position drift'));
  drawer.setOpen(true);for(let i=0;i<10;i++)drawer.update();const partial=drawer.moving.position.z;drawer.setOpen(false);drawer.update();assert(drawer.moving.position.z>0&&drawer.moving.position.z<partial,'reversing should not snap');
