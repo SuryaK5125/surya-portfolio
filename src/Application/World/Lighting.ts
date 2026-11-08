@@ -26,14 +26,15 @@ export default class Lighting {
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
 
-        // Broad neutral bounce keeps the sweep grey outside the key-light pool.
-        const hemisphere = new THREE.HemisphereLight(0xe4e7e8, 0x969491, 0.70);
+        // Cooler, restrained bounce avoids a green/beige cast and leaves room
+        // for the key to shape the wall and warm wooden surfaces.
+        const hemisphere = new THREE.HemisphereLight(0xe3e8ec, 0x969c9f, 0.62);
         this.scene.add(hemisphere);
 
         // Key: a broad, soft source from the front-left (the scene's original
         // light direction). A wide spotlight rather than a parallel light, so the
         // light pools on the desk and falls off gently across the wall and floor.
-        this.key = new THREE.SpotLight(0xfff8ef, 1.3, 0, 0.78, 0.98, 0);
+        this.key = new THREE.SpotLight(0xfffbf5, 1.35, 0, 0.78, 0.92, 0);
         this.key.position.set(-2500, 3400, 2000);
         this.key.target.position.set(-120, -80, -300);
         this.key.castShadow = true;
@@ -48,12 +49,12 @@ export default class Lighting {
         this.scene.add(this.key, this.key.target);
 
         // Soft cool fill from front-right so speaker baffles and the keyboard read
-        const fill = new THREE.DirectionalLight(0xe8ebee, 0.26);
+        const fill = new THREE.DirectionalLight(0xe8ebee, 0.22);
         fill.position.set(900, 600, 1500);
         this.scene.add(fill);
 
         // Neutral rim separates dark objects from the studio backdrop
-        const rim = new THREE.DirectionalLight(0xe1e5e8, 0.20);
+        const rim = new THREE.DirectionalLight(0xe1e5e8, 0.18);
         rim.position.set(900, 900, -900);
         this.scene.add(rim);
     }

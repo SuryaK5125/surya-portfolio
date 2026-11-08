@@ -41,7 +41,8 @@ for (let row = 0; row < rows; row++) for (let column = 0; column < columns; colu
     if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) < .05, 'hard normal discontinuity along cove');
     if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
     assert(positions.getY(index) >= FLOOR_Y);
-    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .23 && value <= .51, 'surface palette outside muted sage/teal range');
+    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .12 && value <= .51, 'surface palette outside restrained slate range');
+    assert(colors.getX(index) <= colors.getY(index) && colors.getY(index) <= colors.getZ(index), 'environment tint introduces a green or beige cast');
 }
 const clearance = HENRY_DESK.top.minZ - WALL_Z;
 assert(clearance >= 50 && clearance <= 100, 'desktop must stay 5–10 cm from the wall');
@@ -73,7 +74,7 @@ for (let i = 0; i < deskIndices.length; i += 3) {
 const { POSTERS } = load('src/Application/World/PosterLayout.ts');
 assert(FLOOR_Y + STUDIO.radius < Math.min(...POSTERS.map(p => p.bottom)) - 100, 'bottom poster does not have a flat vertical mounting surface');
 assert.deepEqual(POSTERS.slice(0,3).map(p => p.id), ['f40','porsche-911','m3-e30'], 'current car poster arrangement was replaced');
-assert.equal(POSTERS.length,6);
+assert.deepEqual(POSTERS.map(p=>p.id),['f40','porsche-911','m3-e30','star-destroyer','blue-orchid','tsubaki','gos-game','resident-evil-4'], 'latest poster arrangement changed');
 global.document = { createElement() { return { getContext() { return { drawImage() {}, getImageData() { return {data:[230,230,230,255]}; } }; } }; } };
 const { default: posters } = load('src/Application/World/WallPosters.ts');
 const posterGroup = posters();

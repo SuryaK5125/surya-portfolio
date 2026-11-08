@@ -12,8 +12,9 @@ export const STUDIO = {
     blendWidth: 2800,
     acrossSegments: 64,
     curveSegments: 48,
-    color: 0xaeb9b5,
-    background: 0x889797,
+    color: 0xadb3b6,
+    background: 0x899397,
+    floor: 0x62696c,
 };
 
 /** The small sweep behind the furniture opens gradually into a broad studio cove.
@@ -39,8 +40,9 @@ export function createStudioSweep() {
     ];
     const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
     const columns = STUDIO.acrossSegments + 1;
-    const sage = new THREE.Color(STUDIO.color).convertSRGBToLinear();
-    const teal = new THREE.Color(STUDIO.background).convertSRGBToLinear();
+    const wall = new THREE.Color(STUDIO.color).convertSRGBToLinear();
+    const atmosphere = new THREE.Color(STUDIO.background).convertSRGBToLinear();
+    const floor = new THREE.Color(STUDIO.floor).convertSRGBToLinear();
     for (const p of profile) {
         for (let column = 0; column < columns; column++) {
             // Concentrate samples around the furniture and cove blend, retaining
@@ -68,12 +70,16 @@ export function createStudioSweep() {
             }
             positions.push(x, y, z); normals.push(normal.x, normal.y, normal.z);
             // Matte plaster-like tonal variation, below 1.3%; no screen grain.
-            // The near wall is sage, rolling gently into grey-teal at the sides
-            // and on the floor. This is surface colour, not atmospheric fog.
+            // Separate slate floor, close poster wall and side falloff. Surface
+            // colour blends through the cove, without fog or screen overlays.
             const tint = 1 + 0.009 * Math.sin(x * 0.004 + y * 0.002) * Math.cos(x * 0.0013 - y * 0.003)
                 + 0.004 * Math.cos(x * 0.0003 - distance * 0.0008);
-            const wallWeight = normal.z * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 1600, 6000));
-            const tone = teal.clone().lerp(sage, wallWeight).multiplyScalar(tint);
+            const wallTone = atmosphere.clone().lerp(wall, 1 - THREE.MathUtils.smoothstep(Math.abs(x), 1600, 6000));
+            // Lift only the distant floor into the atmosphere. Keep the area
+            // beneath the desk darker so warm wood and contact shadows read.
+            const floorFalloff = THREE.MathUtils.smoothstep(Math.hypot(x, z - 800), 2800, 14000);
+            const wallWeight = THREE.MathUtils.smoothstep(normal.z, 0, 1);
+            const tone = floor.clone().lerp(atmosphere, floorFalloff).lerp(wallTone, wallWeight).multiplyScalar(tint);
             colors.push(tone.r, tone.g, tone.b);
         }
     }
