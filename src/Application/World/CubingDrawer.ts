@@ -29,7 +29,6 @@ export default class CubingDrawer {
     front: THREE.Mesh;
     progress = 0;
     open = false;
-    // 75 mm further than before, so the rear of the drawer (where the controller lies) comes out from under the desktop
     readonly travel = 365;
     readonly duration = 650;
     timer: THREE.Group;
@@ -135,8 +134,6 @@ export default class CubingDrawer {
         this.contents.add(lining);
         const { gltfModel } = this.application.resources.items;
         const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
-        // The 2x2 moved a little left to leave room for the controller; the
-        // other props are where they have always been.
         const placements = [
             { x: -150, z: frontZ - 233, yaw: -12, name: 'Solved2x2' },
             { x: -148, z: frontZ - 154, yaw: 8, name: 'Solved3x3' },
@@ -163,78 +160,6 @@ export default class CubingDrawer {
             occupied.push(bounds.clone()); this.contents.add(model);
             if (i === 3) this.timer = model;
         });
-        this.addController(gltfModel.controllerModel.scene, { centreX, frontZ, floor, frontTop, bodyWidth, occupied });
-    }
-
-    /**
-     * An Xbox 360 pad lying casually towards the back of the drawer, turned a
-     * little off-square. It sits on the felt behind the timer and cubes, close
-     * enough to the front that it is in view when the drawer is open, and its
-     * bounds are checked against the interior and the other props, so it
-     * always clears the cabinet when the drawer closes.
-     */
-    private addController(
-        model: THREE.Group,
-        { centreX, frontZ, floor, frontTop, bodyWidth, occupied }: { centreX: number; frontZ: number; floor: number; frontTop: number; bodyWidth: number; occupied: THREE.Box3[] }
-    ) {
-        const yaw = 10;
-        model.name = 'XboxController';
-        model.rotation.y = THREE.MathUtils.degToRad(yaw);
-        model.traverse((object) => {
-            if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
-        });
-        model.updateMatrixWorld(true);
-        const bounds = new THREE.Box3().setFromObject(model);
-        const centre = bounds.getCenter(new THREE.Vector3());
-        const rearLimit = frontZ - 17 - 420 + 20;
-        // Beyond this depth the pad would still be under the desktop when the drawer is open
-        const visibleDepth = this.travel - 35;
-        // Take the rearmost spot that is still in view and clears the timer and cubes
-        let placed: THREE.Box3 | null = null;
-        let at = { x: 0, fromFront: 0 };
-        for (let fromFront = 300; fromFront >= 150 && !placed; fromFront -= 2) {
-            for (let x = 130; x >= -90 && !placed; x -= 4) {
-                model.position.set(centreX + x - centre.x, floor + 2.6 - bounds.min.y, frontZ - fromFront - centre.z);
-                model.updateMatrixWorld(true);
-                const candidate = new THREE.Box3().setFromObject(model);
-                const inside = candidate.max.y <= frontTop - 8 && candidate.min.z >= rearLimit && candidate.max.z <= frontZ - 17 &&
-                    frontZ - candidate.min.z <= visibleDepth &&
-                    candidate.min.x >= centreX - bodyWidth / 2 + 12 && candidate.max.x <= centreX + bodyWidth / 2 - 12;
-                if (inside && !occupied.some((other) => other.intersectsBox(candidate))) {
-                    placed = candidate;
-                    at = { x, fromFront };
-                }
-            }
-        }
-        if (!placed) throw new Error(`${model.name} has no clear spot in the drawer`);
-        const bounds2 = placed;
-        this.contents.add(model, this.createFootprint(bounds, yaw, bounds2.getCenter(new THREE.Vector3()).x, bounds2.getCenter(new THREE.Vector3()).z, floor + 2.55));
-    }
-
-    /** Soft contact darkening on the felt under a prop (unlit, non-writing). */
-    private createFootprint(bounds: THREE.Box3, yawDeg: number, x: number, z: number, y: number) {
-        const size = new THREE.Vector3();
-        bounds.getSize(size);
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 128;
-        const context = canvas.getContext('2d') as CanvasRenderingContext2D;
-        const gradient = context.createRadialGradient(64, 64, 10, 64, 64, 62);
-        gradient.addColorStop(0, 'rgba(0,0,0,0.62)');
-        gradient.addColorStop(0.55, 'rgba(0,0,0,0.3)');
-        gradient.addColorStop(1, 'rgba(0,0,0,0)');
-        context.fillStyle = gradient;
-        context.fillRect(0, 0, 128, 128);
-        const shadow = new THREE.Mesh(
-            new THREE.PlaneGeometry(1, 1),
-            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, toneMapped: false })
-        );
-        shadow.name = 'ControllerContactShadow';
-        shadow.rotation.set(-Math.PI / 2, 0, THREE.MathUtils.degToRad(yawDeg));
-        // Footprint of the rotated box is a little larger than the pad itself
-        shadow.scale.set(size.x * 0.95, size.z * 0.95, 1);
-        shadow.position.set(x, y, z);
-        shadow.renderOrder = 1;
-        return shadow;
     }
 
     private canInteract() {

@@ -1,6 +1,6 @@
 # Speedcubing drawer
 
-The drawer keeps Henry's original front/handle, UVs and baked material, its opaque cavity, 365mm travel (it was 290mm; the extra 75mm brings the back of the drawer, where the Xbox controller lies, out from under the desktop), 650ms smooth animation, closed default and existing drawer-focus camera. The lower drawer stays fixed. Perfume bottles, fitted recesses and bottle inspection are removed; their GLBs are archived/excluded from the build.
+The drawer keeps Henry's original front/handle, UVs and baked material, its opaque cavity, 365mm travel, 650ms smooth animation, closed default and existing drawer-focus camera. The lower drawer stays fixed. Perfume bottles, fitted recesses and bottle inspection are removed; their GLBs are archived/excluded from the build.
 
 ## Assets and rebuild
 
@@ -62,3 +62,5 @@ No QiYi mesh, texture, reference image or GLB is loaded or shipped. The download
 The runtime check instantiates the actual drawer class with the actual packaged cube meshes and original timer. It verifies grounding/clearance, non-overlap, visibility from the unchanged focus camera, default hiding, lower-drawer rejection, animation reversal, joint movement and exact return. It exercises record values, hover enter/leave, keyboard focus/blur, click/touch-compatible controls, Escape, dismissal, popup clearance at wide/narrow sizes, timer geometry budget and returning to the desk without closing. Separate checks cover source drawer topology/UV preservation, actual camera tweens and click-only laptop entry. Browser QA checks the production render and input controls. The deterministic intro check exercises the actual scheduler, sequential character output, replay on fresh loads without storage, reduced-motion changes and cancellation.
 
 Henry's existing desk/baked-texture licensing review flag remains unchanged in ASSETS.md.
+
+The Xbox controller, loader entry, contact footprint, packaged GLB and build helper have been removed. The existing cube placements, drawer travel, timer and records interaction are preserved.

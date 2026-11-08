@@ -21,8 +21,6 @@ class Element {
  matches(){return this.keyboardFocus;}
  closest(){for(let p=this;p;p=p.parent)if(['drawer-controls','cubing-records'].includes(p.id))return p;return null;}
  getBoundingClientRect(){return {width:252,height:180,left:0,top:0};}
- // Canvas stub: enough 2D context for the controller's soft contact footprint
- getContext(){return {createRadialGradient:()=>({addColorStop(){}}),fillRect(){},fillStyle:null};}
  focus(){const old=document.activeElement;document.activeElement=this;old?.fire('blur',{relatedTarget:this});this.fire('focus');}
 }
 global.document={createElement:tag=>new Element(tag),body:new Element('body'),addEventListener(name,fn,capture=false){const a=handlers.get(name)||[];a.push({fn,capture});handlers.set(name,a);}};
@@ -52,14 +50,12 @@ function model(size){
  for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
  return {scene};
 }
-// The real controller GLB (all primitives, transforms baked) placed by CubingDrawer
-function propModel(file){const gl=readGltf(path.join(root,file)),scene=new THREE.Group();for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));return {scene};}
-app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4),controllerModel:propModel('static/models/Props/controller.glb')}}};
+app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4)}}};
 const gl=readGltf(path.join(root,'static/models/World/environment.glb')),prim=gl.primitives().find(p=>p.node==='desk').prim;
 const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);app.scene.add(desk);
 const Drawer=load('src/Application/World/CubingDrawer.ts').default,drawer=new Drawer(desk);
 const contents=['Solved2x2','Solved3x3','Solved4x4','OriginalCubingTimer'].map(name=>drawer.contents.getObjectByName(name));
-assert(contents.every(Boolean));assert.equal(drawer.contents.getObjectByName('TwoFittedBottleCompartments'),undefined);
+assert(contents.every(Boolean));assert(!drawer.contents.getObjectByName('XboxController'),'removed controller is still in the scene');assert.equal(drawer.contents.getObjectByName('TwoFittedBottleCompartments'),undefined);
 assert.equal(drawer.open,false);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);
 app.scene.updateMatrixWorld(true);const closed=contents.map(o=>new THREE.Box3().setFromObject(o));
 const top=-.68804*scale+HENRY_DESK.position.y,bottom=-1.1929*scale+HENRY_DESK.position.y;

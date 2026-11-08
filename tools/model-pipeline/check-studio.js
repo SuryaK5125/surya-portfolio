@@ -24,7 +24,7 @@ function load(relative) {
     mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2018 } }).outputText, filename);
     cache.set(filename, mod.exports); return mod.exports;
 }
-const { STUDIO, createStudioSweep } = load('src/Application/World/StudioEnvironment.ts');
+const { STUDIO, createStudioSweep, studioCoveAt } = load('src/Application/World/StudioEnvironment.ts');
 const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK } = load('src/Application/World/SceneLayout.ts');
 const Camera = load('src/Application/Camera/Camera.ts').default;
 const sweep = createStudioSweep(), geometry = sweep.geometry;
@@ -34,19 +34,42 @@ assert.equal(sweep.material.side, THREE.FrontSide);
 assert(geometry.index.count / 3 < 9000 && geometry.getAttribute('position').count < 4500, 'studio geometry budget exceeded');
 const positions = geometry.getAttribute('position'), normals = geometry.getAttribute('normal'), colors = geometry.getAttribute('color');
 const columns = STUDIO.acrossSegments + 1, rows = positions.count / columns;
-for (let row = 0; row < rows; row++) {
-    const n = new THREE.Vector3().fromBufferAttribute(normals, row * columns);
+for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+    const index = row * columns + column;
+    const n = new THREE.Vector3().fromBufferAttribute(normals, index);
     assert(Math.abs(n.length() - 1) < 1e-6);
-    if (row) {
-        const before = new THREE.Vector3().fromBufferAttribute(normals, (row - 1) * columns);
-        assert(n.angleTo(before) <= Math.PI / 96 + 1e-5, 'hard normal discontinuity in cove');
-    }
+    if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) < .05, 'hard normal discontinuity along cove');
+    if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
+    assert(positions.getY(index) >= FLOOR_Y);
+    assert(colors.getX(index) >= .985 && colors.getX(index) <= 1.015, 'material variation exceeds subtle range');
 }
-for (let i = 0; i < positions.count; i++) {
-    assert(positions.getY(i) >= FLOOR_Y);
-    assert(colors.getX(i) >= .985 && colors.getX(i) <= 1.015, 'material variation exceeds subtle range');
+const clearance = HENRY_DESK.top.minZ - WALL_Z;
+assert(clearance >= 50 && clearance <= 100, 'desktop must stay 5–10 cm from the wall');
+// Check source desk vertices and triangle centres/edges, not a guessed tabletop
+// box: the floor curve must clear the actual rear feet and cabinet too.
+const { readGltf } = require('./lib/gltf');
+const sourceDesk = readGltf(path.join(root, 'static/models/World/environment.glb'));
+const deskPrimitive = sourceDesk.primitives().find(p => p.node === 'desk').prim;
+const sourcePoints = sourceDesk.readAccessor(deskPrimitive.attributes.POSITION);
+const deskPoints = sourcePoints.map(p => new THREE.Vector3(...p).multiplyScalar(HENRY_DESK.scale).add(HENRY_DESK.position));
+const deskIndices = sourceDesk.readAccessor(deskPrimitive.indices).flat();
+let minimumClearance = Infinity, testedDeskPoints = 0;
+function checkDesk(point) {
+    const { radius } = studioCoveAt(point.x);
+    assert(radius === STUDIO.deskRadius, 'furniture must stay within the compact, flat-width sweep');
+    const height = point.y - FLOOR_Y;
+    assert(height >= 0, 'desk below floor');
+    const wallZ = height >= radius ? WALL_Z : WALL_Z + radius * (1 - Math.sqrt(1 - (1 - height / radius) ** 2));
+    const gap = point.z - wallZ;
+    minimumClearance = Math.min(minimumClearance, gap);
+    assert(gap > 20, 'desk or rear foot intersects the backdrop/cove'); testedDeskPoints++;
 }
-assert(WALL_Z + STUDIO.radius < HENRY_DESK.top.minZ - 30, 'cove intrudes into desk footprint');
+deskPoints.forEach(checkDesk);
+for (let i = 0; i < deskIndices.length; i += 3) {
+    const [a,b,c] = deskIndices.slice(i,i+3).map(index => deskPoints[index]);
+    checkDesk(a.clone().add(b).add(c).divideScalar(3));
+    for (const [p,q] of [[a,b],[b,c],[c,a]]) checkDesk(p.clone().add(q).multiplyScalar(.5));
+}
 const { POSTERS } = load('src/Application/World/PosterLayout.ts');
 assert(FLOOR_Y + STUDIO.radius < Math.min(...POSTERS.map(p => p.bottom)) - 100, 'bottom poster does not have a flat vertical mounting surface');
 assert.deepEqual(POSTERS.slice(0,3).map(p => p.id), ['f40','porsche-911','m3-e30'], 'current car poster arrangement was replaced');
@@ -122,9 +145,9 @@ assert(!contacts.group.getObjectByName('WallFloorOcclusion'), 'old wall/floor se
 contacts.group.updateMatrixWorld(true);
 contacts.group.children.filter(mesh => mesh.position.y < 0).forEach(mesh => {
     const bounds = new THREE.Box3().setFromObject(mesh);
-    assert(bounds.min.z >= WALL_Z + STUDIO.radius - .01, 'contact quad crosses into cove and creates a hard seam');
+    assert(bounds.min.z >= WALL_Z + Math.max(studioCoveAt(bounds.min.x).radius, studioCoveAt(bounds.max.x).radius) - .01, 'contact quad crosses into cove and creates a hard seam');
 });
 const alpha = Array.from(image.data).filter((_, index) => index%4 === 3);
 assert(Math.min(...alpha) === 0 && Math.max(...alpha) === 255, 'contact falloff is not transparent-to-opaque');
 delete global.document;
-console.log(`PASS: visible alpha-based contact footprints, no seam band; one ${geometry.index.count/3}-triangle sweep, tangent-continuous normals, clear feet, mounted posters, restrained tint and ${rays} covered frustum rays across normal/intro/drawer/free views and five viewport ratios`);
+console.log(`PASS: visible alpha-based contact footprints, no seam band; one ${geometry.index.count/3}-triangle sweep, tangent-continuous normals, ${clearance.toFixed(1)} mm desk/wall gap; ${testedDeskPoints} desk samples clear cove by at least ${minimumClearance.toFixed(1)} mm; mounted posters, restrained tint and ${rays} covered frustum rays across normal/intro/drawer/free views and five viewport ratios`);

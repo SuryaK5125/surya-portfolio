@@ -7,42 +7,66 @@ export const STUDIO = {
     frontZ: 28000,
     height: 24000,
     radius: 650,
+    deskRadius: 80,
+    tightHalfWidth: 2600,
+    blendWidth: 2800,
     acrossSegments: 64,
     curveSegments: 48,
     color: 0x646766,
     background: 0x666968,
 };
 
-/** A single indexed floor/cove/backdrop, with analytic, tangent-continuous normals. */
+/** The small sweep behind the furniture opens gradually into a broad studio cove.
+ * The vertical display plane stays flat and continuous across the entire scene. */
+export function studioCoveAt(x: number) {
+    const t = THREE.MathUtils.clamp((Math.abs(x) - STUDIO.tightHalfWidth) / STUDIO.blendWidth, 0, 1);
+    const blend = t * t * t * (t * (t * 6 - 15) + 10);
+    const derivative = 30 * t * t * (t - 1) * (t - 1) / STUDIO.blendWidth;
+    return {
+        radius: STUDIO.deskRadius + (STUDIO.radius - STUDIO.deskRadius) * blend,
+        slope: Math.sign(x) * (STUDIO.radius - STUDIO.deskRadius) * derivative,
+    };
+}
+
+/** One indexed floor/cove/backdrop, with analytic, tangent-continuous normals. */
 export function createStudioSweep() {
-    const profile: { z: number; y: number; ny: number; nz: number; distance: number }[] = [];
-    const tangentZ = WALL_Z + STUDIO.radius;
-    const floorLength = STUDIO.frontZ - tangentZ;
-    // More samples around the setup keep the very slight vertex tint smooth.
-    const floorZ = [STUDIO.frontZ, 18000, 10000, 6000, 3500, 2000, 1000, 0, tangentZ];
-    floorZ.forEach(z => profile.push({ z, y: FLOOR_Y, ny: 1, nz: 0, distance: STUDIO.frontZ - z }));
-    for (let i = 1; i <= STUDIO.curveSegments; i++) {
-        const angle = i / STUDIO.curveSegments * Math.PI / 2;
-        profile.push({
-            z: tangentZ - STUDIO.radius * Math.sin(angle),
-            y: FLOOR_Y + STUDIO.radius * (1 - Math.cos(angle)),
-            ny: Math.cos(angle), nz: Math.sin(angle),
-            distance: floorLength + STUDIO.radius * angle,
-        });
-    }
-    const curveLength = floorLength + STUDIO.radius * Math.PI / 2;
-    [1000, 2500, 5000, 10000, STUDIO.height].forEach(height => profile.push({
-        z: WALL_Z, y: FLOOR_Y + height, ny: 0, nz: 1,
-        distance: curveLength + height - STUDIO.radius,
-    }));
+    const floorZ = [STUDIO.frontZ, 18000, 10000, 6000, 3500, 2000, 1000];
+    const profile = [
+        ...floorZ.map(z => ({ kind: 'floor', value: z })),
+        { kind: 'curve', value: 0 },
+        ...Array.from({ length: STUDIO.curveSegments }, (_, i) => ({ kind: 'curve', value: (i + 1) / STUDIO.curveSegments * Math.PI / 2 })),
+        ...[1000, 2500, 5000, 10000, STUDIO.height].map(height => ({ kind: 'wall', value: height })),
+    ];
     const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
     const columns = STUDIO.acrossSegments + 1;
     for (const p of profile) {
         for (let column = 0; column < columns; column++) {
-            const x = (column / STUDIO.acrossSegments * 2 - 1) * STUDIO.halfWidth;
-            positions.push(x, p.y, p.z); normals.push(0, p.ny, p.nz);
+            // Concentrate samples around the furniture and cove blend, retaining
+            // distant boundaries without wasting a dense grid across 160 metres.
+            const u = column / STUDIO.acrossSegments * 2 - 1;
+            const x = Math.sinh(u * 5) / Math.sinh(5) * STUDIO.halfWidth;
+            const { radius, slope } = studioCoveAt(x);
+            const tangentZ = WALL_Z + radius;
+            const floorLength = STUDIO.frontZ - tangentZ;
+            let z: number, y: number, distance: number;
+            const normal = new THREE.Vector3(0, 1, 0);
+            if (p.kind === 'floor') {
+                z = p.value; y = FLOOR_Y; distance = STUDIO.frontZ - z;
+            } else if (p.kind === 'curve') {
+                const sine = Math.sin(p.value), cosine = Math.cos(p.value);
+                z = tangentZ - radius * sine;
+                y = FLOOR_Y + radius * (1 - cosine);
+                // Includes the sideways derivative of the smoothly varying radius.
+                normal.set(-slope * (cosine + sine - 1), cosine, sine).normalize();
+                distance = floorLength + radius * p.value;
+            } else {
+                z = WALL_Z; y = FLOOR_Y + p.value;
+                normal.set(0, 0, 1);
+                distance = floorLength + radius * Math.PI / 2 + p.value - radius;
+            }
+            positions.push(x, y, z); normals.push(normal.x, normal.y, normal.z);
             // Broad tonal variation below 1.5%; no grain, noise overlay or textures.
-            const tint = 1 + 0.014 * (Math.sin(x * 0.0007 + p.distance * 0.0005) * 0.6 + Math.cos(x * 0.0003 - p.distance * 0.0008) * 0.4);
+            const tint = 1 + 0.014 * (Math.sin(x * 0.0007 + distance * 0.0005) * 0.6 + Math.cos(x * 0.0003 - distance * 0.0008) * 0.4);
             colors.push(tint, tint, tint);
         }
     }

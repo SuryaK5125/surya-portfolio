@@ -4,8 +4,6 @@ const sources: Resource[] = [
     { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.glb' },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.glb' },
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.glb' },
-    // "XBox 360 controller" by Carlos Nava, CC-BY-SA-4.0 (tools/model-pipeline/build-controller.js)
-    { name: 'controllerModel', type: 'gltfModel', path: 'models/Props/controller.glb' },
     // "Office Chair Modern" by thethieme, CC-BY-4.0 (tools/model-pipeline/build-chair.js)
     { name: 'chairModel', type: 'gltfModel', path: 'models/Props/chair.glb' },
     {
