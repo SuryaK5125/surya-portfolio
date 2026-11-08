@@ -17,8 +17,9 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Wall, floor, fragrance display (temporary) | `src/Application/World/Stage.ts` | Primitive geometry in code | Original | Project (MIT) | Yes |
 | Scene lighting and reflections | `src/Application/World/Lighting.ts` | three.js lights + procedural `RoomEnvironment` | Original code | Project (MIT) | Yes |
 | Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
-| Desktop icons (line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths in code | Original | Project (MIT) | Yes |
-| Desktop styling (colours, layout) | `src/desktop/desktop.css` | Hand-written CSS | Original | Project (MIT) | Yes |
+| Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original (Codex, 2371dd8) | Project (MIT) | Yes |
+| Desktop styling and wallpaper (Aero-inspired glass, arcs) | `src/desktop/desktop.css`, `src/desktop/wallpaper.svg` | Hand-written CSS and SVG; no Microsoft artwork, logos or wallpaper | Original (Codex, 2a21d0c/2371dd8) | Project (MIT) | Yes |
+| Poster frames (paper sheets, layout) | `src/Application/World/WallPosters.ts` | Geometry in code | Original | Project (MIT) | Yes |
 | Photo for "Who Am I?" | `static/desktop/photo.jpg` | *Pending: provided by Surya K* | Own photograph | — | — |
 | Public resume | `static/desktop/resume.pdf` | *Pending: provided by Surya K* | Own document | — | — |
 
@@ -31,6 +32,15 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 | `assets-source/dell-latitude-5400/`: "Laptop Dell Latitude 5400" by Yolala1232 | CC-BY-4.0 | Built into `laptop.glb` |
 | `assets-source/speaker_bookshelf_v2_-_optimized/`: "Speaker Bookshelf V2 - Optimized" by rendysix | CC-BY-4.0 | Built into `speaker.glb` |
 | `assets-source/lego-porsche/`: "LEGO 10295 Porsche 911 (Turbo)" by Sleepy Sea Otter ([Sketchfab](https://sketchfab.com/3d-models/lego-10295-porsche-911-turbo-73d0cef548c04c3f9b6cef9871ea8d52)) | CC-BY-4.0 | Built into `porsche.glb` (15M → 100k triangles). LEGO and Porsche trademarks apply. |
+
+## Unlicensed third-party artwork: local use only, do not deploy publicly
+
+Added with the wall posters (Codex, 2a21d0c). They're fine for private local viewing, but there is no licence to redistribute them. **Replace them before any public deployment** with your own artwork or properly licensed prints.
+
+| File | What it is | Rights holder | Status |
+|---|---|---|---|
+| `static/textures/posters/house-of-balloons.jpg` | Fan-made typographic poster for The Weeknd's *House of Balloons*, signed "LissKandXO". It also shows the Republic Records and XO marks. | The poster's designer (copyright); The Weeknd / XO / Republic Records (trademarks) | **Unlicensed.** Shipped in the build. Must be replaced |
+| `static/textures/posters/xo.jpg` | The Weeknd's "XO" logo on black | XO Records / The Weeknd (trademark and artwork) | **Unlicensed.** Shipped in the build. Must be replaced |
 
 ## Inherited assets: temporary, do not deploy publicly
 

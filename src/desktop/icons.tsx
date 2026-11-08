@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Hand-authored line icons on a 24Ã—24 grid (original work, no external
+ * Hand-authored line icons on a 24×24 grid (original work, no external
  * icon sets). Stroke colour comes from CSS `currentColor`.
  */
 
