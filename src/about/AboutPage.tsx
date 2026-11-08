@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { profile } from '../desktop/content/profile';
 import { contact } from '../desktop/content/contact';
 import { resume } from '../desktop/content/resume';
@@ -6,9 +6,10 @@ import type { Photo } from '../desktop/content/types';
 
 /**
  * Standalone personal page at /about/, also shown inside the desktop's
- * browser app. Written as a plain, scrolling article in the style of an
- * early-2000s personal site. All text comes from src/desktop/content/*;
- * asset paths in the content files are relative to /desktop/.
+ * browser app. Laid out like a classic personal homepage: a narrow sidebar
+ * with the site name and section links, and one long scrolling column.
+ * All text comes from src/desktop/content/*; asset paths in the content
+ * files are relative to /desktop/.
  */
 
 const ALLOWED = ['https:', 'http:'];
@@ -42,23 +43,7 @@ const isFramed = (() => {
     }
 })();
 
-const Figure: React.FC<{ photo: Photo | null | undefined; className: string }> = ({
-    photo,
-    className,
-}) => {
-    const src = photo ? desktopAsset(photo.src) : null;
-    if (!photo || !src) return null;
-    return (
-        <figure className={className}>
-            <img src={src} alt={photo.alt} />
-            {photo.caption && <figcaption>{photo.caption}</figcaption>}
-        </figure>
-    );
-};
-
 const THEME_KEY = 'desktop.theme';
-
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
 const slug = (title: string) =>
     title
@@ -90,6 +75,67 @@ const useDesktopTheme = () => {
     }, []);
 };
 
+/** Marks the section currently being read, for the sidebar's ○ marker. */
+const useCurrentSection = (ids: string[]) => {
+    const [current, setCurrent] = useState(ids[0]);
+    useEffect(() => {
+        const update = () => {
+            const line = window.innerHeight * 0.3;
+            let active = ids[0];
+            for (const id of ids) {
+                const el = document.getElementById(id);
+                if (el && el.getBoundingClientRect().top <= line) active = id;
+            }
+            // At the very bottom, the last section is the one being read
+            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+                active = ids[ids.length - 1];
+            }
+            setCurrent(active);
+        };
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        return () => {
+            window.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+        };
+    }, [ids.join('|')]);
+    return current;
+};
+
+const Figure: React.FC<{ photo: Photo | null | undefined; number: number; className: string }> = ({
+    photo,
+    number,
+    className,
+}) => {
+    const src = photo ? desktopAsset(photo.src) : null;
+    if (!photo || !src) return null;
+    return (
+        <figure className={className}>
+            <div className="ab-frame">
+                <img src={src} alt={photo.alt} loading="lazy" />
+            </div>
+            <figcaption>
+                <b>Figure {number}:</b> {photo.caption || photo.alt}
+            </figcaption>
+        </figure>
+    );
+};
+
+/** A paragraph that is still template text is shown muted, so it reads as a draft. */
+const Para: React.FC<{ text: string }> = ({ text }) => (
+    <p className={/^\[.*\]$/.test(text.trim()) ? 'ab-draft' : undefined}>{text}</p>
+);
+
+const DocumentGlyph: React.FC = () => (
+    <svg className="ab-resume-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <path d="M9 3h16l7 7v27H9z" fill="#fff" stroke="#5a7fa3" strokeWidth="1.4" />
+        <path d="M25 3v7h7" fill="#dbe8f4" stroke="#5a7fa3" strokeWidth="1.4" />
+        <path d="M13 15h14M13 19h14M13 23h14M13 27h9" stroke="#8aa7c2" strokeWidth="1.6" />
+        <path d="M22 28l5 5 8-11" fill="none" stroke="#2f8a3c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 const AboutPage: React.FC = () => {
     useDesktopTheme();
     const { name, headline, intro, photo, story = [] } = profile;
@@ -104,107 +150,125 @@ const AboutPage: React.FC = () => {
     }, [name]);
 
     const sections = [{ id: 'welcome', title: 'Welcome' }, ...story.map((c) => ({ id: slug(c.title), title: c.title }))];
+    const current = useCurrentSection(sections.map((s) => s.id));
+    const firstName = name.split(' ')[0];
+    let figure = 0;
 
     return (
-        <div className="ab-page" id="top">
-            <header className="ab-masthead">
-                <h1>{name}</h1>
-                {headline && <p className="ab-tagline">{headline}</p>}
-            </header>
-
-            <div className="ab-layout">
-                <nav className="ab-toc" aria-label="On this page">
-                    <h2>Contents</h2>
-                    <ol>
-                        {sections.map((section, i) => (
-                            <li key={section.id}>
-                                <span aria-hidden="true">{ROMAN[i]}.</span>{' '}
-                                <a href={`#${section.id}`}>{section.title}</a>
-                            </li>
+        <div className="ab-site" id="top">
+            <aside className="ab-sidebar">
+                <div className="ab-sidebar-inner">
+                    <a className="ab-sitename" href="#top">
+                        {name.split(' ').map((part) => (
+                            <span key={part}>{part}</span>
                         ))}
-                    </ol>
-                </nav>
+                    </a>
+                    <p className="ab-sitelabel">Personal homepage</p>
+                    <nav aria-label="On this page">
+                        <ul>
+                            {sections.map((section) => (
+                                <li key={section.id} className={section.id === current ? 'is-current' : undefined}>
+                                    <a href={`#${section.id}`} aria-current={section.id === current ? 'location' : undefined}>
+                                        {section.title}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                </div>
+            </aside>
 
-                <main className="ab-article">
-                    <section id="welcome">
-                        <h2>
-                            <span className="ab-num">{ROMAN[0]}.</span> Welcome
-                        </h2>
-                        {intro.map((p, i) => (
-                            <p key={i} className={i === 0 ? 'ab-lead' : undefined}>
-                                {p}
-                            </p>
-                        ))}
-                    </section>
+            <main className="ab-main">
+                <section id="welcome" className="ab-welcome">
+                    <h1>Welcome</h1>
+                    <p className="ab-subtitle">I&rsquo;m {name}</p>
+                    {headline && <p className="ab-headline">{headline}</p>}
+                    {intro.map((p, i) => (
+                        <Para key={i} text={p} />
+                    ))}
 
-                    {story.map((chapter, i) => {
-                        const last = i === story.length - 1;
+                    {resumeUrl && (
+                        <div className="ab-resume">
+                            <DocumentGlyph />
+                            <div>
+                                <h3>Looking for my resume?</h3>
+                                <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
+                                    Click here to open it
+                                </a>
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                {story.map((chapter, i) => {
+                    const id = slug(chapter.title);
+                    const last = i === story.length - 1;
+                    // The last chapter sits beside the present-day portrait, as on
+                    // classic personal pages; earlier chapters show their own photo
+                    // as a wide figure after the first paragraph.
+                    if (last) {
+                        const portrait = photo && desktopAsset(photo.src) ? photo : null;
+                        if (portrait) figure += 1;
                         return (
-                            <section
-                                key={chapter.title}
-                                id={slug(chapter.title)}
-                                className={chapter.placeholder ? 'is-draft' : undefined}
-                            >
-                                <h2>
-                                    <span className="ab-num">{ROMAN[i + 1]}.</span> {chapter.title}
-                                </h2>
-                                {/* Photographs float on the right: the childhood photo in its chapter, the present-day photo in the last */}
-                                {last ? (
-                                    <Figure photo={photo} className="ab-figure is-right" />
-                                ) : (
-                                    <Figure photo={chapter.photo} className="ab-figure is-right is-large" />
-                                )}
-                                {chapter.paragraphs.map((p, j) => (
-                                    <p key={j}>{p}</p>
-                                ))}
+                            <section key={id} id={id} className="ab-chapter ab-split">
+                                <div className="ab-split-text">
+                                    <h2>{chapter.title}</h2>
+                                    {chapter.paragraphs.map((p, j) => (
+                                        <Para key={j} text={p} />
+                                    ))}
+                                </div>
+                                {portrait && <Figure photo={portrait} number={figure} className="ab-figure ab-portrait" />}
                             </section>
                         );
-                    })}
+                    }
+                    const wide = chapter.photo && desktopAsset(chapter.photo.src) ? chapter.photo : null;
+                    if (wide) figure += 1;
+                    const n = figure;
+                    return (
+                        <section key={id} id={id} className="ab-chapter">
+                            <h2>{chapter.title}</h2>
+                            {chapter.paragraphs.slice(0, 1).map((p, j) => (
+                                <Para key={j} text={p} />
+                            ))}
+                            {wide && <Figure photo={wide} number={n} className="ab-figure ab-landscape" />}
+                            {chapter.paragraphs.slice(1).map((p, j) => (
+                                <Para key={j + 1} text={p} />
+                            ))}
+                        </section>
+                    );
+                })}
 
-                    <section className="ab-closing">
-                        <p>
-                            Thanks for stopping by.
-                            {(resumeUrl || github || linkedin) && ' If you would like to know more, you can '}
-                            {resumeUrl && (
-                                <>
-                                    read my{' '}
-                                    <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
-                                        resume
-                                    </a>
-                                </>
-                            )}
-                            {resumeUrl && github && (linkedin ? ', ' : ' or ')}
-                            {github && (
-                                <>
-                                    {!resumeUrl && 'browse my code on '}
-                                    {resumeUrl && 'look through my code on '}
-                                    <a href={github} target="_blank" rel="noopener noreferrer">
-                                        GitHub
-                                    </a>
-                                </>
-                            )}
-                            {(resumeUrl || github) && linkedin && ' or say hello on '}
-                            {!resumeUrl && !github && linkedin && 'say hello on '}
-                            {linkedin && (
-                                <a href={linkedin} target="_blank" rel="noopener noreferrer">
-                                    LinkedIn
-                                </a>
-                            )}
-                            {(resumeUrl || github || linkedin) && '.'}
-                        </p>
-                        {!isFramed && (
-                            <p>
-                                <a href="../">Back to the 3D desk</a>
-                            </p>
+                <section className="ab-closing">
+                    <p>
+                        Thanks for reading about me, and for taking the time to look around.
+                        {(github || linkedin) && ' If you would like to see more of my work or get in touch, you can find me on '}
+                        {github && (
+                            <a href={github} target="_blank" rel="noopener noreferrer">
+                                GitHub
+                            </a>
                         )}
-                    </section>
-                </main>
-            </div>
+                        {github && linkedin && ' and '}
+                        {linkedin && (
+                            <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                                LinkedIn
+                            </a>
+                        )}
+                        {(github || linkedin) && '.'}
+                    </p>
+                    <p>
+                        &mdash; {firstName}
+                        {!isFramed && (
+                            <>
+                                {' · '}
+                                <a href="../">Back to the 3D desk</a>
+                            </>
+                        )}
+                    </p>
+                </section>
+            </main>
 
-            <footer className="ab-footer">
-                <span>
-                    &copy; {name}. No tracking or analytics on this page.
-                </span>
+            <footer className="ab-status">
+                <span>&copy; {new Date().getFullYear()} {name}</span>
                 <a href="#top">Back to top</a>
             </footer>
         </div>

@@ -1,52 +1,55 @@
 /*
- * Standalone About page: an old-web personal page with editorial polish.
- * A small-caps masthead, a contents column and a long biographical article
- * on cool paper-white, with Aero-blue accents so it sits naturally inside
- * the Windows 7 browser window. Original styling; system fonts only; light
- * by default (the Minecraft block at the end follows the desktop's Konami
- * toggle).
+ * "Who Am I?" personal page (/about/), also shown inside the desktop's
+ * Windows 7 browser. A classic personal homepage: narrow sidebar with the
+ * site name and section links, one long white reading column, serif type,
+ * blue/purple links, a status-bar footer. Original styling; system fonts
+ * only (Cambria/Georgia serif, Segoe UI for small labels). Light only.
  */
+
 :root {
-    --ab-paper: #f4f7fb;
-    --ab-sheet: linear-gradient(#fcfdff 0, #f4f7fb 55%, #edf2f8 100%);
-    --ab-ink: #1b2631;
-    --ab-muted: #5d6c7b;
-    --ab-rule: #cbd8e5;
-    --ab-accent: #2f7fc1;
-    --ab-heading: #14233a;
-    --ab-link: #1a55a8;
-    --ab-visited: #5b4a9a;
-    --ab-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --ab-page: #ffffff;
+    --ab-ink: #1d1f22;
+    --ab-soft: #4b5059;
+    --ab-muted: #6c727c;
+    --ab-rule: #1d1f22;
+    --ab-hair: #d9e2ea;
+    --ab-link: #0b57b5;
+    --ab-visited: #5b2f8f;
+    --ab-accent: #2d7fcf;
+    --ab-sidebar: 232px;
+    --ab-serif: Cambria, 'Hoefler Text', Georgia, 'Times New Roman', serif;
+    --ab-ui: 'Segoe UI', 'Segoe UI Variable', Tahoma, system-ui, sans-serif;
     color-scheme: light;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-html {
-    background: var(--ab-paper);
     scroll-behavior: smooth;
+    scrollbar-color: #b9c6d3 #f2f5f8;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html {
+    :root {
         scroll-behavior: auto;
     }
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 html,
 body {
     margin: 0;
-    color: var(--ab-ink);
-    font-family: var(--ab-serif);
-    font-size: 17px;
-    line-height: 1.65;
+    padding: 0;
 }
 
 body {
-    min-height: 100vh;
-    background: var(--ab-sheet);
+    background: var(--ab-page);
+    color: var(--ab-ink);
+    font-family: var(--ab-serif);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 a {
@@ -55,406 +58,395 @@ a {
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
 }
-
 a:visited {
     color: var(--ab-visited);
 }
-
 a:hover {
-    color: #0b3b80;
-    text-decoration-thickness: 2px;
+    color: #0d6fe0;
 }
-
 a:focus-visible {
-    outline: 2px solid var(--ab-accent);
+    outline: 1px dotted currentColor;
     outline-offset: 2px;
 }
 
-.ab-page {
-    max-width: 940px;
-    margin: 0 auto;
-    padding: 30px 34px 20px;
-}
+/* ---------------------------------------------------------------- layout */
 
-/* ------------------------------------------------------------ Masthead */
-
-.ab-masthead {
-    position: relative;
-    padding: 2px 0 16px;
-    border-bottom: 1px solid var(--ab-rule);
-}
-
-/* A short Aero-blue accent bar fading into the hairline */
-.ab-masthead::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    width: 46%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--ab-accent), #9cc9ea 60%, transparent);
-}
-
-.ab-masthead h1 {
-    margin: 0;
-    color: var(--ab-heading);
-    font-size: clamp(34px, 7vw, 58px);
-    font-weight: normal;
-    font-variant: small-caps;
-    letter-spacing: 2.5px;
-    line-height: 1.08;
-}
-
-.ab-tagline {
-    margin: 8px 0 0;
-    color: var(--ab-muted);
-    font-size: 17px;
-    font-style: italic;
-    letter-spacing: 0.2px;
-}
-
-/* -------------------------------------------- Contents column + article */
-
-.ab-layout {
+.ab-site {
     display: grid;
-    grid-template-columns: 172px minmax(0, 1fr);
-    gap: 0 38px;
-    margin-top: 26px;
+    grid-template-columns: var(--ab-sidebar) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: 100vh;
 }
 
-.ab-toc {
+/* Sidebar: a faint Aero-glass tint, like a Windows 7 navigation pane */
+.ab-sidebar {
+    grid-row: 1 / 2;
+    border-right: 1px solid var(--ab-hair);
+    background: linear-gradient(180deg, #f8fbfe 0%, #f1f6fb 100%);
+}
+.ab-sidebar-inner {
     position: sticky;
-    top: 18px;
-    align-self: start;
-    padding-right: 20px;
-    border-right: 1px solid var(--ab-rule);
-    font-size: 15px;
+    top: 0;
+    padding: 44px 26px 32px 34px;
 }
 
-.ab-toc h2 {
-    margin: 0 0 10px;
-    color: var(--ab-accent);
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 3px;
-    text-transform: uppercase;
+.ab-sitename {
+    display: block;
+    color: var(--ab-ink);
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+.ab-sitename span {
+    display: block;
+}
+.ab-sitename:visited,
+.ab-sitename:hover {
+    color: var(--ab-ink);
+}
+.ab-sitelabel {
+    margin: 10px 0 0;
+    color: var(--ab-soft);
+    font-size: 17px;
 }
 
-.ab-toc ol {
-    margin: 0;
+.ab-sidebar nav ul {
+    margin: 44px 0 0;
     padding: 0;
     list-style: none;
 }
-
-.ab-toc li {
-    margin: 0 0 8px;
-    line-height: 1.3;
+.ab-sidebar nav li {
+    position: relative;
+    margin: 0 0 20px;
+    padding-left: 16px;
+}
+.ab-sidebar nav a {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ab-sidebar nav a:visited {
+    color: var(--ab-link);
+}
+/* Current section: a small glowing Aero ring, the modern cousin of the ○ marker */
+.ab-sidebar nav li.is-current::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.42em;
+    width: 7px;
+    height: 7px;
+    border: 1.6px solid var(--ab-accent);
+    border-radius: 50%;
+    box-shadow: 0 0 4px #7fc1f2;
 }
 
-.ab-toc li > span {
+/* Main reading column */
+.ab-main {
+    grid-row: 1 / 2;
+    min-width: 0;
+    padding: 34px 56px 56px 52px;
+    max-width: 1000px;
+}
+
+/* ---------------------------------------------------------------- welcome */
+
+.ab-welcome h1 {
+    margin: 0;
+    font-size: 66px;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+}
+.ab-subtitle {
+    margin: 2px 0 0 4px;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+.ab-headline {
+    margin: 2px 0 26px 4px;
     color: var(--ab-muted);
-    font-size: 12px;
-    font-style: italic;
+    font-family: var(--ab-ui);
+    font-size: 13px;
 }
-
-.ab-article section {
-    display: flow-root;
-    margin: 0 0 30px;
+.ab-main p {
+    margin: 0 0 18px;
+    text-align: left;
 }
-
-.ab-article h2 {
-    margin: 0 0 12px;
-    padding-bottom: 5px;
-    color: var(--ab-heading);
-    background: linear-gradient(90deg, #aebfd1, #d3dde8 65%, transparent) left bottom / 100% 1px no-repeat;
-    font-size: 26px;
-    font-weight: normal;
-    letter-spacing: 0.2px;
-    line-height: 1.25;
+/* Justified like a printed page only where lines are long enough not to gape */
+@media (min-width: 1100px) {
+    .ab-main p {
+        text-align: justify;
+        hyphens: auto;
+    }
 }
-
-.ab-num {
-    margin-right: 6px;
-    color: var(--ab-accent);
-    font-size: 19px;
-    font-style: italic;
+.ab-main p.ab-subtitle,
+.ab-main p.ab-headline {
+    text-align: left;
 }
-
-.ab-article p {
-    margin: 0 0 13px;
-    hyphens: auto;
-}
-
-/* The opening paragraph is set larger, with a small-caps first line */
-.ab-lead {
-    font-size: 20px;
-    line-height: 1.55;
-}
-
-.ab-lead::first-line {
-    font-variant: small-caps;
-    letter-spacing: 0.6px;
-}
-
-/* Sections still holding template text read as drafts */
-.is-draft p {
+.ab-main p.ab-draft {
     color: var(--ab-muted);
     font-style: italic;
+    text-align: left;
 }
 
-/* ------------------------------------------------------------ Photographs */
+/* "Looking for my resume?" between two rules, as on classic homepages */
+.ab-resume {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 30px 0 34px;
+    padding: 12px 4px 12px 8px;
+    border-top: 1.5px solid var(--ab-rule);
+    border-bottom: 1.5px solid var(--ab-rule);
+}
+.ab-resume-icon {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+}
+.ab-resume h3 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+}
 
+/* ---------------------------------------------------------------- chapters */
+
+.ab-chapter {
+    margin: 0 0 34px;
+}
+.ab-chapter h2 {
+    margin: 0 0 14px;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+}
+.ab-chapter:not(:first-of-type) {
+    scroll-margin-top: 16px;
+}
+#welcome {
+    scroll-margin-top: 16px;
+}
+
+/* Figures: a thin light mat and a soft drop shadow, like a Windows 7 photo */
 .ab-figure {
-    margin: 4px 0 12px;
+    margin: 26px 0 30px;
 }
-
-.ab-figure img {
+.ab-frame {
+    padding: 0;
+    background: #fff;
+    box-shadow: 0 0 0 1px #c9d4de, 0 3px 10px #1d2a3a24;
+}
+.ab-frame img {
     display: block;
     width: 100%;
-    height: auto;
-    padding: 5px;
-    background: #fff;
-    border: 1px solid var(--ab-rule);
-    box-shadow: 0 2px 8px #1b2f4a26;
+    height: 100%;
+    object-fit: cover;
 }
-
 .ab-figure figcaption {
-    margin-top: 6px;
-    color: var(--ab-muted);
-    font-size: 13px;
-    font-style: italic;
+    margin-top: 9px;
+    color: var(--ab-ink);
+    font-size: 13.5px;
+    text-align: center;
 }
 
-.ab-figure.is-right {
-    float: right;
-    width: 36%;
-    max-width: 290px;
-    margin: 4px 0 12px 26px;
+/* Childhood photo: wide 4:3 figure at ~80% of the column, centred */
+.ab-landscape {
+    width: 80%;
+    margin-left: auto;
+    margin-right: auto;
+}
+.ab-landscape .ab-frame {
+    aspect-ratio: 4 / 3;
 }
 
-/* The childhood photograph is the larger of the two */
-.ab-figure.is-right.is-large {
-    width: 47%;
-    max-width: 380px;
+/* Where I Am Now: text beside a 3:4 portrait at ~36% of the column */
+.ab-split {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    margin-top: 52px;
 }
-
-/* ------------------------------------------------------ Closing + footer */
+.ab-split-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.ab-portrait {
+    flex: 0 0 36%;
+    margin: 0;
+}
+.ab-portrait .ab-frame {
+    aspect-ratio: 3 / 4;
+}
+.ab-portrait .ab-frame img {
+    object-position: 50% 30%;
+}
 
 .ab-closing {
-    clear: both;
-    padding-top: 16px;
-    border-top: 1px solid var(--ab-rule);
+    margin-top: 44px;
 }
 
-.ab-footer {
+/* Status bar, like the bottom edge of an Explorer window */
+.ab-status {
+    grid-column: 1 / -1;
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 6px 16px;
-    margin-top: 12px;
-    padding-top: 9px;
-    border-top: 1px solid var(--ab-rule);
-    color: var(--ab-muted);
-    font-size: 12px;
+    padding: 5px 14px;
+    border-top: 1px solid #c5d3e0;
+    background: linear-gradient(#f5f8fb, #e5ecf3);
+    color: #3c4651;
+    font-family: var(--ab-ui);
+    font-size: 11.5px;
+}
+.ab-status a,
+.ab-status a:visited {
+    color: #2a5c8f;
 }
 
-/* --------------------------------------------------------------- Phones */
+/* ---------------------------------------------------------------- narrow */
 
-@media (max-width: 720px) {
-    .ab-page {
-        padding: 20px 16px 14px;
-    }
-
-    .ab-layout {
+@media (max-width: 760px) {
+    .ab-site {
         grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
     }
-
-    .ab-toc {
-        position: static;
-        margin-bottom: 20px;
-        padding: 0 0 10px;
+    .ab-sidebar {
+        grid-row: auto;
         border-right: 0;
-        border-bottom: 1px solid var(--ab-rule);
+        border-bottom: 1px solid var(--ab-hair);
     }
-
-    .ab-toc ol {
+    .ab-sidebar-inner {
+        position: static;
+        padding: 20px 20px 14px;
+    }
+    .ab-sitename {
+        font-size: 26px;
+    }
+    .ab-sitename span {
+        display: inline;
+    }
+    .ab-sitename span + span::before {
+        content: ' ';
+    }
+    .ab-sitelabel {
+        margin-top: 4px;
+        font-size: 15px;
+    }
+    .ab-sidebar nav ul {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px 16px;
+        gap: 6px 18px;
+        margin-top: 14px;
     }
-
-    .ab-toc li {
+    .ab-sidebar nav li {
         margin: 0;
     }
-
-    .ab-lead {
-        font-size: 18px;
+    .ab-sidebar nav a {
+        font-size: 12.5px;
     }
-}
-
-@media (max-width: 520px) {
-    html,
-    body {
-        font-size: 16px;
+    .ab-main {
+        grid-row: auto;
+        padding: 24px 20px 36px;
     }
-
-    .ab-figure.is-right,
-    .ab-figure.is-right.is-large {
-        float: none;
+    .ab-welcome h1 {
+        font-size: 46px;
+    }
+    .ab-subtitle {
+        font-size: 19px;
+    }
+    .ab-main p {
+        text-align: left;
+    }
+    .ab-landscape {
         width: 100%;
-        max-width: 340px;
-        margin: 10px 0 14px;
+    }
+    .ab-split {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+    }
+    .ab-portrait {
+        flex-basis: auto;
+        width: 64%;
+        margin: 0 auto;
     }
 }
 
-/* ------------------------------------------------------------------
- * Minecraft theme (follows the desktop's Konami toggle). Same content,
- * photographs and layout; only colours, type and framing change.
- * Original CSS only: no Mojang/Microsoft textures, fonts or logos.
- * ------------------------------------------------------------------ */
+/* ---------------------------------------------------------------- Minecraft
+ * Easter egg: when the desktop's Konami theme is on, the page turns into a
+ * blocky inventory screen over dirt, using the same structure. */
+
 html[data-theme='minecraft'] {
-    --ab-paper: #6f4e33;
+    --ab-page: #c6c6c6;
     --ab-ink: #202020;
-    --ab-muted: #404040;
+    --ab-soft: #3a3a3a;
+    --ab-muted: #4a4a4a;
     --ab-rule: #555;
+    --ab-hair: #555;
     --ab-link: #1a3f7a;
     --ab-visited: #4a2f7a;
+    --ab-accent: #3f7a1a;
     --ab-serif: 'Lucida Console', Consolas, 'Courier New', monospace;
+    --ab-ui: 'Lucida Console', Consolas, 'Courier New', monospace;
     -webkit-font-smoothing: none;
     scrollbar-color: #555 #8b8b8b;
 }
-
 html[data-theme='minecraft'] body {
-    /* Blocky dirt: three browns on a 32px grid */
     background:
         conic-gradient(#7a5638 25%, #6f4e33 0 50%, #866043 0 75%, #7a5638 0) 0 0 / 32px 32px,
         #6f4e33;
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.7;
 }
-
-html[data-theme='minecraft'] .ab-page {
-    margin: 18px auto;
-    padding: 22px 24px 14px;
+html[data-theme='minecraft'] .ab-site {
+    margin: 14px;
+    min-height: calc(100vh - 28px);
     border: 3px solid #000;
     background: #c6c6c6;
     box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 6px 6px 0 #0000004d;
 }
-
-html[data-theme='minecraft'] .ab-masthead::after {
-    display: none;
-}
-
-html[data-theme='minecraft'] .ab-masthead {
-    border-bottom: 3px solid #555;
-}
-
-html[data-theme='minecraft'] .ab-masthead h1 {
-    font-weight: 700;
-    font-variant: normal;
-    font-size: 30px;
-    letter-spacing: 0;
-    text-shadow: 2px 2px 0 #8b8b8b;
-}
-
-html[data-theme='minecraft'] .ab-tagline {
-    font-style: normal;
-}
-
-html[data-theme='minecraft'] .ab-toc {
+html[data-theme='minecraft'] .ab-sidebar {
+    background: #b4b4b4;
     border-right: 3px solid #555;
 }
-
-html[data-theme='minecraft'] .ab-article h2 {
+html[data-theme='minecraft'] .ab-welcome h1 {
+    font-size: 44px;
+    letter-spacing: 0;
+    text-shadow: 3px 3px 0 #8b8b8b;
+}
+html[data-theme='minecraft'] .ab-chapter h2 {
     display: inline-block;
-    margin: 0 0 10px;
     padding: 2px 12px;
     border: 2px solid #000;
     background: #8b8b8b;
     box-shadow: inset 2px 2px 0 #b9b9b9, inset -2px -2px 0 #4a4a4a;
     color: #fff;
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 17px;
     text-shadow: 2px 2px 0 #3f3f3f;
 }
-
-html[data-theme='minecraft'] .ab-article h2 {
-    background-image: none;
-}
-
-html[data-theme='minecraft'] .ab-num {
-    color: #fff;
-    font-size: inherit;
-    font-style: normal;
-}
-
-html[data-theme='minecraft'] .ab-lead {
-    font-size: 16px;
-}
-
-html[data-theme='minecraft'] .ab-lead::first-line {
-    font-variant: normal;
-    letter-spacing: 0;
-}
-
-html[data-theme='minecraft'] .is-draft p {
-    font-style: normal;
-}
-
-html[data-theme='minecraft'] a:hover {
-    color: #a83232;
-}
-
-/* Photographs sit in inventory frames; images are never cropped */
-html[data-theme='minecraft'] .ab-figure img {
-    padding: 4px;
+html[data-theme='minecraft'] .ab-frame {
     border: 3px solid #000;
+    box-shadow: inset 2px 2px 0 #fff;
+    image-rendering: pixelated;
+}
+html[data-theme='minecraft'] .ab-sidebar nav li.is-current::before {
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--ab-accent);
+}
+html[data-theme='minecraft'] .ab-status {
     background: #8b8b8b;
-    box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff;
-}
-
-html[data-theme='minecraft'] .ab-figure figcaption {
-    font-style: normal;
-    font-size: 12px;
-}
-
-html[data-theme='minecraft'] .ab-closing {
     border-top: 3px solid #555;
-}
-
-html[data-theme='minecraft'] .ab-footer {
-    border-top: 3px solid #555;
-}
-
-html[data-theme='minecraft'] ::selection {
-    background: #3d5fb4;
     color: #fff;
 }
-
-html[data-theme='minecraft'] ::-webkit-scrollbar {
-    width: 16px;
-}
-
-html[data-theme='minecraft'] ::-webkit-scrollbar-track {
-    background: #8b8b8b;
-}
-
-html[data-theme='minecraft'] ::-webkit-scrollbar-thumb {
-    background: #c6c6c6;
-    border: 2px solid #000;
-    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555;
-}
-
-@media (max-width: 720px) {
-    html[data-theme='minecraft'] .ab-toc {
-        border-right: 0;
-        border-bottom: 3px solid #555;
-    }
-}
-
-@media (max-width: 560px) {
-    html[data-theme='minecraft'] .ab-page {
-        margin: 0;
-        border-width: 0;
-    }
+html[data-theme='minecraft'] .ab-status a {
+    color: #fff;
 }
