@@ -69,9 +69,11 @@ export default class Camera extends EventEmitter {
         };
 
         document.addEventListener('mousedown', (event) => {
+            const target = event.target as HTMLElement;
+            // Start/UI clicks and forwarded desktop input are not background clicks.
+            if ((event as MouseEvent & { inComputer?: boolean }).inComputer || target.closest('#computer-screen, #ui, #ui-interactive')) return;
             event.preventDefault();
-            // @ts-ignore
-            if (event.target.id === 'prevent-click') return;
+            if (target.id === 'prevent-click') return;
             // print target and current keyframe
             if (
                 this.currentKeyframe === CameraKey.IDLE ||

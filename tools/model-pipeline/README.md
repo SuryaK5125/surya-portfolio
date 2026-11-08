@@ -65,3 +65,8 @@ powershell -File tools/model-pipeline/convert-image.ps1 clean.png static/models/
 ## Checking a build
 
 `rectangleFitErrorMm` in the report is how far the original quad's corners deviate from the fitted rectangle. Anything under about 1 mm is invisible at the closest camera distance.
+
+
+## Desk props and fragrance drawer
+
+See [DESK-PROPS.md](DESK-PROPS.md) for the four licensed prop conversions, geometry budgets, measured drawer extraction and regression checks.

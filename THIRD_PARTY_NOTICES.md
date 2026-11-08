@@ -71,3 +71,32 @@ The production JavaScript bundles include these libraries. Webpack also extracts
 | Path | License |
 |---|---|
 | `static/draco/` (Google Draco decoders) | Apache-2.0. See `static/draco/README.md`. |
+
+
+## Desk props
+
+### Pasha De Cartier Edition Noire
+
+This work is based on "Pasha De Cartier Edition Noire" ([source](https://sketchfab.com/3d-models/pasha-de-cartier-edition-noire-ff699cd06f0d40c99554b425fe9c6a30)) by [TURBO TURBO](https://sketchfab.com/turboturbo), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modifications: Ribbed chrome cap retained intact; other geometry simplified; dark glass made opaque; colour texture reduced to 1024px; normalized to 120 mm tall. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/pasha_de_cartier_edition_noire/license.txt`.
+
+### Tom Ford Perfume Bottle – High-Quality 3D Model
+
+This work is based on "Tom Ford Perfume Bottle – High-Quality 3D Model" ([source](https://sketchfab.com/3d-models/tom-ford-perfume-bottle-high-quality-3d-model-e1b05151b98643488c1436f65859e024)) by [ProductViz](https://sketchfab.com/ProductViz), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modifications: Geometry simplified with the label preserved; colour texture limited to 1024px; normalized to 105 mm tall. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/tom_ford_perfume_bottle__high-quality_3d_model/license.txt`.
+
+### Headphone with stand
+
+This work is based on "Headphone with stand" ([source](https://sketchfab.com/3d-models/headphone-with-stand-4ffedc9bffad4a549f6e0a46b0f92b05)) by [Halil Kantarci](https://sketchfab.com/halilkantarci), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modifications: Geometry simplified; shared earcup finish; optional clearcoat/specular layers removed; colour maps limited to 1024px, normal and packed maps to 512px; grounded at 300 mm tall. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/headphone_with_stand/license.txt`.
+
+### Cherry Tree
+
+This work is based on "Cherry Tree" ([source](https://sketchfab.com/3d-models/cherry-tree-2e8111f87c2b4c06826406accccfbdc2)) by [local.yany](https://sketchfab.com/local.yany), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Modifications: Geometry simplified and merged by material; textures limited to 512px; petals alpha-tested; scaled to a 330 mm miniature and set in an original ceramic planter. Baked transforms, grouped meshes by material and quantized positions/normals. Source license is retained in `assets-source/cherry_tree/license.txt`.
+
+Cartier and Tom Ford names and logos belong to their respective owners. The miniature tree presentation, planter and drawer mechanism are original scene adaptations.

@@ -1,0 +1,54 @@
+/** Regression checks against the actual desk and packaged bottle geometry. */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const Module = require('module');
+const ts = require('typescript');
+const THREE = require('three');
+const { readGltf, transformPoint } = require('./lib/gltf');
+const root = path.resolve(__dirname, '../..');
+const filename = path.join(root,'src/Application/World/DrawerGeometry.ts');
+const mod = new Module(filename, module);
+mod.filename = filename; mod.paths = module.paths;
+mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2018}}).outputText,filename);
+const {splitTopDrawer} = mod.exports;
+const desk = readGltf(path.join(root,'static/models/World/environment.glb'));
+const {prim} = desk.primitives().find(p => p.node === 'desk');
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute('position',new THREE.Float32BufferAttribute(desk.readAccessor(prim.attributes.POSITION).flat(),3));
+geometry.setAttribute('uv',new THREE.Float32BufferAttribute(desk.readAccessor(prim.attributes.TEXCOORD_0).flat(),2));
+geometry.setIndex(desk.readAccessor(prim.indices));
+const original = Array.from(geometry.index.array);
+const parts = splitTopDrawer(geometry);
+assert.equal(parts.moving.index.count/3,70);
+assert.equal(parts.fixed.index.count/3,234);
+assert.deepStrictEqual(Array.from(geometry.index.array),original,'source geometry was mutated');
+assert.deepStrictEqual(Array.from(parts.moving.attributes.uv.array),Array.from(geometry.attributes.uv.array),'front UVs changed');
+const triangles = g => Array.from(g.index.array).reduce((out,x,i,a) => {if(i%3===0)out.push(a.slice(i,i+3).join(','));return out;},[]);
+assert.deepStrictEqual([...triangles(parts.fixed),...triangles(parts.moving)].sort(),triangles(geometry).sort());
+assert(parts.moving.boundingBox.min.y > -1.194,'lower drawer is part of moving geometry');
+assert.throws(() => splitTopDrawer(new THREE.BoxGeometry()),/Henry desk/,'unexpected source must fail safely');
+
+const scale=263.53, offsetY=.502*scale, offsetZ=-.834*scale;
+const centreX=(-3.45813-1.76203)/2*scale;
+const frontZ=1.60541*scale+offsetZ, top=-.68804*scale+offsetY, bottom=-1.1929*scale+offsetY;
+const floor=bottom+18, travel=290, deskFront=(1.821-.834)*scale;
+const boxes=[];
+for (const [i,name] of ['cartier','tom-ford'].entries()) {
+    const source=readGltf(path.join(root,`static/models/Props/${name}.glb`));
+    const rotation=new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(i===0?-2:2)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2));
+    const points=[];
+    for(const {world,prim} of source.primitives()) for(const p of source.readAccessor(prim.attributes.POSITION)) points.push(new THREE.Vector3(...transformPoint(world,p)).applyMatrix4(rotation));
+    const bounds=new THREE.Box3().setFromPoints(points), centre=bounds.getCenter(new THREE.Vector3());
+    bounds.translate(new THREE.Vector3(centreX+(i===0?-82:82)-centre.x,floor+23.2-bounds.min.y,frontZ-84-bounds.max.z));
+    assert(bounds.max.y < top-8,`${name} hits roof`);
+    assert(bounds.min.y > bottom+18,`${name} hits floor`);
+    assert(bounds.min.z > frontZ-416,`${name} hits back`);
+    assert(bounds.max.z < frontZ-22,`${name} hits front`);
+    assert(bounds.min.z+travel > deskFront+20,`${name} is not revealed beyond the desktop overhang`);
+    assert(bounds.max.x-bounds.min.x < 70,`${name} does not fit its 76 mm foam slot`);
+    boxes.push(bounds);
+    console.log(`${name}: roof clearance ${(top-bounds.max.y).toFixed(1)} mm, fully exposed at 290 mm travel`);
+}
+assert(!boxes[0].intersectsBox(boxes[1]),'bottles overlap');
+console.log('PASS: exact 70/234 triangle split, unchanged source/UVs, lower drawer fixed, bottle fit and open clearance');

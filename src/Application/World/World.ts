@@ -5,6 +5,7 @@ import Laptop from './Laptop';
 import MonitorScreen from './MonitorScreen';
 import Lighting from './Lighting';
 import Stage from './Stage';
+import DeskProps from './DeskProps';
 import DeskAndChair from './DeskAndChair';
 import Speakers from './Speakers';
 import LegoPorsche from './LegoPorsche';
@@ -18,6 +19,7 @@ export default class World {
     // Objects in the scene
     lighting: Lighting;
     stage: Stage;
+    props: DeskProps;
     deskAndChair: DeskAndChair;
     speakers: Speakers;
     porsche: LegoPorsche;
@@ -35,6 +37,7 @@ export default class World {
             this.stage = new Stage();
             this.deskAndChair = new DeskAndChair();
             this.speakers = new Speakers();
+            this.props = new DeskProps();
             this.porsche = new LegoPorsche();
             this.laptop = new Laptop();
             this.monitorScreen = new MonitorScreen(this.laptop.screenFrame);
@@ -45,6 +48,7 @@ export default class World {
     }
 
     update() {
+        if (this.deskAndChair) this.deskAndChair.drawer.update();
         if (this.monitorScreen) this.monitorScreen.update();
         if (this.audioManager) this.audioManager.update();
     }

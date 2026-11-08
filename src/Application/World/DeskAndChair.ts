@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
+import FragranceDrawer from './FragranceDrawer';
 import { HENRY_DESK } from './SceneLayout';
 
 /**
@@ -15,6 +16,7 @@ export default class DeskAndChair {
     application: Application;
     group: THREE.Group;
     shadowCatcher: THREE.Mesh;
+    drawer: FragranceDrawer;
 
     constructor() {
         this.application = new Application();
@@ -38,6 +40,9 @@ export default class DeskAndChair {
 
         this.shadowCatcher = this.createShadowCatcher();
         this.application.scene.add(this.shadowCatcher);
+        const desk = model.getObjectByName('desk');
+        if (!(desk instanceof THREE.Mesh)) throw new Error('Henry desk mesh not found');
+        this.drawer = new FragranceDrawer(desk);
     }
 
     /**
