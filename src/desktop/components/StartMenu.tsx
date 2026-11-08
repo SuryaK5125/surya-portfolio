@@ -58,7 +58,8 @@ const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
                     <button onClick={() => onOpen('projects')}>Projects</button>
                     <button onClick={() => onOpen('experience')}>Experience</button>
                     <button onClick={() => onOpen('resume')}>Resume</button>
-                    <button onClick={() => onOpen('music')}>Music</button>
+                    {/* Music is hidden for now (see registry.tsx):
+                    <button onClick={() => onOpen('music')}>Music</button> */}
                     <hr />
                     <button onClick={() => onOpen('wallpapers')}>Wallpapers</button>
                     <button onClick={() => onOpen('contact')}>Contact</button>

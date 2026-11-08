@@ -49,9 +49,14 @@ export type AppDef = {
      * their own toolbar (browser, player, viewer) turn it off.
      */
     locationBar?: boolean;
+    /**
+     * Kept in the code but not offered anywhere (desktop, Start menu,
+     * Explorer, Command Prompt). Remove the flag to bring the app back.
+     */
+    hidden?: boolean;
 };
 
-export const APPS: AppDef[] = [
+const ALL_APPS: AppDef[] = [
     {
         id: 'explorer',
         title: 'File Explorer',
@@ -120,6 +125,8 @@ export const APPS: AppDef[] = [
         Component: MusicApp,
         onDesktop: true,
         locationBar: false,
+        // Hidden for now; delete this line to bring Music back.
+        hidden: true,
     },
     {
         id: 'wallpapers',
@@ -140,5 +147,8 @@ export const APPS: AppDef[] = [
     },
 ];
 
+/** Apps visitors can see and open. */
+export const APPS: AppDef[] = ALL_APPS.filter((app) => !app.hidden);
+
 export const getApp = (id: AppId) =>
-    APPS.find((app) => app.id === id) as AppDef;
+    ALL_APPS.find((app) => app.id === id) as AppDef;

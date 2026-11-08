@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { DesktopContext } from '../context';
-import { AppId, getApp } from '../registry';
+import { APPS, AppId, getApp } from '../registry';
 import { profile } from '../content/profile';
 import { projects } from '../content/projects';
 import { experience } from '../content/experience';
@@ -291,6 +291,7 @@ function complete(input: string, cwd: Path): { start: number; matches: string[] 
     }
     if (first === 'open' && !dirPart) {
         for (const id of ['resume', 'projects', 'experience', 'contact', 'music', 'wallpapers', 'explorer', 'terminal']) {
+            if (!APPS.some((app) => app.id === id)) continue; // skip hidden apps
             if (id.startsWith(namePart) && matches.indexOf(id) === -1) matches.push(id);
         }
     }
