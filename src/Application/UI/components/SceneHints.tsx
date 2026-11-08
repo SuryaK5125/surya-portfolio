@@ -55,7 +55,7 @@ const SceneHints: React.FC = () => {
             setMode('monitor');
             clearHint();
             window.setTimeout(
-                () => showOnce('monitor', touch ? 'Tap Back to return to the desk' : 'Move the pointer off the screen, or press Esc, to return to the desk'),
+                () => showOnce('monitor', touch ? 'Tap Back to return to the desk' : 'Click outside the screen, or press Esc, to return to the desk'),
                 900
             );
         });

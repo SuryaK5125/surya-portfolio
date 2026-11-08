@@ -29,7 +29,7 @@ const Desktop: React.FC = () => {
     const zCounter = useRef(0);
 
     // Konami code toggles the Minecraft-inspired theme
-    const [hintVisible, dismissHint] = useHintBalloon(!compact);
+    const [hintVisible, dismissHint, notifyAppOpened] = useHintBalloon(!compact);
     useKonami(() => {
         dismissHint();
         const next = toggleTheme();
@@ -71,6 +71,8 @@ const Desktop: React.FC = () => {
     const openApp = useCallback(
         (id: AppId) => {
             setMenuOpen(false);
+            // First app opened on this page load shows the Konami hint
+            notifyAppOpened();
             setWindows((current) => {
                 const z = nextZ();
                 if (current.some((w) => w.id === id)) {
@@ -97,7 +99,7 @@ const Desktop: React.FC = () => {
                 ];
             });
         },
-        [getBounds]
+        [getBounds, notifyAppOpened]
     );
 
     const update = (id: AppId, patch: Partial<WindowState>) =>

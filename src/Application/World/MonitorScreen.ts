@@ -228,27 +228,9 @@ export default class MonitorScreen extends EventEmitter {
                 // @ts-ignore
                 this.inComputer = event.inComputer;
 
-                // Hover only updates pointer state; entering requires mousedown.
-
-                if (
-                    !this.inComputer &&
-                    this.prevInComputer &&
-                    !this.mouseClickInProgress && this.monitorActive
-                ) {
-                    this.monitorActive = false;
-                    this.camera.trigger('leftMonitor');
-                }
-
-                if (
-                    !this.inComputer &&
-                    this.mouseClickInProgress &&
-                    this.prevInComputer && this.monitorActive
-                ) {
-                    this.shouldLeaveMonitor = true;
-                } else {
-                    this.shouldLeaveMonitor = false;
-                }
-
+                // Pointer position only: the zoomed-in screen is never left by
+                // moving off it (or by finishing a drag outside it). Entering and
+                // leaving both need a click; see mousedown.
                 this.application.mouse.trigger('mousemove', [event]);
 
                 this.prevInComputer = this.inComputer;
@@ -261,8 +243,19 @@ export default class MonitorScreen extends EventEmitter {
                 // @ts-ignore
                 this.inComputer = event.inComputer;
                 const isScreen = this.inComputer || (event.target as HTMLElement).id === 'computer-screen';
+                // A click anywhere outside the screen (not on the overlay UI, which has
+                // its own Back control) steps back to the desk.
+                const target = event.target as HTMLElement;
+                const onOverlay = !!(target && target.closest && target.closest('#ui, #ui-interactive, #drawer-controls, #cubing-records'));
+                if (this.monitorActive && !isScreen && !onOverlay) {
+                    this.leaveMonitor();
+                    this.application.mouse.trigger('mousedown', [event]);
+                    this.mouseClickInProgress = true;
+                    this.prevInComputer = this.inComputer;
+                    return;
+                }
                 const key = this.camera.currentKeyframe;
-                if (isScreen && !this.camera.freeCam && !this.camera.targetKeyframe && (key === CameraKey.DESK || key === CameraKey.IDLE)) {
+                if (isScreen && !this.monitorActive && !this.camera.freeCam && !this.camera.targetKeyframe && (key === CameraKey.DESK || key === CameraKey.IDLE)) {
                     this.monitorActive = true;
                     this.camera.trigger('enterMonitor');
                 }
@@ -279,12 +272,6 @@ export default class MonitorScreen extends EventEmitter {
                 // @ts-ignore
                 this.inComputer = event.inComputer;
                 this.application.mouse.trigger('mouseup', [event]);
-
-                if (this.shouldLeaveMonitor) {
-                    this.monitorActive = false;
-                    this.camera.trigger('leftMonitor');
-                    this.shouldLeaveMonitor = false;
-                }
 
                 this.mouseClickInProgress = false;
                 this.prevInComputer = this.inComputer;

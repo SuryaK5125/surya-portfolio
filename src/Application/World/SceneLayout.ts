@@ -65,12 +65,12 @@ export const MOUSE = {
     rotationY: deg(-8),
 };
 
-// "Office Chair Modern" (720 × 966 × 760 mm, seat facing −Z). Pulled out
-// from the desk so its arms clear the desk front (front edge z ≈ 260), and
-// turned slightly as if just pushed back, roughly where the old chair stood.
+// "Office Chair Modern" (720 × 966 × 760 mm; seat faces −Z at rotation 0).
+// Square to the desk in front of the laptop, pulled out just enough for its
+// arms to clear the desk front (front edge z ≈ 260), with a slight turn.
 export const CHAIR = {
-    position: v(560, -743, 790),
-    rotationY: deg(-28),
+    position: v(170, -743, 640),
+    rotationY: deg(-7),
 };
 
 // Camera framing

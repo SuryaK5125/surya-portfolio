@@ -1,49 +1,35 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-const SESSION_KEY = 'desktop.hint.shown';
-const SHOW_AFTER_MS = 2500;
-const VISIBLE_FOR_MS = 8000;
-
-// sessionStorage can throw (blocked storage); then the hint shows each load
-function alreadyShown(): boolean {
-    try {
-        return window.sessionStorage.getItem(SESSION_KEY) === '1';
-    } catch {
-        return false;
-    }
-}
-
-function markShown() {
-    try {
-        window.sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-        /* not remembered; harmless */
-    }
-}
+const SHOW_DELAY_MS = 900;
+const VISIBLE_FOR_MS = 10000;
 
 /**
- * Tray balloon that hints at the Konami code. Appears shortly after the
- * desktop loads, once per browser session (a reload in the same tab doesn't
- * repeat it), and hides itself after ~8 seconds. Skipped on phone layouts,
- * which have no keyboard. It never takes focus.
+ * Tray balloon that hints at the Konami code. It appears the first time the
+ * visitor opens an app after the desktop loads (on every page load, so a
+ * refresh shows it again), stays for ~10 seconds and then hides itself.
+ * Skipped on phone layouts, which have no keyboard. It never takes focus.
+ *
+ * Returns [visible, dismiss, notifyAppOpened]; call notifyAppOpened whenever
+ * an app window opens.
  */
-export function useHintBalloon(enabled: boolean): [boolean, () => void] {
+export function useHintBalloon(enabled: boolean): [boolean, () => void, () => void] {
     const [visible, setVisible] = useState(false);
+    const triggered = useRef(false);
+    const timers = useRef<number[]>([]);
 
-    useEffect(() => {
-        if (!enabled || alreadyShown()) return;
-        let hideTimer: number | undefined;
-        const showTimer = window.setTimeout(() => {
-            markShown();
-            setVisible(true);
-            hideTimer = window.setTimeout(() => setVisible(false), VISIBLE_FOR_MS);
-        }, SHOW_AFTER_MS);
-        return () => {
-            window.clearTimeout(showTimer);
-            window.clearTimeout(hideTimer);
-        };
+    useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+    const notifyAppOpened = useCallback(() => {
+        if (!enabled || triggered.current) return;
+        triggered.current = true;
+        timers.current.push(
+            window.setTimeout(() => {
+                setVisible(true);
+                timers.current.push(window.setTimeout(() => setVisible(false), VISIBLE_FOR_MS));
+            }, SHOW_DELAY_MS)
+        );
     }, [enabled]);
 
     const dismiss = useCallback(() => setVisible(false), []);
-    return [visible, dismiss];
+    return [visible, dismiss, notifyAppOpened];
 }
