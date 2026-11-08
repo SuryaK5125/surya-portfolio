@@ -62,11 +62,11 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 
 ## Unlicensed third-party artwork: local use only, do not deploy publicly
 
-The House of Balloons and XO posters were removed (their files are deleted). The nine wall posters now in `static/textures/posters/local/` (McLaren P1, LaFerrari and 918 "Holy Trinity" posters, Ferrari F40, BMW E30 M3, Porsche 911, Imperial Star Destroyer, Blue Orchid, Tsubaki) are third-party artwork supplied by Surya K, with no redistribution licence. That folder is git-ignored, but `npm run build` still copies it, so keep them to private local viewing and **replace or remove them before any public deployment**. A missing file just leaves blank paper (layout: `src/Application/World/PosterLayout.ts`).
+The House of Balloons and XO posters were removed (their files are deleted). The six wall posters now in `static/textures/posters/local/` (McLaren P1, LaFerrari and 918 "Holy Trinity" posters, Ferrari F40, BMW E30 M3, Porsche 911, Imperial Star Destroyer, Blue Orchid, Tsubaki) are third-party artwork supplied by Surya K, with no redistribution licence. That folder is git-ignored, but `npm run build` still copies it, so keep them to private local viewing and **replace or remove them before any public deployment**. A missing file just leaves blank paper (layout: `src/Application/World/PosterLayout.ts`).
 
 | File | What it is | Rights holder | Status |
 |---|---|---|---|
-| `static/textures/posters/local/*.jpg` | Nine poster images (see above) | Their original artists and brands | **Unlicensed, local/dev only.** Not committed; do not deploy |
+| `static/textures/posters/local/*.jpg` | Six poster images (see above) | Their original artists and brands | **Unlicensed, local/dev only.** Not committed; do not deploy |
 
 ## Cubing download review
 

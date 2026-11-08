@@ -1,7 +1,11 @@
 import * as THREE from 'three';
-import { MOUNT_Z, PAPER, POSTERS, POSTER_FOLDER, PosterDef } from './PosterLayout';
+import { MOUNT_Z, POSTERS, POSTER_FOLDER, PosterDef } from './PosterLayout';
 
 const PAPER_DEPTH = 0.7;
+// The print floats this far in front of the paper. It must be well above the
+// depth buffer's resolution at viewing distance, or the two surfaces z-fight
+// (white flicker across the poster whenever the camera moves).
+const PRINT_LIFT = 0.6;
 const TACK_COLOR = 0xa9b3bd;
 
 /**
@@ -20,7 +24,7 @@ export default function createWallPosters() {
     const tackMaterial = new THREE.MeshStandardMaterial({ color: TACK_COLOR, roughness: 0.85, metalness: 0 });
 
     const mount = (def: PosterDef) => {
-        const { width, height } = PAPER[def.paper];
+        const { width, height } = def.paper;
         const centreY = def.bottom + height / 2;
         const sheet = new THREE.Mesh(
             new THREE.BoxGeometry(width, height, PAPER_DEPTH),
@@ -37,7 +41,7 @@ export default function createWallPosters() {
             for (const sy of [-1, 1]) {
                 const tack = new THREE.Mesh(tackGeometry, tackMaterial);
                 tack.name = `Poster ${def.id}: putty`;
-                tack.position.set(def.x + sx * (width / 2 - 5), centreY + sy * (height / 2 - 5), frontZ + 0.1 + 0.8);
+                tack.position.set(def.x + sx * (width / 2 - 5), centreY + sy * (height / 2 - 5), frontZ + PRINT_LIFT + 0.8);
                 tack.castShadow = true;
                 group.add(tack);
             }
@@ -52,11 +56,21 @@ export default function createWallPosters() {
                 const scale = Math.min(width / image.width, height / image.height);
                 const print = new THREE.Mesh(
                     new THREE.PlaneGeometry(image.width * scale, image.height * scale),
-                    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.94, metalness: 0, envMapIntensity: 0.1 })
+                    new THREE.MeshStandardMaterial({
+                        map: texture,
+                        roughness: 0.94,
+                        metalness: 0,
+                        envMapIntensity: 0.1,
+                        // Always wins the depth test against the paper behind it
+                        polygonOffset: true,
+                        polygonOffsetFactor: -2,
+                        polygonOffsetUnits: -4,
+                    })
                 );
                 print.name = `Poster ${def.id}: print`;
-                print.position.set(def.x, centreY, frontZ + 0.05);
-                print.receiveShadow = true;
+                print.position.set(def.x, centreY, frontZ + PRINT_LIFT);
+                // The paper sits just behind the print, so receiving shadows here only adds acne
+                print.receiveShadow = false;
                 group.add(print);
                 (sheet.material as THREE.MeshStandardMaterial).color.copy(borderColour(image));
             },

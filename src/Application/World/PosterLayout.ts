@@ -22,11 +22,14 @@ export const PAPER = {
     A3L: { width: 420, height: 297 },
 } as const;
 
+export type Paper = (typeof PAPER)[keyof typeof PAPER] | { width: number; height: number };
+
 export type PosterDef = {
     id: string;
     /** File name inside POSTER_FOLDER */
     file: string;
-    paper: keyof typeof PAPER;
+    /** Sheet size in mm: a PAPER entry, or any { width, height } */
+    paper: Paper;
     /** Centre of the sheet, mm */
     x: number;
     /** Bottom edge of the sheet above the desk surface, mm */
@@ -38,36 +41,30 @@ const SIDE_GAP = 12;
 const STACK_GAP = 22;
 
 const A4 = PAPER.A4;
-const A3L = PAPER.A3L;
 
-// Centre group, behind the laptop: three A4 car posters in a row with the
-// A3 landscape Star Destroyer centred above them. Kept low enough that the
-// whole wall stays inside the desk camera's view.
+// The Star Destroyer print is a wide (2.16:1) landscape, shown larger than a
+// plain A3 sheet and cut to the print's own proportions, so it has no margin.
+const STAR_DESTROYER = { width: 580, height: 269 };
+
+// Centre group, behind the laptop: three A4 car posters in a row (the 911 in
+// the middle) with the Star Destroyer centred above them. Kept low enough
+// that the whole wall stays inside the desk camera's view.
 const centreBottom = 175;
 const rowStep = A4.width + SIDE_GAP;
 const topBottom = centreBottom + A4.height + STACK_GAP;
-
-// Right group: three A4 posters right of the desk, hung between the heights
-// of the Star Destroyer and the row below it.
-const rightX = 900;
-const rightBottom = Math.round((centreBottom + A4.height / 2 + topBottom + A3L.height / 2) / 2 - A4.height / 2);
 
 // Left stack: two A4 flower posters, one above the other, past the headphones.
 const leftX = -1060;
 const leftTop = centreBottom + A4.height + STACK_GAP;
 
 export const POSTERS: PosterDef[] = [
-    { id: 'p1', file: 'p1.jpg', paper: 'A4', x: -rowStep, bottom: centreBottom },
-    { id: 'laferrari', file: 'laferrari.jpg', paper: 'A4', x: 0, bottom: centreBottom },
-    { id: '918', file: '918.jpg', paper: 'A4', x: rowStep, bottom: centreBottom },
-    { id: 'star-destroyer', file: 'star-destroyer.jpg', paper: 'A3L', x: 0, bottom: topBottom },
+    { id: 'f40', file: 'f40.jpg', paper: A4, x: -rowStep, bottom: centreBottom },
+    { id: 'porsche-911', file: 'porsche-911.jpg', paper: A4, x: 0, bottom: centreBottom },
+    { id: 'm3-e30', file: 'm3-e30.jpg', paper: A4, x: rowStep, bottom: centreBottom },
+    { id: 'star-destroyer', file: 'star-destroyer.jpg', paper: STAR_DESTROYER, x: 0, bottom: topBottom },
 
-    { id: 'f40', file: 'f40.jpg', paper: 'A4', x: rightX - rowStep, bottom: rightBottom },
-    { id: 'm3-e30', file: 'm3-e30.jpg', paper: 'A4', x: rightX, bottom: rightBottom },
-    { id: 'porsche-911', file: 'porsche-911.jpg', paper: 'A4', x: rightX + rowStep, bottom: rightBottom },
-
-    { id: 'blue-orchid', file: 'blue-orchid.jpg', paper: 'A4', x: leftX, bottom: leftTop },
-    { id: 'tsubaki', file: 'tsubaki.jpg', paper: 'A4', x: leftX, bottom: centreBottom },
+    { id: 'blue-orchid', file: 'blue-orchid.jpg', paper: A4, x: leftX, bottom: leftTop },
+    { id: 'tsubaki', file: 'tsubaki.jpg', paper: A4, x: leftX, bottom: centreBottom },
 ];
 
 /** Gap between paper and wall: lets the key light cast a soft contact shadow */
