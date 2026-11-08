@@ -24,19 +24,13 @@ const InterfaceUI: React.FC<InterfaceUIProps> = ({}) => {
         }
     }, []);
 
-    const initMouseDownHandler = () => {
-        setVisible(true);
-        setInitLoad(false);
-    };
-
+    // Appears once the opening flight lands (or is skipped).
     useEffect(() => {
-        if (!loading && initLoad) {
-            document.addEventListener('mousedown', initMouseDownHandler);
-            return () => {
-                document.removeEventListener('mousedown', initMouseDownHandler);
-            };
-        }
-    }, [loading, initLoad]);
+        UIEventBus.on('introDone', () => {
+            setVisible(true);
+            setInitLoad(false);
+        });
+    }, []);
 
     useEffect(() => {
         UIEventBus.on('enterMonitor', () => {

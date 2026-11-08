@@ -5,6 +5,7 @@ import Sizes from '../Utils/Sizes';
 import Time from '../Utils/Time';
 import { CAMERA } from '../World/SceneLayout';
 import { ScreenFrame } from '../World/ScreenFrame';
+import { prefersReducedMotion } from '../Utils/motion';
 
 export class CameraKeyframeInstance {
     position: THREE.Vector3;
@@ -81,9 +82,11 @@ export class DeskKeyframe extends CameraKeyframeInstance {
 
     update() {
         const { desk } = CAMERA;
-        // Normalised pointer position, -1 to 1 (0 before the first mouse move)
-        const nx = this.mouse.x ? (this.mouse.x / this.sizes.width) * 2 - 1 : 0;
-        const ny = this.mouse.y ? (this.mouse.y / this.sizes.height) * 2 - 1 : 0;
+        // Normalised pointer position, -1 to 1 (0 before the first mouse move).
+        // No pointer parallax for visitors who prefer reduced motion.
+        const still = prefersReducedMotion();
+        const nx = this.mouse.x && !still ? (this.mouse.x / this.sizes.width) * 2 - 1 : 0;
+        const ny = this.mouse.y && !still ? (this.mouse.y / this.sizes.height) * 2 - 1 : 0;
 
         // Dolly back on viewports narrower than the reference aspect
         const aspect = this.sizes.width / this.sizes.height;
@@ -132,11 +135,12 @@ export class IdleKeyframe extends CameraKeyframeInstance {
 
     update() {
         const { idle } = CAMERA;
-        const t = this.time.elapsed;
-        const angle = Math.sin((t + 19000) * 0.00008) * idle.sweep;
+        // Held still (no sway or bob) under reduced motion
+        const t = prefersReducedMotion() ? 0 : this.time.elapsed;
+        const angle = t ? Math.sin((t + 19000) * 0.00008) * idle.sweep : 0;
         this.position.set(
             idle.focalPoint.x + Math.sin(angle) * idle.radius,
-            idle.focalPoint.y + idle.height + Math.sin((t + 1000) * 0.00004) * idle.heightBob,
+            idle.focalPoint.y + idle.height + (t ? Math.sin((t + 1000) * 0.00004) * idle.heightBob : 0),
             idle.focalPoint.z + Math.cos(angle) * idle.radius
         );
     }

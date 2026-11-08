@@ -21,6 +21,15 @@ import {
 import { CAMERA } from '../World/SceneLayout';
 import { ScreenFrame } from '../World/ScreenFrame';
 
+// Inlined (rather than imported from Utils/motion) so the camera module stays
+// self-contained for the Node-based checks in tools/model-pipeline.
+const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Camera moves run at half length under reduced motion. */
+const motionScale = () => (prefersReducedMotion() ? 0.5 : 1);
+
 export enum CameraKey {
     IDLE = 'idle',
     MONITOR = 'monitor',
@@ -49,6 +58,9 @@ export default class Camera extends EventEmitter {
     targetKeyframe: CameraKey | undefined;
     keyframes: { [key in CameraKey]: CameraKeyframeInstance };
 
+    /** True while the opening flight is playing (any input skips it). */
+    introPlaying = false;
+
     constructor() {
         super();
         this.application = new Application();
@@ -75,6 +87,13 @@ export default class Camera extends EventEmitter {
 
         document.addEventListener('mousedown', (event) => {
             const target = event.target as HTMLElement;
+            const fromOverlay = !!(target.closest && target.closest('#ui, #ui-interactive'));
+            // Any click in the scene during the opening flight skips it.
+            if (this.introPlaying && !fromOverlay) {
+                event.preventDefault();
+                this.skipIntro();
+                return;
+            }
             // Start/UI clicks and forwarded desktop input are not background clicks.
             if ((event as MouseEvent & { inComputer?: boolean }).inComputer || target.closest('#computer-screen, #ui, #ui-interactive, #drawer-controls')) return;
             event.preventDefault();
@@ -93,12 +112,28 @@ export default class Camera extends EventEmitter {
             }
         });
 
+        // Keyboard skip for the opening flight. Forwarded desktop keys are
+        // CustomEvents flagged inComputer and never reach this branch.
+        document.addEventListener('keydown', (event) => {
+            if (!this.introPlaying || (event as KeyboardEvent & { inComputer?: boolean }).inComputer) return;
+            if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                this.skipIntro();
+            }
+        });
+        UIEventBus.on('skipIntro', () => this.skipIntro());
+
         this.setPostLoadTransition();
         this.setInstance();
         this.setMonitorListeners();
         this.setFreeCamListeners();
     }
 
+    /**
+     * Animates to a keyframe. Progress is tweened and the camera interpolates
+     * towards the keyframe's *live* position each frame, so moving targets
+     * (desk parallax, the idle orbit) are met exactly, with no snap on arrival.
+     */
     transition(
         key: CameraKey,
         duration: number = 1000,
@@ -108,26 +143,109 @@ export default class Camera extends EventEmitter {
         const keyframe = this.keyframes[key];
         if (this.currentKeyframe === key && this.position.distanceToSquared(keyframe.position) < .01 && this.focalPoint.distanceToSquared(keyframe.focalPoint) < .01) return;
 
+        // Any explicit move (e.g. opening the drawer mid-flight) ends the intro.
+        if (this.introPlaying) this.endIntro(true);
         if (this.targetKeyframe) TWEEN.removeAll();
 
         this.currentKeyframe = undefined;
         this.targetKeyframe = key;
 
-        const posTween = new TWEEN.Tween(this.position)
-            .to(keyframe.position, duration)
-            .easing(easing || TWEEN.Easing.Quintic.InOut)
+        const ease = easing || TWEEN.Easing.Quintic.InOut;
+        const time = duration * motionScale();
+        const fromPos = this.position.clone();
+        const fromFoc = this.focalPoint.clone();
+        const pos = { t: 0 };
+        const foc = { t: 0 };
+
+        const posTween = new TWEEN.Tween(pos)
+            .to({ t: 1 }, time)
+            .easing(ease)
+            .onUpdate(() => {
+                this.position.lerpVectors(fromPos, this.keyframes[key].position, pos.t);
+            })
             .onComplete(() => {
                 this.currentKeyframe = key;
                 this.targetKeyframe = undefined;
                 if (callback) callback();
             });
 
-        const focTween = new TWEEN.Tween(this.focalPoint)
-            .to(keyframe.focalPoint, duration)
-            .easing(easing || TWEEN.Easing.Quintic.InOut);
+        const focTween = new TWEEN.Tween(foc)
+            .to({ t: 1 }, time)
+            .easing(ease)
+            .onUpdate(() => {
+                this.focalPoint.lerpVectors(fromFoc, this.keyframes[key].focalPoint, foc.t);
+            });
 
         posTween.start();
         focTween.start();
+    }
+
+    /**
+     * Opening camera move after the boot screen. Skipped (a cut to the desk,
+     * hidden by the boot screen's fade) when asked to, or under reduced motion.
+     */
+    playIntro(skip: boolean) {
+        const desk = this.keyframes.desk;
+        if (skip || prefersReducedMotion()) {
+            TWEEN.removeAll();
+            desk.update();
+            this.position.copy(desk.position);
+            this.focalPoint.copy(desk.focalPoint);
+            this.currentKeyframe = CameraKey.DESK;
+            this.targetKeyframe = undefined;
+            UIEventBus.dispatch('introDone', { skipped: true });
+            return;
+        }
+
+        const { path, duration, easing } = CAMERA.intro;
+        const positions = path.map((p) => p.position.clone());
+        const focals = path.map((p) => p.focalPoint.clone());
+        // Start from wherever the camera actually is, end on the live desk view.
+        positions[0].copy(this.position);
+        focals[0].copy(this.focalPoint);
+        positions.push(desk.position.clone());
+        focals.push(desk.focalPoint.clone());
+        const posCurve = new THREE.CatmullRomCurve3(positions, false, 'centripetal');
+        const focCurve = new THREE.CatmullRomCurve3(focals, false, 'centripetal');
+        const last = positions.length - 1;
+
+        TWEEN.removeAll();
+        this.currentKeyframe = undefined;
+        this.targetKeyframe = CameraKey.DESK;
+        this.introPlaying = true;
+        UIEventBus.dispatch('introStart', {});
+
+        const state = { t: 0 };
+        new TWEEN.Tween(state)
+            .to({ t: 1 }, duration)
+            .easing(BezierEasing(easing[0], easing[1], easing[2], easing[3]))
+            .onUpdate(() => {
+                posCurve.points[last].copy(desk.position);
+                focCurve.points[last].copy(desk.focalPoint);
+                posCurve.getPoint(state.t, this.position);
+                focCurve.getPoint(state.t, this.focalPoint);
+            })
+            .onComplete(() => {
+                this.currentKeyframe = CameraKey.DESK;
+                this.targetKeyframe = undefined;
+                this.endIntro(false);
+            })
+            .start();
+    }
+
+    /** Leave the opening flight early with a short, soft move to the desk. */
+    skipIntro() {
+        if (!this.introPlaying) return;
+        this.endIntro(true);
+        TWEEN.removeAll();
+        this.targetKeyframe = undefined;
+        this.transition(CameraKey.DESK, 900, TWEEN.Easing.Cubic.Out);
+    }
+
+    private endIntro(skipped: boolean) {
+        if (!this.introPlaying) return;
+        this.introPlaying = false;
+        UIEventBus.dispatch('introDone', { skipped });
     }
 
     setInstance() {
@@ -190,8 +308,8 @@ export default class Camera extends EventEmitter {
     }
 
     setPostLoadTransition() {
-        UIEventBus.on('loadingScreenDone', () => {
-            this.transition(CameraKey.IDLE, 2500, TWEEN.Easing.Exponential.Out);
+        UIEventBus.on('loadingScreenDone', (detail?: { skipIntro?: boolean }) => {
+            this.playIntro(!!(detail && detail.skipIntro));
         });
     }
 

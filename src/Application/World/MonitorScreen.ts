@@ -21,7 +21,7 @@ const DESKTOP_SRC = 'desktop/';
 const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup'];
 const MAX_KEY_LENGTH = 32;
 
-// The overlay UI (HelpPrompt, InfoOverlay, FreeCamToggle) posts these to its
+// The overlay UI (InfoOverlay, FreeCamToggle) posts these to its
 // own window to trigger the typing sound in AudioSources.
 const AUTO_TYPE_PREFIX = '_AUTO_';
 
@@ -145,6 +145,7 @@ export default class MonitorScreen extends EventEmitter {
         this.scene.add(this.group);
 
         this.initializeScreenEvents();
+        this.initializeExitControls();
         this.createIframe();
         this.createGlass();
         this.createDimmer();
@@ -229,6 +230,30 @@ export default class MonitorScreen extends EventEmitter {
             },
             false
         );
+    }
+
+    /** Steps back from the screen to the desk view (no-op when not zoomed in). */
+    leaveMonitor() {
+        if (!this.monitorActive) return;
+        this.monitorActive = false;
+        this.shouldLeaveMonitor = false;
+        this.camera.trigger('leftMonitor');
+    }
+
+    /**
+     * Explicit ways back besides moving the pointer off the screen, which
+     * touch screens can't do: the overlay's Back button (a UI event bus
+     * message) and Escape pressed outside the desktop. Escape inside the
+     * desktop belongs to its apps; those keys arrive as forwarded
+     * CustomEvents flagged inComputer and are ignored here.
+     */
+    initializeExitControls() {
+        document.addEventListener('requestLeaveMonitor', () => this.leaveMonitor());
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if ((event as KeyboardEvent & { inComputer?: boolean }).inComputer) return;
+            this.leaveMonitor();
+        });
     }
 
     /**

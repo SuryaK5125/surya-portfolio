@@ -41,6 +41,22 @@ export default class Audio {
             }, 100);
         });
 
+        // The room opens without a click, so browsers may hold audio until the
+        // visitor's first interaction; resume the scene's context then.
+        const resume = () => {
+            const context = this.listener.context;
+            if (context.state === 'running') {
+                ['pointerdown', 'keydown', 'touchend'].forEach((type) =>
+                    document.removeEventListener(type, resume, true)
+                );
+                return;
+            }
+            context.resume();
+        };
+        ['pointerdown', 'keydown', 'touchend'].forEach((type) =>
+            document.addEventListener(type, resume, true)
+        );
+
         UIEventBus.on('muteToggle', (mute: boolean) => {
             this.listener.setMasterVolume(mute ? 0 : 1);
         });

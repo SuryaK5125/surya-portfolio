@@ -91,10 +91,14 @@ export class AmbienceAudio extends AudioSource {
                     frequency: 1000,
                 },
             });
-            this.manager.playAudio('startup', {
-                volume: 0.4,
-                randDetuneScale: 0,
-            });
+            // Only on entry: if audio is still waiting for a first click, the
+            // chime would otherwise play late, in the middle of an interaction.
+            if (this.manager.listener.context.state === 'running') {
+                this.manager.playAudio('startup', {
+                    volume: 0.4,
+                    randDetuneScale: 0,
+                });
+            }
         });
     }
 

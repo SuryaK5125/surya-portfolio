@@ -93,9 +93,22 @@ export const CAMERA = {
         heightBob: 140,
         sweep: deg(36),
     },
+    // Behind the loading screen the camera already waits at the intro's first shot.
     loading: {
-        position: v(-2600, 2600, 3600),
-        focalPoint: v(0, 0, 0),
+        position: v(1900, 1250, 1500),
+        focalPoint: v(300, 380, -380),
+    },
+    // Opening flight: from a raised three-quarter view of the wall, speakers
+    // and posters, gliding round in front of the desk and settling on the
+    // seated desk view (the live desk keyframe is the final point).
+    intro: {
+        path: [
+            { position: v(1900, 1250, 1500), focalPoint: v(300, 380, -380) },
+            { position: v(1150, 1050, 2550), focalPoint: v(20, 260, -280) },
+        ],
+        duration: 5600,
+        // Gentle start, long soft landing (cubic-bezier control points)
+        easing: [0.42, 0, 0.12, 1] as [number, number, number, number],
     },
     orbitStart: {
         position: v(-1300, 900, 1500),
