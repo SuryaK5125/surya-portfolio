@@ -1,6 +1,7 @@
 import { Experience } from './types';
 
-// Most recent first.
+// Work experience first; entries with kind: 'leadership' appear in their own
+// Leadership section below it. Most recent first within each section.
 export const experience: Experience[] = [
     {
         id: 'flyrank-ai',
@@ -19,7 +20,7 @@ export const experience: Experience[] = [
         role: 'Social Media Head',
         organization: 'English Literary and Debating Club, NIT Kurukshetra',
         period: '2026 – Present',
-        summary: 'Position of responsibility.',
+        kind: 'leadership',
         responsibilities: [
             'Lead a 10+ member team as Social Media Head, organizing institute-level debates, quizzes and Model United Nations events while coordinating publicity and event execution.',
         ],

@@ -57,8 +57,14 @@ export type Project = {
     summary: string;
     role?: string;
     period?: string;
+    /** Case study: the problem the project addresses (one or two sentences). */
+    problem?: string;
     /** Paragraphs describing the system design. */
     architecture: string[];
+    /** Case study: what was built, one point per item. */
+    implementation?: string[];
+    /** Case study: notable technical decisions, one point per item. */
+    decisions?: string[];
     technologies: string[];
     /** Outcomes, ideally measurable. */
     results: string[];
@@ -74,6 +80,8 @@ export type Experience = {
     summary?: string;
     responsibilities: string[];
     technologies?: string[];
+    /** 'leadership' entries (clubs, positions of responsibility) get their own section. Default: work. */
+    kind?: 'work' | 'leadership';
     placeholder?: boolean;
 };
 
