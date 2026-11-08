@@ -2,14 +2,16 @@ import React, { useEffect } from 'react';
 import { profile } from '../desktop/content/profile';
 import { contact } from '../desktop/content/contact';
 import { resume } from '../desktop/content/resume';
+import type { Photo } from '../desktop/content/types';
 
 /**
  * Standalone personal page at /about/, also shown inside the desktop's
- * browser app. All text comes from src/desktop/content/*; nothing here is
- * invented. Asset paths in the content files are relative to /desktop/.
+ * browser app. Written as a plain, scrolling article in the style of an
+ * early-2000s personal site. All text comes from src/desktop/content/*;
+ * asset paths in the content files are relative to /desktop/.
  */
 
-const ALLOWED = ['https:', 'http:', 'mailto:'];
+const ALLOWED = ['https:', 'http:'];
 
 /** Resolves a content path (relative to /desktop/) to a safe absolute URL. */
 const desktopAsset = (path: string | null | undefined): string | null => {
@@ -40,26 +42,27 @@ const isFramed = (() => {
     }
 })();
 
-const Hint: React.FC = ({ children }) => <p className="ab-hint">{children}</p>;
-
-/** Original placeholder portrait: a simple silhouette drawn in SVG. */
-const PortraitPlaceholder: React.FC = () => (
-    <svg className="ab-portrait-placeholder" viewBox="0 0 200 240" role="img" aria-label="Photo coming soon">
-        <rect width="200" height="240" rx="18" />
-        <circle cx="100" cy="92" r="40" />
-        <path d="M30 222c4-48 34-74 70-74s66 26 70 74z" />
-        <text x="100" y="214" textAnchor="middle">Photo coming soon</text>
-    </svg>
-);
+const Figure: React.FC<{ photo: Photo | null | undefined; className: string }> = ({
+    photo,
+    className,
+}) => {
+    const src = photo ? desktopAsset(photo.src) : null;
+    if (!photo || !src) return null;
+    return (
+        <figure className={className}>
+            <img src={src} alt={photo.alt} />
+            {photo.caption && <figcaption>{photo.caption}</figcaption>}
+        </figure>
+    );
+};
 
 const AboutPage: React.FC = () => {
-    const { name, headline, intro, interests, photo } = profile;
-    const photoUrl = photo ? desktopAsset(photo.src) : null;
+    const { name, headline, intro, photo, story = [] } = profile;
     const resumeUrl = desktopAsset(resume.file);
-    const email = contact.email ? `${contact.email.user}@${contact.email.domain}` : null;
-    const links = contact.links
-        .map((l) => ({ ...l, href: external(l.url) }))
-        .filter((l) => l.href);
+    const link = (label: string) =>
+        external((contact.links.find((l) => l.label === label) || { url: null }).url);
+    const github = link('GitHub');
+    const linkedin = link('LinkedIn');
 
     useEffect(() => {
         document.title = `About ${name}`;
@@ -67,130 +70,76 @@ const AboutPage: React.FC = () => {
 
     return (
         <div className="ab-page">
-            <header className="ab-hero">
-                <figure className="ab-portrait">
-                    {photoUrl ? <img src={photoUrl} alt={photo ? photo.alt : ''} /> : <PortraitPlaceholder />}
-                </figure>
-                <div className="ab-intro">
-                    <p className="ab-kicker">About</p>
-                    <h1>{name}</h1>
-                    {headline ? (
-                        <p className="ab-headline">{headline}</p>
-                    ) : (
-                        <Hint>Add a headline in src/desktop/content/profile.ts</Hint>
-                    )}
-                    <nav className="ab-actions" aria-label="Quick links">
-                        {resumeUrl && (
-                            <a className="ab-button is-primary" href={resumeUrl} target="_blank" rel="noopener noreferrer">
-                                View resume
-                            </a>
-                        )}
-                        {email && (
-                            <a className="ab-button" href={`mailto:${email}`}>
-                                Email me
-                            </a>
-                        )}
-                        {!isFramed && (
-                            <a className="ab-button" href="../">
-                                Back to the 3D desk
-                            </a>
-                        )}
-                    </nav>
-                </div>
+            <header className="ab-masthead">
+                <h1>{name}</h1>
+                {headline && <p>{headline}</p>}
             </header>
 
-            <main className="ab-main">
-                <section className="ab-section" aria-labelledby="ab-intro-title">
-                    <h2 id="ab-intro-title">Introduction</h2>
-                    {intro.length ? (
-                        intro.map((p, i) => <p key={i}>{p}</p>)
-                    ) : (
-                        <Hint>Add a few paragraphs about yourself in src/desktop/content/profile.ts</Hint>
-                    )}
+            <main className="ab-article">
+                <section>
+                    <h2>Welcome</h2>
+                    {intro.map((p, i) => (
+                        <p key={i}>{p}</p>
+                    ))}
                 </section>
 
-                {(profile.story || []).map((chapter, i) => {
-                    const chapterPhoto = chapter.photo ? desktopAsset(chapter.photo.src) : null;
-                    // The closing chapter ends with the present-day photograph
-                    const last = i === (profile.story || []).length - 1;
-                    const src = chapterPhoto || (last ? photoUrl : null);
-                    const shown = chapterPhoto ? chapter.photo : last ? photo : null;
+                {story.map((chapter, i) => {
+                    const last = i === story.length - 1;
                     return (
-                        <section className={`ab-section ab-chapter${src ? ' has-photo' : ''}`} key={chapter.title}>
-                            <div className="ab-chapter-text">
-                                <h2>
-                                    {chapter.title}
-                                    {chapter.placeholder && <span className="ab-tag">Placeholder</span>}
-                                </h2>
-                                {chapter.paragraphs.map((p, j) => (
-                                    <p key={j}>{p}</p>
-                                ))}
-                            </div>
-                            {src && shown && (
-                                <figure className="ab-figure">
-                                    <img src={src} alt={shown.alt} loading="lazy" />
-                                    {shown.caption && <figcaption>{shown.caption}</figcaption>}
-                                </figure>
-                            )}
+                        <section key={chapter.title} className={chapter.placeholder ? 'is-draft' : undefined}>
+                            <h2>{chapter.title}</h2>
+                            {/* The present-day photograph sits on the right of the final chapter */}
+                            {last && <Figure photo={photo} className="ab-figure is-right" />}
+                            {chapter.paragraphs.map((p, j) => (
+                                <p key={j}>{p}</p>
+                            ))}
+                            {!last && <Figure photo={chapter.photo} className="ab-figure is-wide" />}
                         </section>
                     );
                 })}
 
-                {profile.education && profile.education.length > 0 && (
-                    <section className="ab-section ab-edu" aria-labelledby="ab-edu-title">
-                        <h2 id="ab-edu-title">Education</h2>
-                        <ul className="ab-links">
-                            {profile.education.map((e) => (
-                                <li key={e.degree}>
-                                    <span>{[e.period, e.score].filter(Boolean).join(' · ') || ' '}</span>
-                                    <b>{e.degree}</b>, {e.institution}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-
-                <section className="ab-section" aria-labelledby="ab-interests-title">
-                    <h2 id="ab-interests-title">Interests</h2>
-                    {interests.length ? (
-                        <ul className="ab-chips">
-                            {interests.map((interest, i) => (
-                                <li key={i}>{interest}</li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <Hint>Add your interests in src/desktop/content/profile.ts</Hint>
-                    )}
-                </section>
-
-                <section className="ab-section" aria-labelledby="ab-elsewhere-title">
-                    <h2 id="ab-elsewhere-title">Elsewhere</h2>
-                    {email || links.length ? (
-                        <ul className="ab-links">
-                            {email && (
-                                <li>
-                                    <span>Email</span>
-                                    <a href={`mailto:${email}`}>{email}</a>
-                                </li>
-                            )}
-                            {links.map((l) => (
-                                <li key={l.label}>
-                                    <span>{l.label}</span>
-                                    <a href={l.href as string} target="_blank" rel="noopener noreferrer">
-                                        {l.handle || l.url}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <Hint>Add contact links in src/desktop/content/contact.ts</Hint>
+                <section className="ab-closing">
+                    <p>
+                        Thanks for stopping by.
+                        {(resumeUrl || github || linkedin) && ' If you would like to know more, you can '}
+                        {resumeUrl && (
+                            <>
+                                read my{' '}
+                                <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
+                                    resume
+                                </a>
+                            </>
+                        )}
+                        {resumeUrl && github && (linkedin ? ', ' : ' or ')}
+                        {github && (
+                            <>
+                                {!resumeUrl && 'browse my code on '}
+                                {resumeUrl && 'look through my code on '}
+                                <a href={github} target="_blank" rel="noopener noreferrer">
+                                    GitHub
+                                </a>
+                            </>
+                        )}
+                        {(resumeUrl || github) && linkedin && ' or say hello on '}
+                        {!resumeUrl && !github && linkedin && 'say hello on '}
+                        {linkedin && (
+                            <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                                LinkedIn
+                            </a>
+                        )}
+                        {(resumeUrl || github || linkedin) && '.'}
+                    </p>
+                    {!isFramed && (
+                        <p>
+                            <a href="../">Back to the 3D desk</a>
+                        </p>
                     )}
                 </section>
             </main>
 
             <footer className="ab-footer">
-                <span>{name}</span>
-                <span>No tracking or analytics on this page.</span>
+                <hr />
+                <p>&copy; {name}. No tracking or analytics on this page.</p>
             </footer>
         </div>
     );
