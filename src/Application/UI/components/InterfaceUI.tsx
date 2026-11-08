@@ -1,100 +1,38 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import UIEventBus from '../EventBus';
+import React, { useEffect, useState } from 'react';
 import InfoOverlay from './InfoOverlay';
 
-interface InterfaceUIProps {}
-
-const InterfaceUI: React.FC<InterfaceUIProps> = ({}) => {
-    const [initLoad, setInitLoad] = useState(true);
-    const [visible, setVisible] = useState(false);
+const InterfaceUI: React.FC = () => {
     const [loading, setLoading] = useState(true);
-    const interfaceRef = useRef<HTMLDivElement>(null);
+    // The overlay (and its name reveal) waits for the camera's opening flight
+    // to land or be skipped, so it doesn't type over the moving room.
+    const [introDone, setIntroDone] = useState(false);
+    const [inMonitor, setInMonitor] = useState(false);
+    const [inDrawer, setInDrawer] = useState(false);
 
     useEffect(() => {
-        UIEventBus.on('loadingScreenDone', () => {
-            setLoading(false);
-        });
-
-        // find element by id and set ref
-        const element = document.getElementById('ui-interactive');
-        if (element) {
-            // @ts-ignore
-            interfaceRef.current = element;
-        }
+        // Native event handlers can be removed exactly on unmount.
+        const loaded = () => setLoading(false);
+        const landed = () => setIntroDone(true);
+        const entered = () => setInMonitor(true);
+        const left = () => setInMonitor(false);
+        const drawer = (event: CustomEvent<boolean>) => setInDrawer(event.detail);
+        document.addEventListener('loadingScreenDone', loaded);
+        document.addEventListener('introDone', landed);
+        document.addEventListener('enterMonitor', entered);
+        document.addEventListener('leftMonitor', left);
+        document.addEventListener('drawerFocusChange', drawer as EventListener);
+        return () => {
+            document.removeEventListener('loadingScreenDone', loaded);
+            document.removeEventListener('introDone', landed);
+            document.removeEventListener('enterMonitor', entered);
+            document.removeEventListener('leftMonitor', left);
+            document.removeEventListener('drawerFocusChange', drawer as EventListener);
+        };
     }, []);
 
-    // Appears once the opening flight lands (or is skipped).
-    useEffect(() => {
-        UIEventBus.on('introDone', () => {
-            setVisible(true);
-            setInitLoad(false);
-        });
-    }, []);
-
-    useEffect(() => {
-        UIEventBus.on('enterMonitor', () => {
-            setVisible(false);
-            setInitLoad(false);
-            if (interfaceRef.current) {
-                interfaceRef.current.style.pointerEvents = 'none';
-            }
-        });
-        UIEventBus.on('leftMonitor', () => {
-            setVisible(true);
-            if (interfaceRef.current) {
-                interfaceRef.current.style.pointerEvents = 'auto';
-            }
-        });
-    }, []);
-
-    return !loading ? (
-        <motion.div
-            initial="hide"
-            variants={vars}
-            animate={visible ? 'visible' : 'hide'}
-            style={styles.wrapper}
-            className="interface-wrapper"
-            id="prevent-click"
-        >
-            <InfoOverlay visible={visible} />
-        </motion.div>
-    ) : (
-        <></>
-    );
-};
-
-const vars = {
-    visible: {
-        opacity: 1,
-        x: 0,
-        transition: {
-            duration: 0.5,
-            delay: 0.3,
-            ease: 'easeOut',
-        },
-    },
-    hide: {
-        x: -32,
-        opacity: 0,
-        transition: {
-            duration: 0.3,
-            ease: 'easeOut',
-        },
-    },
-};
-
-interface StyleSheetCSS {
-    [key: string]: React.CSSProperties;
-}
-
-const styles: StyleSheetCSS = {
-    wrapper: {
-        width: '100%',
-        display: 'flex',
-        position: 'absolute',
-        boxSizing: 'border-box',
-    },
+    return !loading && introDone ? (
+        <InfoOverlay visible={!inMonitor && !inDrawer} controlsVisible={!inMonitor} />
+    ) : null;
 };
 
 export default InterfaceUI;
