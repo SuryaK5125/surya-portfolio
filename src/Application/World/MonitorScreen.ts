@@ -24,7 +24,7 @@ const GLASS_OFFSET = 0.6;
 const DESKTOP_SRC = 'desktop/';
 
 // Input events the desktop bridge (src/desktop/bridge.ts) may forward.
-const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup'];
+const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup', 'portfolio-leave'];
 const MAX_KEY_LENGTH = 32;
 
 type BridgeMessage = {
@@ -316,6 +316,8 @@ export default class MonitorScreen extends EventEmitter {
         window.addEventListener('message', (event) => {
             const message = validateBridgeMessage(event, iframe);
             if (!message) return;
+            // Escape inside the desktop with nothing left for it to close
+            if (message.type === 'portfolio-leave') { this.leaveMonitor(); return; }
 
             const evt = new CustomEvent(message.type, {
                 bubbles: true,

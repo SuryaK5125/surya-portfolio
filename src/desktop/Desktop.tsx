@@ -136,11 +136,16 @@ const Desktop: React.FC = () => {
         return () => window.removeEventListener('resize', onResize);
     }, [getBounds]);
 
-    // Escape closes the start menu
+    // Escape closes the start menu; with nothing open it asks the 3D scene
+    // to step back from the laptop (focus is inside this frame after a click,
+    // so the scene's own Escape listener never sees the key).
     useEffect(() => {
-        if (!menuOpen) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setMenuOpen(false);
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (menuOpen) { setMenuOpen(false); return; }
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'portfolio-leave' }, window.location.origin);
+            }
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
