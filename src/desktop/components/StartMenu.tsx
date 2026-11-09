@@ -18,7 +18,7 @@ const descriptions: Record<AppId, string> = {
     contact: 'Get in touch',
     music: 'My favourite albums',
     wallpapers: 'Change the desktop background',
-    credits: 'The making of this portfolio',
+    credits: 'What I made, and who I borrowed from',
 };
 
 const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
@@ -63,7 +63,7 @@ const StartMenu: React.FC<StartMenuProps> = ({ owner, onOpen }) => {
                     <hr />
                     <button onClick={() => onOpen('wallpapers')}>Wallpapers</button>
                     <button onClick={() => onOpen('contact')}>Contact</button>
-                    <button onClick={() => onOpen('credits')}>About this site</button>
+                    <button onClick={() => onOpen('credits')}>Credits</button>
                 </div>
 
             </aside>

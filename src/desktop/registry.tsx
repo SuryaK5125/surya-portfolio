@@ -139,9 +139,9 @@ const ALL_APPS: AppDef[] = [
     },
     {
         id: 'credits',
-        title: 'About this site',
+        title: 'Credits',
         Icon: InfoIcon,
-        size: { w: 520, h: 460 },
+        size: { w: 680, h: 580 },
         Component: CreditsApp,
         onDesktop: false,
     },
