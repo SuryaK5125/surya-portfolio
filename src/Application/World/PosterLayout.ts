@@ -57,10 +57,11 @@ const topBottom = centreBottom + A4.height + STACK_GAP;
 const leftX = -1060;
 const leftTop = centreBottom + A4.height + STACK_GAP;
 
-// Right pair: two A4 video-game posters side by side, level with the car
-// row, past its right end towards the desk's right edge (desk maxX ≈ 727). Left edge sits
-// about 140 mm from the M3 poster.
+// Right pair: two A4 video-game posters side by side, vertically centred
+// between the car row's bottom and the Star Destroyer's top. The left edge
+// stays about 140 mm from the M3 poster.
 const rightX = 700;
+const rightBottom = (centreBottom + topBottom + STAR_DESTROYER.height - A4.height) / 2;
 
 export const POSTERS: PosterDef[] = [
     { id: 'f40', file: 'f40.jpg', paper: A4, x: -rowStep, bottom: centreBottom },
@@ -71,8 +72,8 @@ export const POSTERS: PosterDef[] = [
     { id: 'blue-orchid', file: 'blue-orchid.jpg', paper: A4, x: leftX, bottom: leftTop },
     { id: 'tsubaki', file: 'tsubaki.jpg', paper: A4, x: leftX, bottom: centreBottom },
 
-    { id: 'gos-game', file: 'gos-game.jpg', paper: A4, x: rightX - rowStep / 2, bottom: centreBottom },
-    { id: 'resident-evil-4', file: 'resident-evil-4.jpg', paper: A4, x: rightX + rowStep / 2, bottom: centreBottom },
+    { id: 'gos-game', file: 'gos-game.jpg', paper: A4, x: rightX - rowStep / 2, bottom: rightBottom },
+    { id: 'resident-evil-4', file: 'resident-evil-4.jpg', paper: A4, x: rightX + rowStep / 2, bottom: rightBottom },
 ];
 
 /** Gap between paper and wall: lets the key light cast a soft contact shadow */
