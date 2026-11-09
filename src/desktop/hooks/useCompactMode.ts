@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const COMPACT_QUERY = '(max-width: 700px)';
+const COMPACT_QUERY = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 
 /** True on phone-sized viewports, or when forced with ?mode=compact. */
 export function useCompactMode(): boolean {

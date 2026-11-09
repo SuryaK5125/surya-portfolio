@@ -161,6 +161,8 @@ export default class MonitorScreen extends EventEmitter {
     camera: Camera;
     frame: ScreenFrame;
     cssSize: { w: number; h: number };
+    private iframe: HTMLIFrameElement;
+    private screenContainer: HTMLDivElement;
     group: THREE.Group;
     prevInComputer = false;
     monitorActive = false;
@@ -199,6 +201,14 @@ export default class MonitorScreen extends EventEmitter {
         this.createDimmer();
 
         this.camera.setScreenFrame(frame);
+        // Reuse the same iframe (and its state) in a readable phone viewport.
+        // Moving a live iframe between parents reloads it in many browsers, so
+        // promote its CSS3D wrapper with CSS instead of reparenting the frame.
+        const updateSurface = () => this.updateMobileSurface();
+        document.addEventListener('enterMonitor', updateSurface);
+        document.addEventListener('leftMonitor', updateSurface);
+        window.addEventListener('resize', updateSurface);
+        window.visualViewport?.addEventListener('resize', updateSurface);
     }
 
     initializeScreenEvents() {
@@ -317,8 +327,8 @@ export default class MonitorScreen extends EventEmitter {
             if (message.type === 'mousemove') {
                 const { top, left, width, height } =
                     iframe.getBoundingClientRect();
-                const widthRatio = width / this.cssSize.w;
-                const heightRatio = height / this.cssSize.h;
+                const widthRatio = width / iframe.clientWidth;
+                const heightRatio = height / iframe.clientHeight;
 
                 // @ts-ignore
                 evt.clientX = Math.round(
@@ -344,11 +354,14 @@ export default class MonitorScreen extends EventEmitter {
         const { w, h } = this.cssSize;
 
         const container = document.createElement('div');
+        this.screenContainer = container;
+        container.className = 'laptop-desktop-surface';
         container.style.width = w + 'px';
         container.style.height = h + 'px';
         container.style.background = '#000';
 
         const iframe = document.createElement('iframe');
+        this.iframe = iframe;
 
         // Bubble validated desktop input events into the main application, so
         // we can affect the camera. Registered once; sound uses a separate semantic channel.
@@ -455,6 +468,15 @@ export default class MonitorScreen extends EventEmitter {
         this.dimmer.renderOrder = 4;
         this.dimmer.position.z = GLASS_OFFSET + 0.1;
         this.group.add(this.dimmer);
+    }
+
+    private updateMobileSurface() {
+        const active = this.monitorActive && window.matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)').matches;
+        document.body.style.setProperty('--mobile-viewport-height', `${window.visualViewport?.height || window.innerHeight}px`);
+        document.body.classList.toggle('mobile-desktop-active', active);
+        this.screenContainer.classList.toggle('is-mobile-desktop', active);
+        this.iframe.style.width = active ? '100%' : this.cssSize.w + 'px';
+        this.iframe.style.height = active ? '100%' : this.cssSize.h + 'px';
     }
 
     update() {

@@ -371,3 +371,57 @@ br {
     .scene-introduction, .scene-utilities { transition: none; }
 
 }
+
+/* Mobile utilities and help share the existing restrained scene labels. */
+.scene-help-trigger { min-width: 32px; font-size: 15px !important; }
+.scene-help {
+    position: absolute; right: 0; bottom: calc(100% + 10px);
+    width: 340px; max-width: calc(100vw - 28px); max-height: min(540px, 70dvh);
+    box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+    padding: 12px 14px 14px; border: 1px solid #d9e3de70;
+    background: #202b2bf5; color: #f2f4f0; font: 12px/1.5 "Courier New", monospace;
+    text-shadow: none; text-align: left;
+}
+.scene-help header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.scene-help strong { font-size: 13px; font-weight: 400; }
+.scene-help header button { min-width: 44px; min-height: 44px; margin: -8px -10px -4px 0; border: 0; background: transparent; font-size: 20px; }
+.scene-help dl { margin: 10px 0 0; }
+.scene-help dt { margin-top: 10px; color: #bbc7c1; }
+.scene-help dd { margin: 2px 0 0; }
+.scene-touch-actions { display: none; }
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-introduction { bottom: calc(76px + env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); }
+    .scene-utilities { right: max(14px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .scene-utilities > button { min-width: 44px; min-height: 44px; }
+    .scene-touch-actions {
+        pointer-events: auto; position: absolute; left: max(16px, env(safe-area-inset-left));
+        bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 4px;
+    }
+    .scene-touch-actions button {
+        min-height: 44px; padding: 6px 9px; border: 1px solid #d9e3de50; border-radius: 0;
+        background: #202b2be6; color: #f5f5f2; font: 11px/1.4 "Courier New", monospace;
+    }
+    .scene-touch-actions button:focus-visible { outline: 1px dotted white; outline-offset: -3px; }
+    .scene-hint { bottom: calc(144px + env(safe-area-inset-bottom)); font-size: 12px; }
+    #drawer-controls { left: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); }
+    #drawer-controls button { min-height: 44px; font-size: 12px; }
+    #drawer-controls > span { font-size: 11px; }
+    #cubing-records { width: 238px; }
+    .cubing-records-header strong, .cubing-records-format, #cubing-records dt { font-size: 12px; }
+    .cubing-records-header button { flex-basis: 44px; width: 44px; height: 44px; }
+    .cubing-records-format { display: inline-flex; align-items: center; min-height: 44px; }
+    .scene-back { top: max(4px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); transform: none; flex-direction: row; gap: 4px; width: auto; min-width: 72px; min-height: 44px; padding: 6px 10px; animation: none; }
+}
+/* Keep the iframe alive: override only its CSS3D ancestors during phone focus. */
+body.mobile-desktop-active #css { position: fixed; inset: 0; z-index: 15; background: #202b2b; }
+body.mobile-desktop-active #css > div { perspective: none !important; }
+body.mobile-desktop-active #css > div > div { transform: none !important; }
+.laptop-desktop-surface.is-mobile-desktop {
+    position: fixed !important; left: 0 !important; top: max(52px, calc(env(safe-area-inset-top) + 48px)) !important;
+    width: 100vw !important; height: calc(var(--mobile-viewport-height, 100dvh) - max(52px, calc(env(safe-area-inset-top) + 48px))) !important;
+    transform: none !important; transform-origin: 0 0 !important;
+}
+body.mobile-desktop-active .scene-hint { display: none; }
+@media (max-width: 360px) {
+    .scene-touch-actions button { padding-inline: 6px; font-size: 10px; }
+}

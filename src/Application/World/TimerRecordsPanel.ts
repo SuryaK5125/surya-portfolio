@@ -50,7 +50,7 @@ export default class TimerRecordsPanel {
         trigger.addEventListener('blur', blur); panel.addEventListener('focusout', blur);
         panel.addEventListener('pointerenter', () => { this.overPanel = true; this.cancelHide(); });
         panel.addEventListener('pointerleave', () => { this.overPanel = false; this.scheduleHide(); });
-        document.addEventListener('mousedown', (event) => {
+        document.addEventListener('pointerdown', (event) => {
             if (!panel.hidden && !panel.contains(event.target as Node) && event.target !== trigger) this.hide();
         }, true);
         // Consume Escape first: dismissing records should not also close the drawer.

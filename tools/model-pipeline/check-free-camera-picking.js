@@ -36,9 +36,9 @@ function run(aspect){
  const actions=[],drawer={front,timer,open:false,recordsPanel:{show(){actions.push('records');},hide(){}},setOpen(open,event,focus=true){actions.push({open,focus});this.open=open;if(focus)camera.transition(open?keys.DRAWER:keys.DESK);}};
  const screen={monitorActive:false,group:new THREE.Group()};
  camera.application={world:{laptop:{model:laptop},monitorScreen:screen,deskAndChair:{drawer}}};
- camera.setMonitorListeners();camera.setFreeCamPicking();
+ camera.setMonitorListeners();camera.setFreeCamPicking();camera.setTouchPicking();
  function free(open=false){TWEEN.removeAll();drawer.open=open;screen.monitorActive=false;camera.freeCam=true;camera.currentKeyframe=keys.ORBIT_CONTROLS_START;camera.targetKeyframe=undefined;camera.introPlaying=false;camera.orbitControls.enabled=true;camera.instance.position.set(0,150,900);camera.instance.lookAt(0,0,0);camera.instance.updateMatrixWorld(true);camera.position.copy(camera.instance.position);camera.focalPoint.set(0,0,0);webgl.style.pointerEvents='auto';actions.length=0;}
- function at(object){scene.updateMatrixWorld(true);const point=object.getWorldPosition(new THREE.Vector3()).project(camera.instance);return {clientX:(point.x+1)*camera.sizes.width/2,clientY:(1-point.y)*camera.sizes.height/2};}
+ function at(object){scene.updateMatrixWorld(true);camera.instance.updateMatrixWorld(true);const point=object.getWorldPosition(new THREE.Vector3()).project(camera.instance);return {clientX:(point.x+1)*camera.sizes.width/2,clientY:(1-point.y)*camera.sizes.height/2};}
  function click(object){const point=at(object);dispatch('pointerdown',{...point});dispatch('pointerup',{...point});dispatch('click',{...point});}
  function settle(ms){TWEEN.update(TWEEN.now()+ms+20);TWEEN.removeAll();camera.update();}
  free();click(front);
@@ -62,6 +62,25 @@ function run(aspect){
  free();click(laptop);assert(camera.freeCam&&!actions.length,'selection passed through foreground geometry');
  blocker.visible=false;click(laptop);assert(!camera.freeCam&&camera.targetKeyframe===keys.MONITOR,'hidden geometry blocked laptop selection');settle(2000);
  scene.remove(blocker);
+ // Normal scene touch uses release coordinates and rejects drag/pinch/cancel.
+ function touch(object,kind='tap') {
+   const p=at(object),event={...p,pointerType:'touch',pointerId:1,isPrimary:true};
+   dispatch('pointerdown',{...event});
+   assert(!actions.length,'touch activated on pointerdown');
+   if(kind==='drag') {dispatch('pointermove',{...event,clientX:p.clientX+25});dispatch('pointermove',{...event});}
+   if(kind==='pinch') dispatch('pointerdown',{...event,pointerId:2,isPrimary:false});
+   if(kind==='cancel') dispatch('pointercancel',{...event});
+   dispatch('pointerup',{...event});
+ }
+ for(const kind of ['drag','pinch','cancel']) {
+   free();camera.freeCam=false;camera.currentKeyframe=keys.DESK;
+   touch(laptop,kind);assert(!actions.length&&!screen.monitorActive,'touch gesture selected laptop');
+ }
+ free();camera.freeCam=false;camera.currentKeyframe=keys.DESK;
+ touch(front);assert(drawer.open&&camera.targetKeyframe===keys.DRAWER);settle(1000);
+ actions.length=0;touch(laptop);assert(!drawer.open&&screen.monitorActive&&camera.targetKeyframe===keys.MONITOR);
+ assert.deepEqual(actions,[{open:false,focus:false}],'touch laptop handoff competed with drawer camera');settle(2000);
+ camera.trigger('leftMonitor');settle(1000);assert.equal(camera.currentKeyframe,keys.DESK);
  // State handoff uses the actual live orbit pose, even when the last frame's
  // interpolated position differs, and resize keeps the same picking mapping.
  free();camera.position.set(0,0,0);click(front);assert(camera.position.equals(camera.instance.position));settle(1000);
@@ -71,4 +90,4 @@ function run(aspect){
 }
 for(const aspect of [16/9,390/844])run(aspect);
 TWEEN.removeAll();delete global.document;
-console.log('PASS: real Free Camera rays select drawer, laptop and timer; smooth focus/UI reset and desk return; drags, multi-touch, cancellation, overlays, right-click and occlusion respected at desktop/mobile ratios');
+console.log('PASS: real Free Camera rays select drawer, laptop and timer; smooth focus/UI reset and desk return; drags, multi-touch, cancellation, overlays, right-click and occlusion respected at desktop/mobile ratios; normal touch taps activate on release and preserve drawer-to-laptop navigation');

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import FreeCamToggle from './FreeCamToggle';
 import MuteToggle from './MuteToggle';
+import SceneHelp from './SceneHelp';
 import { INTRO_NAME, INTRO_DETAIL, INTRO_LENGTH, initialIntroCount, completeIntroReveal, startIntroReveal } from '../IntroReveal';
 
 // Screen readers receive the complete lines; the visual labels grow one
@@ -35,7 +36,7 @@ const InfoOverlay: React.FC<{ visible: boolean; controlsVisible: boolean }> = ({
             <TypedLine className="scene-introduction-detail" text={INTRO_DETAIL} count={Math.max(0, count - INTRO_NAME.length)} />
         </aside>
         <nav className="scene-utilities" aria-label="Scene controls" aria-hidden={!controlsVisible}>
-            <MuteToggle /><FreeCamToggle />
+            <MuteToggle /><FreeCamToggle /><SceneHelp available={controlsVisible} />
         </nav>
     </>;
 };

@@ -61,6 +61,7 @@ export default class Camera extends EventEmitter {
 
     /** True while the opening flight is playing (any input skips it). */
     introPlaying = false;
+    private touchMouseUntil = 0;
 
     constructor() {
         super();
@@ -87,6 +88,7 @@ export default class Camera extends EventEmitter {
 
         document.addEventListener('mousedown', (event) => {
             const target = event.target as HTMLElement;
+            if (Date.now() < this.touchMouseUntil && !target.closest?.('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe')) return;
             const fromOverlay = !!(target.closest && target.closest('#ui, #ui-interactive'));
             // Any click in the scene during the opening flight skips it.
             if (this.introPlaying && !fromOverlay) {
@@ -115,6 +117,10 @@ export default class Camera extends EventEmitter {
         // Keyboard skip for the opening flight. Forwarded desktop keys are
         // CustomEvents flagged inComputer and never reach this branch.
         document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && this.freeCam) {
+                UIEventBus.dispatch('freeCamToggle', false);
+                return;
+            }
             if (!this.introPlaying || (event as KeyboardEvent & { inComputer?: boolean }).inComputer) return;
             if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -128,6 +134,12 @@ export default class Camera extends EventEmitter {
         this.setMonitorListeners();
         this.setFreeCamListeners();
         this.setFreeCamPicking();
+        this.setTouchPicking();
+        UIEventBus.on('requestSceneFocus', (hit: 'laptop' | 'drawer') => {
+            const key = this.targetKeyframe || this.currentKeyframe;
+            if (this.introPlaying || ![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER].includes(key as CameraKey)) return;
+            this.activateTouchHit(hit);
+        });
     }
 
     /**
@@ -372,6 +384,52 @@ export default class Camera extends EventEmitter {
         });
     }
 
+    /** Tap on release, never on a drag, pinch, cancelled gesture or UI. */
+    private setTouchPicking() {
+        let down: { id: number; x: number; y: number; moved: boolean } | null = null;
+        const isUI = (event: Event) => (event.target as HTMLElement)?.closest?.('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe');
+        document.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'touch' || isUI(event)) return;
+            this.touchMouseUntil = Date.now() + 900;
+            if (!event.isPrimary) { down = null; return; }
+            down = !this.freeCam ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false } : null;
+        }, true);
+        document.addEventListener('pointermove', event => {
+            if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 8) down.moved = true;
+        });
+        document.addEventListener('pointercancel', () => { down = null; });
+        document.addEventListener('pointerup', event => {
+            if (event.pointerType !== 'touch' || isUI(event)) return;
+            this.touchMouseUntil = Date.now() + 900;
+            const gesture = down; down = null;
+            if (!gesture || gesture.id !== event.pointerId || gesture.moved || Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 8 || this.freeCam) return;
+            if (this.introPlaying) { this.skipIntro(); return; }
+            const key = this.targetKeyframe || this.currentKeyframe;
+            if (![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER].includes(key as CameraKey)) return;
+            const hit = this.freeCamHit(event.clientX, event.clientY);
+            if (hit) this.activateTouchHit(hit, event);
+        });
+        // Block only compatibility mouse events from scene touch gestures.
+        // UI buttons, iframe scrolling and native mouse input retain their path.
+        document.addEventListener('mousedown', event => {
+            if (Date.now() < this.touchMouseUntil && !isUI(event)) event.stopImmediatePropagation();
+        }, true);
+    }
+
+    private activateTouchHit(hit: 'drawer' | 'laptop' | 'timer', input?: Event) {
+        const world = this.application.world;
+        if (!world?.deskAndChair || !world.monitorScreen) return;
+        const drawer = world.deskAndChair.drawer;
+        if (hit === 'laptop') {
+            if (drawer.open) drawer.setOpen(false, input, false);
+            world.monitorScreen.monitorActive = true;
+            this.trigger('enterMonitor');
+        } else {
+            drawer.setOpen(hit === 'timer' || !drawer.open, input);
+            if (hit === 'timer') drawer.recordsPanel.show('click');
+        }
+    }
+
     setPostLoadTransition() {
         UIEventBus.on('loadingScreenDone', (detail?: { skipIntro?: boolean }) => {
             this.playIntro(!!(detail && detail.skipIntro));
@@ -410,7 +468,6 @@ export default class Camera extends EventEmitter {
         );
         this.orbitControls.dampingFactor = 0.05;
         this.orbitControls.maxPolarAngle = Math.PI / 2;
-        this.orbitControls.minDistance = CAMERA.orbit.minDistance;
         this.orbitControls.maxDistance = CAMERA.orbit.maxDistance;
         this.updateOrbitLimits();
 
@@ -419,6 +476,9 @@ export default class Camera extends EventEmitter {
 
     /** Keep the full frustum on the sweep, including wide Free Camera views. */
     private updateOrbitLimits() {
+        // Phone pinch zoom stops outside furniture; inspect via object taps.
+        const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+        this.orbitControls.minDistance = phone ? 1400 : CAMERA.orbit.minDistance;
         const halfHorizontal = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.instance.fov / 2)) * this.instance.aspect);
         const limit = Math.max(0, Math.min(CAMERA.orbit.maxAzimuth, Math.PI / 2 - halfHorizontal - THREE.MathUtils.degToRad(10)));
         this.orbitControls.minAzimuthAngle = -limit;

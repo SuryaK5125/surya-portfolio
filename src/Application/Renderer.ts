@@ -68,6 +68,9 @@ export default class Renderer {
     }
 
     update() {
+        // The mobile desktop covers the scene completely; avoid drawing the
+        // hidden WebGL/CSS3D room while visitors read apps. State stays live.
+        if (document.body.classList.contains('mobile-desktop-active')) return;
         this.instance.render(this.scene, this.camera.instance);
         this.cssInstance.render(this.cssScene, this.camera.instance);
     }

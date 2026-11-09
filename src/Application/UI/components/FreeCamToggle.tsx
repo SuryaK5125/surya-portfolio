@@ -5,8 +5,13 @@ const FreeCamToggle: React.FC = () => {
     const [active, setActive] = useState(false);
     useEffect(() => {
         const focused = () => setActive(false);
+        const changed = (event: CustomEvent<boolean>) => setActive(event.detail);
         document.addEventListener('freeCamFocus', focused);
-        return () => document.removeEventListener('freeCamFocus', focused);
+        document.addEventListener('freeCamToggle', changed as EventListener);
+        return () => {
+            document.removeEventListener('freeCamFocus', focused);
+            document.removeEventListener('freeCamToggle', changed as EventListener);
+        };
     }, []);
     const toggle = () => {
         setActive(!active);
