@@ -2115,3 +2115,11 @@ h2, h3 {
 @media (prefers-reduced-motion: reduce) {
     .dsk-root .dsk-balloon, .dsk-toast { animation: none; }
 }
+
+/* Phone resume: page images (mobile browsers can't embed a PDF) */
+.doc-images { display: grid; gap: 12px; }
+.doc-images a { display: block; }
+.doc-images img {
+    display: block; width: 100%; height: auto; background: #fff;
+    box-shadow: 0 1px 4px #0003, 0 0 0 1px #0000001a;
+}

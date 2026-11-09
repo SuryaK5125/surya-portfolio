@@ -13,6 +13,7 @@ const ResumeApp: React.FC = () => {
     const { compact } = useContext(DesktopContext);
     const href = safeUrl(resume.file);
     const fileName = resume.file ? resume.file.split('/').pop() : 'resume.pdf';
+    const pages = (resume.pages || []).map((page) => safeUrl(page)).filter(Boolean) as string[];
 
     return (
         <div className="doc-app">
@@ -69,6 +70,19 @@ const ResumeApp: React.FC = () => {
                         src={`${href}#view=FitH`}
                         title={`${profile.name} resume (PDF)`}
                     />
+                ) : href && pages.length ? (
+                    <div className="doc-images">
+                        {pages.map((src, i) => (
+                            <a key={src} href={href} target="_blank" rel="noopener noreferrer">
+                                <img
+                                    src={src}
+                                    alt={i === 0 ? `${profile.name} resume, page ${i + 1}` : `Resume page ${i + 1}`}
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </a>
+                        ))}
+                    </div>
                 ) : (
                     <article className="doc-page" aria-label="Resume placeholder">
                         <h2>{profile.name}</h2>

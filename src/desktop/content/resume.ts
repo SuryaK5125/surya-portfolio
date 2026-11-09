@@ -4,6 +4,9 @@ export const resume: Resume = {
     // Public copy of Surya_Kalimuthu_SWE.pdf with phone number, email and
     // PDF metadata removed.
     file: 'resume.pdf',
+    // Rendered from resume.pdf at 200 dpi for phones, which can't embed PDFs.
+    // Re-render it whenever the PDF changes.
+    pages: ['resume-page-1.png'],
 
     updated: 'October 2026',
 

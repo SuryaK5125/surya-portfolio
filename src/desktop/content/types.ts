@@ -109,6 +109,8 @@ export type Contact = {
 export type Resume = {
     /** Path relative to /desktop/, e.g. 'resume.pdf' for static/desktop/resume.pdf. null = not added yet. */
     file: string | null;
+    /** Page images of the same PDF, shown where browsers can't embed a PDF (phones). */
+    pages?: string[];
     /** Free text such as 'January 2027'. */
     updated: string | null;
     skills: string[];
