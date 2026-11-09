@@ -143,7 +143,7 @@ const ALL_APPS: AppDef[] = [
         Icon: InfoIcon,
         size: { w: 680, h: 580 },
         Component: CreditsApp,
-        onDesktop: false,
+        onDesktop: true,
     },
 ];
 
