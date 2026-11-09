@@ -9,6 +9,8 @@ type SoundWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } };
 
 const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+/** Overall level: clearly audible on laptop speakers, still quiet UI feedback. */
+const MASTER_GAIN = 0.55;
 
 /**
  * One shared audio context for the scene and its same-origin desktop.
@@ -36,7 +38,20 @@ export default class AudioManager {
         document.addEventListener('visibilitychange', this.onVisibility);
         window.addEventListener('message', this.onDesktopSound);
         window.addEventListener('pagehide', this.onPageHide);
+        // Scene feedback: real button presses, and stepping into/out of the laptop
+        document.addEventListener('click', this.onButtonClick, true);
+        document.addEventListener('enterMonitor', this.onEnterMonitor);
+        document.addEventListener('leftMonitor', this.onLeftMonitor);
     }
+
+    private onButtonClick = (event: Event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        const button = event.target.closest('button, [role="button"]') as HTMLButtonElement | null;
+        if (!button || button.disabled) return;
+        this.play('tap');
+    };
+    private onEnterMonitor = () => this.play('tap');
+    private onLeftMonitor = () => this.play('dismiss');
 
     private publish() {
         document.dispatchEvent(new CustomEvent('soundState', { detail: this.muted }));
@@ -89,7 +104,7 @@ export default class AudioManager {
             Promise.resolve(resumed).then(() => {
                 if (generation !== this.generation || this.muted) return;
                 if (context.state !== 'running') { this.muted = true; this.publish(); return; }
-                this.master!.gain.setValueAtTime(0.2, context.currentTime);
+                this.master!.gain.setValueAtTime(MASTER_GAIN, context.currentTime);
             }).catch(() => {
                 if (generation !== this.generation) return;
                 this.muted = true; this.silence(); this.publish();
@@ -174,6 +189,9 @@ export default class AudioManager {
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('message', this.onDesktopSound);
         window.removeEventListener('pagehide', this.onPageHide);
+        document.removeEventListener('click', this.onButtonClick, true);
+        document.removeEventListener('enterMonitor', this.onEnterMonitor);
+        document.removeEventListener('leftMonitor', this.onLeftMonitor);
         this.master?.disconnect();
         if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
     }

@@ -71,7 +71,7 @@ async function run() {
     s.toggle(false); await flush();
     assert.equal(s.contexts.length, 1); assert.equal(s.sources().length, 0, 'enable must be silent');
     const c = s.contexts[0], master = c.nodes[0];
-    assert.equal(master.gain.value, 0.2); assert.equal(states.at(-1), false);
+    assert.equal(master.gain.value, 0.55); assert.equal(states.at(-1), false);
     s.scene('drawer-open'); assert.equal(s.sources().length, 2);
     const slide = s.sources().slice();
     s.scene('drawer-open'); assert.equal(s.sources().length, 2, 'rate limiting failed');
