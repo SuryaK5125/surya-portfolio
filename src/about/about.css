@@ -362,7 +362,7 @@ a:focus-visible {
     font-size: 13.5px;
     font-style: italic;
     line-height: 1.45;
-    text-align: left;
+    text-align: center;
 }
 .ab-figure figcaption b {
     color: var(--ab-ink);
