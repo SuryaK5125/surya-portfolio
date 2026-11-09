@@ -99,6 +99,10 @@ export function createStudioSweep() {
     const material = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         roughness: 0.94, metalness: 0, vertexColors: true,
+        // The neutral room environment is shadowless and uniform; on this large
+        // matte surface it flattened the whole wall. Keep a little of it so the
+        // sage stays airy, and let the key light shape the wall instead.
+        envMapIntensity: 0.26,
     });
     const sweep = new THREE.Mesh(geometry, material);
     sweep.name = 'SeamlessStudioSweep';

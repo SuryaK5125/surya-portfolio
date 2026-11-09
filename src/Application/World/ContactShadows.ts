@@ -122,11 +122,11 @@ export default class ContactShadows {
         // Desk-top objects: tight contact + wider soft falloff
         const onDesk: [THREE.Object3D | undefined | null, number, number][] = [
             // [object, contact strength, spread strength]
-            [world.laptop?.model, 0.32, 0.12],
-            [world.speakers?.left, 0.36, 0.14],
-            [world.speakers?.right, 0.36, 0.14],
-            [world.porsche?.model, 0.28, 0.11],
-            [scene.getObjectByName('BloodyV7Mouse'), 0.3, 0.12],
+            [world.laptop?.model, 0.4, 0.14],
+            [world.speakers?.left, 0.46, 0.17],
+            [world.speakers?.right, 0.46, 0.17],
+            [world.porsche?.model, 0.38, 0.13],
+            [scene.getObjectByName('BloodyV7Mouse'), 0.36, 0.13],
         ];
         for (const [object, contact, spread] of onDesk) {
             if (object) this.addFootprint(footprintOf(object), deskY, contact, spread, 1.6, deskTop);
@@ -137,7 +137,7 @@ export default class ContactShadows {
         if (headphones) {
             const f = footprintOf(headphones);
             const s = Math.max(f.width, f.depth);
-            this.addFootprint({ ...f, width: s * 0.9, depth: s * 0.9 }, deskY, 0.25, 0.1, 1.6, deskTop);
+            this.addFootprint({ ...f, width: s * 0.9, depth: s * 0.9 }, deskY, 0.32, 0.12, 1.6, deskTop);
         }
 
         // Floor: under the desk (its legs and the dark space beneath it)
@@ -147,8 +147,8 @@ export default class ContactShadows {
         this.addFootprint(
             { x: (top.minX + top.maxX) / 2, z: (top.minZ + top.maxZ) / 2, width: deskWidth * 0.96, depth: deskDepth * 0.9 },
             FLOOR_Y,
-            0.24,
-            0.09,
+            0.3,
+            0.11,
             1.25,
             floorClip
         );
@@ -158,7 +158,7 @@ export default class ContactShadows {
         if (chair) {
             const f = footprintOf(chair);
             const s = Math.min(f.width, f.depth) * 0.95;
-            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.24, 0.10, 1.6, floorClip);
+            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.3, 0.12, 1.6, floorClip);
         }
         this.addFloorContacts([world.deskAndChair?.group, chair].filter(Boolean) as THREE.Object3D[]);
     }
@@ -185,7 +185,7 @@ export default class ContactShadows {
             patches.push(...local);
         }
         if (!patches.length) return;
-        const feet = new THREE.InstancedMesh(UNIT_PLANE, shadowMaterial(getSoftBox(), .22), patches.length);
+        const feet = new THREE.InstancedMesh(UNIT_PLANE, shadowMaterial(getSoftBox(), .28), patches.length);
         const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
         patches.forEach((patch, index) => {
             const centre = patch.getCenter(new THREE.Vector3()), size = patch.getSize(new THREE.Vector3());

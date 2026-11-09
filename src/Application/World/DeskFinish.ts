@@ -34,7 +34,9 @@ export function deskMaterials(): DeskMaterials {
         bumpMap: walnut.bump,
         bumpScale: 0.6,
         roughnessMap: walnut.roughness,
-        roughness: 1,
+        // Scales the map (~0.46) to a softer satin, so the key and screen light
+        // spread across the grain instead of forming a bright hotspot.
+        roughness: 1.18,
         metalness: 0,
         clearcoat: 0.3,
         clearcoatRoughness: 0.34,
