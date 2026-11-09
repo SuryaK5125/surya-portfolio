@@ -29,8 +29,8 @@ const SceneHelp: React.FC<{ available: boolean }> = ({ available }) => {
                 <dt>Explore</dt><dd>Free camera: drag to look around; scroll or pinch to zoom.</dd>
                 <dt>Enter</dt><dd>Click/tap the laptop for the desktop, or the top drawer to open it.</dd>
                 <dt>Return</dt><dd>Use Desk, Close drawer or Esc to leave a focused view. Free camera’s Exit camera returns to the scene.</dd>
-                <dt>Theme</dt><dd>A small pixel Steve sits above the desktop’s bottom-right taskbar. Select him for the hidden keyboard sequence, or a theme switch on touch devices.</dd>
-                <dt>Saved here</dt><dd>Some desktop preferences, including the Minecraft theme, persist locally on this device. No account or login.</dd>
+                <dt>Saved here</dt><dd>Some desktop preferences persist locally on this device. No account or login.</dd>
+                <dt>One more thing</dt><dd>There might be a Steve above the date, or something like that. I wonder what would happen if you clicked him.</dd>
             </dl>
         </section>}
     </>;

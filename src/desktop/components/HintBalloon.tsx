@@ -4,7 +4,7 @@ const HintBalloon: React.FC<{ onClose: () => void; touch: boolean; onChangeTheme
     ({ onClose, touch, onChangeTheme, theme }) => (
         <section id="theme-discovery" className="dsk-balloon" role="dialog" aria-label="Hidden desktop theme">
             <button type="button" className="dsk-balloon-close" aria-label="Dismiss theme hint" onClick={onClose}>×</button>
-            <strong className="dsk-balloon-title">Another theme is hidden here.</strong>
+            <strong className="dsk-balloon-title">A theme might be hidden here, or something like that?</strong>
             {touch ? <>
                 <p>Try the Minecraft-inspired desktop theme.</p>
                 <button type="button" className="dsk-button" onClick={onChangeTheme}>
