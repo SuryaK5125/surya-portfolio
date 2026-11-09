@@ -66,4 +66,11 @@ export const wallpapers: Wallpaper[] = [
         src: 'wallpapers/img6.jpg',
         credit: 'Windows 7 stock wallpaper (Img6), supplied by Surya K',
     },
+    {
+        id: 'sky-turtle',
+        title: 'Sky Turtle',
+        kind: 'image',
+        src: 'wallpapers/img1.jpg',
+        credit: 'Illustrated wallpaper (Img1), supplied by Surya K; artist and licence not recorded',
+    },
 ];
