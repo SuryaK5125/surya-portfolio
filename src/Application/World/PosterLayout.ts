@@ -53,8 +53,8 @@ const centreBottom = 175;
 const rowStep = A4.width + SIDE_GAP;
 const topBottom = centreBottom + A4.height + STACK_GAP;
 
-// Left stack: two A4 flower posters, one above the other, past the headphones.
-const leftX = -1060;
+// Left stack: two A4 flower posters, one above the other, hung behind the headphones (x -835).
+const leftX = -840;
 const leftTop = centreBottom + A4.height + STACK_GAP;
 
 // Right pair: two A4 video-game posters side by side, vertically centred
