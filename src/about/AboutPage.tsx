@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { profile } from '../desktop/content/profile';
 import { contact } from '../desktop/content/contact';
-import { resume } from '../desktop/content/resume';
 import type { Photo } from '../desktop/content/types';
 
 /**
@@ -127,19 +126,9 @@ const Para: React.FC<{ text: string }> = ({ text }) => (
     <p className={/^\[.*\]$/.test(text.trim()) ? 'ab-draft' : undefined}>{text}</p>
 );
 
-const DocumentGlyph: React.FC = () => (
-    <svg className="ab-resume-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-        <path d="M9 3h16l7 7v27H9z" fill="#fff" stroke="#5a7fa3" strokeWidth="1.4" />
-        <path d="M25 3v7h7" fill="#dbe8f4" stroke="#5a7fa3" strokeWidth="1.4" />
-        <path d="M13 15h14M13 19h14M13 23h14M13 27h9" stroke="#8aa7c2" strokeWidth="1.6" />
-        <path d="M22 28l5 5 8-11" fill="none" stroke="#2f8a3c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
-
 const AboutPage: React.FC = () => {
     useDesktopTheme();
     const { name, headline, intro, photo, story = [] } = profile;
-    const resumeUrl = desktopAsset(resume.file);
     const link = (label: string) =>
         external((contact.links.find((l) => l.label === label) || { url: null }).url);
     const github = link('GitHub');
@@ -186,18 +175,6 @@ const AboutPage: React.FC = () => {
                     {intro.map((p, i) => (
                         <Para key={i} text={p} />
                     ))}
-
-                    {resumeUrl && (
-                        <div className="ab-resume">
-                            <DocumentGlyph />
-                            <div>
-                                <h3>Looking for my resume?</h3>
-                                <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
-                                    Click here to open it
-                                </a>
-                            </div>
-                        </div>
-                    )}
                 </section>
 
                 {story.map((chapter, i) => {

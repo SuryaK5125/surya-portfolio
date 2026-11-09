@@ -250,9 +250,9 @@ br {
 #drawer-controls[hidden], #cubing-records[hidden] { display: none; }
 #cubing-records {
     z-index: 35;
-    width: 204px;
+    width: 218px;
     max-width: calc(100vw - 32px);
-    padding: 8px 12px 10px;
+    padding: 9px 12px 10px;
     background: #202b2bf0;
     border: 1px solid #d9e3de50;
 }
@@ -265,7 +265,16 @@ br {
     border-bottom: 1px solid #ffffff30;
 }
 .cubing-records-header strong { flex: 1; font-size: 11px; line-height: 1.4; font-weight: 400; white-space: nowrap; }
-.cubing-records-header span { font-size: 10px; color: #aeb6b0; }
+.cubing-records-format { position: relative; font: 11px/1.4 "Courier New", Courier, monospace; color: #c6d1ca; cursor: help; }
+.cubing-records-format:focus-visible { outline: 1px dotted #f5f5f2; outline-offset: 3px; }
+.cubing-records-help {
+    position: absolute; right: -18px; top: calc(100% + 7px); z-index: 1;
+    padding: 5px 7px; border: 1px solid #aebfb180; background: #25302b;
+    color: #f5f5f2; font: 11px/1.35 "Courier New", Courier, monospace;
+    white-space: nowrap; visibility: hidden; opacity: 0; pointer-events: none;
+}
+.cubing-records-format:hover .cubing-records-help,
+.cubing-records-format:focus .cubing-records-help { visibility: visible; opacity: 1; }
 .cubing-records-header button {
     flex: 0 0 24px;
     width: 24px;
@@ -280,10 +289,10 @@ br {
     cursor: pointer;
 }
 .cubing-records-header button:hover { color: white; background: #ffffff13; }
-#cubing-records dl { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; margin: 0; }
-#cubing-records dt, #cubing-records dd { padding: 5px 0; border-bottom: 1px solid #ffffff12; }
+#cubing-records dl { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 18px; margin: 0; }
+#cubing-records dt, #cubing-records dd { padding: 6px 0; border-bottom: 1px solid #ffffff12; }
 #cubing-records dt { display: flex; align-items: center; color: #aeb6b0; font-size: 11px; }
-#cubing-records dd { margin: 0; font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; text-align: right; }
+#cubing-records dd { margin: 0; font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 #cubing-records dt:nth-last-of-type(1), #cubing-records dd:last-child { border-bottom: 0; }
 
 /* Two fitted typewriter labels, anchored at the bottom-left of the room. */

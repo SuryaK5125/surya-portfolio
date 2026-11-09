@@ -26,15 +26,15 @@ export default class Lighting {
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         pmrem.dispose();
 
-        // Cooler, restrained bounce avoids a green/beige cast and leaves room
-        // for the key to shape the wall and warm wooden surfaces.
-        const hemisphere = new THREE.HemisphereLight(0xe3e8ec, 0x969c9f, 0.62);
+        // Restrained neutral-warm bounce keeps the sage welcoming while leaving
+        // room for the key to shape the wall and wooden surfaces.
+        const hemisphere = new THREE.HemisphereLight(0xe7ece9, 0xa09c92, 0.60);
         this.scene.add(hemisphere);
 
         // Key: a broad, soft source from the front-left (the scene's original
         // light direction). A wide spotlight rather than a parallel light, so the
         // light pools on the desk and falls off gently across the wall and floor.
-        this.key = new THREE.SpotLight(0xfffbf5, 1.35, 0, 0.78, 0.92, 0);
+        this.key = new THREE.SpotLight(0xfffaf2, 1.30, 0, 0.78, 0.92, 0);
         this.key.position.set(-2500, 3400, 2000);
         this.key.target.position.set(-120, -80, -300);
         this.key.castShadow = true;
@@ -49,7 +49,7 @@ export default class Lighting {
         this.scene.add(this.key, this.key.target);
 
         // Soft cool fill from front-right so speaker baffles and the keyboard read
-        const fill = new THREE.DirectionalLight(0xe8ebee, 0.22);
+        const fill = new THREE.DirectionalLight(0xe8eeeb, 0.23);
         fill.position.set(900, 600, 1500);
         this.scene.add(fill);
 
@@ -80,7 +80,7 @@ export default class Lighting {
                     : [child.material];
                 for (const material of materials) {
                     if (material instanceof THREE.MeshStandardMaterial) {
-                        material.envMapIntensity = ENV_INTENSITY;
+                        material.envMapIntensity = Math.min(material.envMapIntensity, ENV_INTENSITY);
                     }
                 }
             }

@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import UIEventBus from '../EventBus';
 
 const FreeCamToggle: React.FC = () => {
     const [active, setActive] = useState(false);
+    useEffect(() => {
+        const focused = () => setActive(false);
+        document.addEventListener('freeCamFocus', focused);
+        return () => document.removeEventListener('freeCamFocus', focused);
+    }, []);
     const toggle = () => {
         setActive(!active);
         UIEventBus.dispatch('freeCamToggle', !active);

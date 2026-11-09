@@ -24,8 +24,8 @@ function load(relative) {
     mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2018 } }).outputText, filename);
     cache.set(filename, mod.exports); return mod.exports;
 }
-const { STUDIO, createStudioSweep, studioCoveAt } = load('src/Application/World/StudioEnvironment.ts');
-const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK } = load('src/Application/World/SceneLayout.ts');
+const { STUDIO, createStudioSweep, studioCoveAt, createStudioBaseboard } = load('src/Application/World/StudioEnvironment.ts');
+const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK, CHAIR } = load('src/Application/World/SceneLayout.ts');
 const Camera = load('src/Application/Camera/Camera.ts').default;
 const sweep = createStudioSweep(), geometry = sweep.geometry;
 assert(sweep.receiveShadow && !sweep.castShadow);
@@ -38,12 +38,19 @@ for (let row = 0; row < rows; row++) for (let column = 0; column < columns; colu
     const index = row * columns + column;
     const n = new THREE.Vector3().fromBufferAttribute(normals, index);
     assert(Math.abs(n.length() - 1) < 1e-6);
-    if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) < .05, 'hard normal discontinuity along cove');
+    if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) <= Math.PI / 2 / STUDIO.curveSegments + .00001, 'hard normal discontinuity along cove');
     if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
     assert(positions.getY(index) >= FLOOR_Y);
-    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .12 && value <= .51, 'surface palette outside restrained slate range');
-    assert(colors.getX(index) <= colors.getY(index) && colors.getY(index) <= colors.getZ(index), 'environment tint introduces a green or beige cast');
+    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .085 && value <= .53, 'surface palette outside the restrained sage/charcoal range');
+    assert(Math.abs(colors.getX(index)-colors.getZ(index)) < .15, 'material variation has become over-saturated');
 }
+const board = createStudioBaseboard(); board.updateMatrixWorld(true);
+const boardBounds = new THREE.Box3().setFromObject(board);
+assert(Math.abs(boardBounds.min.y - FLOOR_Y) < .01 && boardBounds.max.y < FLOOR_Y + 100, 'baseboard is not grounded at realistic height');
+assert(boardBounds.min.z > WALL_Z && boardBounds.max.z < WALL_Z + 18, 'baseboard is detached or unrealistically thick');
+assert(WALL_Z + STUDIO.radius < boardBounds.max.z, 'floor fillet hides the baseboard');
+assert(board.material.roughness > .9 && board.geometry.index.count / 3 <= 12 && !board.material.map, 'baseboard exceeds simple matte geometry budget');
+const boardHits=[];board.raycast(new THREE.Raycaster(),boardHits);assert.equal(boardHits.length,0);
 const clearance = HENRY_DESK.top.minZ - WALL_Z;
 assert(clearance >= 50 && clearance <= 100, 'desktop must stay 5–10 cm from the wall');
 // Check source desk vertices and triangle centres/edges, not a guessed tabletop
@@ -150,5 +157,29 @@ contacts.group.children.filter(mesh => mesh.position.y < 0).forEach(mesh => {
 });
 const alpha = Array.from(image.data).filter((_, index) => index%4 === 3);
 assert(Math.min(...alpha) === 0 && Math.max(...alpha) === 255, 'contact falloff is not transparent-to-opaque');
+// Actual desk and chair ground geometry must produce one small instanced
+// contact layer; no per-foot draw calls or additional image maps.
+const floorDeskGeometry = new THREE.BufferGeometry();
+floorDeskGeometry.setAttribute('position',new THREE.Float32BufferAttribute(deskPoints.flatMap(p=>p.toArray()),3));
+floorDeskGeometry.setIndex(deskIndices);
+const floorDesk = new THREE.Mesh(floorDeskGeometry,new THREE.MeshBasicMaterial());
+const chair = new THREE.Group();chair.name='OfficeChair';
+const chairSource=readGltf(path.join(root,'static/models/Props/chair.glb'));
+const { transformPoint }=require('./lib/gltf');
+for(const {prim,world} of chairSource.primitives()) {
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(chairSource.readAccessor(prim.attributes.POSITION).flatMap(p=>transformPoint(world,p)),3));
+    chair.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial()));
+}
+chair.position.copy(CHAIR.position);chair.rotation.y=CHAIR.rotationY;
+application={scene:new THREE.Scene(),world:{deskAndChair:{group:floorDesk}}};application.scene.add(floorDesk,chair);
+const grounded=new ContactShadows(),feet=grounded.group.getObjectByName('FloorFootContacts');
+assert(feet instanceof THREE.InstancedMesh && feet.count>=5 && feet.count<=20,'actual furniture contacts were lost or exceeded the one-draw budget');
+assert(feet.material.map && !feet.material.depthWrite && feet.material.opacity<.3);
+for(let i=0;i<feet.count;i++) {
+    const m=new THREE.Matrix4();feet.getMatrixAt(i,m);
+    const p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();m.decompose(p,q,scale);
+    assert(Math.abs(p.y-(FLOOR_Y+1.2))<.01,'contact shadow floats');
+    assert(p.z-scale.y/2>=WALL_Z+STUDIO.radius-.1,'foot contact intersects backdrop fillet');
+}
 delete global.document;
-console.log(`PASS: visible alpha-based contact footprints, no seam band; one ${geometry.index.count/3}-triangle sweep, tangent-continuous normals, ${clearance.toFixed(1)} mm desk/wall gap; ${testedDeskPoints} desk samples clear cove by at least ${minimumClearance.toFixed(1)} mm; mounted posters, restrained tint and ${rays} covered frustum rays across normal/intro/drawer/free views and five viewport ratios`);
+console.log(`PASS: visible alpha-based contact footprints, no seam band; one ${geometry.index.count/3}-triangle sweep, tangent-continuous normals, ${clearance.toFixed(1)} mm desk/wall gap; ${testedDeskPoints} desk samples clear cove by at least ${minimumClearance.toFixed(1)} mm; ${feet.count} batched foot/caster contacts, grounded matte baseboard, mounted posters, restrained tint and ${rays} covered frustum rays across normal/intro/drawer/free views and five viewport ratios`);

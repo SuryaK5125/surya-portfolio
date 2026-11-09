@@ -15,7 +15,7 @@ const TACK_COLOR = 0xa9b3bd;
  * print's border, so any spare margin reads as part of the print. If an image
  * cannot be loaded, a blank sheet stays on the wall.
  */
-export default function createWallPosters() {
+export default function createWallPosters(maxAnisotropy = 4) {
     const group = new THREE.Group();
     group.name = 'Wall posters';
     const loader = new THREE.TextureLoader();
@@ -52,7 +52,9 @@ export default function createWallPosters() {
             (texture) => {
                 const image = texture.image as HTMLImageElement;
                 texture.encoding = THREE.sRGBEncoding;
-                texture.anisotropy = 8;
+                texture.anisotropy = maxAnisotropy;
+                texture.minFilter = THREE.LinearMipmapLinearFilter;
+                texture.magFilter = THREE.LinearFilter;
                 const scale = Math.min(width / image.width, height / image.height);
                 const print = new THREE.Mesh(
                     new THREE.PlaneGeometry(image.width * scale, image.height * scale),

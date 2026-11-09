@@ -147,8 +147,8 @@ export default class ContactShadows {
         this.addFootprint(
             { x: (top.minX + top.maxX) / 2, z: (top.minZ + top.maxZ) / 2, width: deskWidth * 0.96, depth: deskDepth * 0.9 },
             FLOOR_Y,
-            0.27,
-            0.12,
+            0.24,
+            0.09,
             1.25,
             floorClip
         );
@@ -158,9 +158,44 @@ export default class ContactShadows {
         if (chair) {
             const f = footprintOf(chair);
             const s = Math.min(f.width, f.depth) * 0.95;
-            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.3, 0.14, 1.6, floorClip);
+            this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.24, 0.10, 1.6, floorClip);
         }
+        this.addFloorContacts([world.deskAndChair?.group, chair].filter(Boolean) as THREE.Object3D[]);
+    }
 
+    /** Low vertices locate the actual feet/casters. One instanced draw adds
+     * tight grounding without another texture or a screen-space AO pass. */
+    private addFloorContacts(objects: THREE.Object3D[]) {
+        const patches: THREE.Box3[] = [];
+        for (const object of objects) {
+            object.updateWorldMatrix(true, true);
+            const low = new THREE.Box3().setFromObject(object).min.y;
+            const local: THREE.Box3[] = [];
+            object.traverse(child => {
+                if (!(child instanceof THREE.Mesh) || !child.visible) return;
+                const vertices = child.geometry.getAttribute('position');
+                for (let i = 0; i < vertices.count; i++) {
+                    const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(child.matrixWorld);
+                    if (point.y > low + 14 || point.y < FLOOR_Y - 2 || point.y > FLOOR_Y + 30) continue;
+                    const patch = local.find(bounds => bounds.getCenter(new THREE.Vector3()).distanceToSquared(point) < 70 * 70);
+                    if (patch) patch.expandByPoint(point);
+                    else if (local.length < 10) local.push(new THREE.Box3(point.clone(), point.clone()));
+                }
+            });
+            patches.push(...local);
+        }
+        if (!patches.length) return;
+        const feet = new THREE.InstancedMesh(UNIT_PLANE, shadowMaterial(getSoftBox(), .22), patches.length);
+        const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+        patches.forEach((patch, index) => {
+            const centre = patch.getCenter(new THREE.Vector3()), size = patch.getSize(new THREE.Vector3());
+            centre.y = FLOOR_Y + SURFACE_LIFT + .1;
+            const scale = new THREE.Vector3(Math.max(72, Math.min(220, size.x * 2 + 32)), Math.max(72, Math.min(220, size.z * 2 + 32)), 1);
+            feet.setMatrixAt(index, new THREE.Matrix4().compose(centre, rotation, scale));
+        });
+        feet.name = 'FloorFootContacts'; feet.renderOrder = 1;
+        feet.frustumCulled = false; feet.raycast = () => {};
+        this.group.add(feet);
     }
 
     /**
