@@ -91,7 +91,7 @@ Current clearance/controller-removal integration base: `surya-redesign` at `0b27
 
 ## Inherited assets: temporary, do not deploy publicly
 
-These files under `static/` came from the original project, and their provenance or redistribution rights are unknown. The full inventory is in [BASELINE.md §5](BASELINE.md).
+These files under `static/` came from the original project, and their provenance or redistribution rights are unknown.
 
 > **Licensing flag: Henry Heffernan's desk** (its chair is no longer shown; it was replaced by "Office Chair Modern"). The desk is back in the scene as temporary assets, at your request. The repository is MIT-licensed (Copyright 2024 Henry Heffernan), and that covers "the Software and associated documentation files". Whether it also covers the 3D models and baked textures isn't stated, and there is no separate asset licence. Before any public deployment, either get Henry's confirmation that the models are covered (or his permission), or replace them. Until then they're credited on the site and here.
 
@@ -133,7 +133,7 @@ Final verification: TypeScript and the production build pass, with the existing 
 
 ## Mobile discovery character (original UI artwork)
 
-The seated 2D pixel character in `src/desktop/components/ThemeDiscovery.tsx` is an original rectangle-based SVG interpretation requested for the Minecraft-theme discovery flow. No game sprite, texture, logo, font, external image, AI-generated visual or 3D model is used. Project-original source, MIT. Existing model/poster licensing statuses above are unchanged. It sits behind app windows, just above the taskbar; its notification is opened deliberately rather than automatically. Phone/coarse-pointer users get a theme-switch button, while keyboard users get the existing Konami sequence. See `MOBILE-QA.md` for the responsive pass and verification limits.
+The seated 2D pixel character in `src/desktop/components/ThemeDiscovery.tsx` is an original rectangle-based SVG interpretation requested for the Minecraft-theme discovery flow. No game sprite, texture, logo, font, external image, AI-generated visual or 3D model is used. Project-original source, MIT. Existing model/poster licensing statuses above are unchanged. It sits behind app windows, just above the taskbar; its notification is opened deliberately rather than automatically. Phone/coarse-pointer users get a theme-switch button, while keyboard users get the existing Konami sequence.
 
 ## Production delivery packaging (2026-11-09)
 
@@ -141,6 +141,6 @@ The seated 2D pixel character in `src/desktop/components/ThemeDiscovery.tsx` is 
 
 Modifications are lossless geometry buffer encoding (`EXT_meshopt_compression`, no extra quantization, reordering or decimation) and lossless PNG-to-WebP encoding (`EXT_texture_webp`, no resizing). The offline pipeline asserts byte-identical decoded buffer views using the exact decoder bundled with the installed Three.js, and identical RGBA pixels for each converted image. Original JPEGs are copied unchanged. Source/delivery hashes and exact sizes are recorded in `tools/loading/model-sizes.json`. Raw versions of these six models are excluded from the production copy, avoiding duplicate downloads/deployment files.
 
-Meshoptimizer encoder 0.22.0 is MIT-licensed, an offline dependency under `tools/loading/` only. The runtime decoder is the MIT-licensed implementation already distributed with Three.js 0.137.5 (`three/examples/jsm/libs/meshopt_decoder.module.js`). No new runtime dependencies, textures, artwork, generated visuals or third-party models are introduced. See `LOADING-QA.md` for measurements and verification, and `tools/loading/README.md` for reproduction.
+Meshoptimizer encoder 0.22.0 is MIT-licensed, an offline dependency under `tools/loading/` only. The runtime decoder is the MIT-licensed implementation already distributed with Three.js 0.137.5 (`three/examples/jsm/libs/meshopt_decoder.module.js`). No new runtime dependencies, textures, artwork, generated visuals or third-party models are introduced. See `tools/loading/README.md` for reproduction.
 
 The decoder copyright and complete MIT permission notice are shipped at `static/licenses/meshoptimizer.txt` (production URL `licenses/meshoptimizer.txt`), since the minifier does not retain its original line comments.

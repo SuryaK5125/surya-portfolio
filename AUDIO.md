@@ -1,6 +1,6 @@
 # Interaction audio audit
 
-The inherited audio system and all **17 recordings (22,673,453 bytes)** have been removed. Eleven of those files were previously loaded and copied into production (1,105,711 bytes). `BASELINE.md` is a historical inventory, not the current runtime configuration.
+The inherited audio system and all **17 recordings (22,673,453 bytes)** have been removed. Eleven of those files were previously loaded and copied into production (1,105,711 bytes).
 
 ## Removed recordings and triggers
 

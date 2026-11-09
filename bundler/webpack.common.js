@@ -22,7 +22,7 @@ module.exports = {
                     from: path.resolve(__dirname, '../static'),
                     globOptions: {
                         // Files kept in the repo but never requested at
-                        // runtime (see BASELINE.md §2). Files that are
+                        // runtime. Files that are
                         // imported or referenced from HTML are emitted with
                         // hashed names by their loaders, so their raw copies
                         // are skipped too.

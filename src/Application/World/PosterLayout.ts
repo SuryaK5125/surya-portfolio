@@ -7,11 +7,10 @@ import { WALL_Z } from './SceneLayout';
  * Units are millimetres, like the rest of the scene: x runs left to right
  * (the laptop is at x = 0), y is height above the desk surface (y = 0).
  *
- * The image files live in static/textures/posters/local/ and are LOCAL /
- * DEV ONLY: that folder is git-ignored and the artwork is not cleared for
- * publication. A missing file leaves a blank sheet of paper, so a fresh
- * clone still runs. Replace the files (same names, or change `file` below)
- * with your own artwork before any public deployment.
+ * The image files live in static/textures/posters/local/. They are fan
+ * posters by other artists, shown with their sources in the desktop's
+ * Credits app (src/desktop/content/credits.ts). A missing file leaves a
+ * blank sheet of paper.
  */
 
 export const POSTER_FOLDER = 'textures/posters/local/';
