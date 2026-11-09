@@ -4,7 +4,7 @@ const assert=require('assert'),fs=require('fs'),path=require('path'),Module=requ
 const filename=path.resolve(__dirname,'../../src/Application/Utils/Resources.ts'),mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
 mod.require=name=>{
  if(name==='three')return THREE;
- if(name.includes('GLTFLoader'))return {};
+ if(name.includes('GLTFLoader')||name.includes('meshopt_decoder'))return {};
  if(name==='./EventEmitter'||name==='../Application'||name==='./Loading')return {default:class{}};
  if(name==='../UI/EventBus')return {default:{}};
  return require(name);

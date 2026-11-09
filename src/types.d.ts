@@ -1,7 +1,7 @@
-type Resource =
+type Resource = (
     | TextureResource
     | CubeTextureResource
-    | ModelResource;
+    | ModelResource) & { phase?: 'background'; optional?: boolean };
 
 declare interface StyleSheetCSS {
     [key: string]: React.CSSProperties;
@@ -48,3 +48,12 @@ type LoadedModel = import('three/examples/jsm/loaders/GLTFLoader').GLTF;
 type LoadedCubeTexture = THREE.CubeTexture;
 
 type ResourceType = 'texture' | 'cubeTexture' | 'gltfModel';
+
+// Runtime decoder is bundled with Three.js 0.137; DefinitelyTyped omits it.
+declare module 'three/examples/jsm/libs/meshopt_decoder.module.js' {
+    export const MeshoptDecoder: {
+        supported: boolean;
+        ready: Promise<void>;
+        decodeGltfBuffer(target: Uint8Array, count: number, stride: number, source: Uint8Array, mode: string, filter?: string): void;
+    };
+}

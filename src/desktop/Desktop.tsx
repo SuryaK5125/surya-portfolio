@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APPS, AppId, getApp } from './registry';
 import { DesktopContext } from './context';
+import AppLoadingBoundary from './components/AppLoadingBoundary';
 import Window, { Bounds, WindowState, clampPosition } from './components/Window';
 import Taskbar from './components/Taskbar';
 import StartMenu from './components/StartMenu';
@@ -217,7 +218,11 @@ const Desktop: React.FC = () => {
                                 }
                                 onMove={(x, y) => update(w.id, { x, y })}
                             >
-                                <Content />
+                                <AppLoadingBoundary>
+                                    <React.Suspense fallback={<p role="status" style={{ padding: '12px 16px', fontSize: 12 }}>Opening {app.title}...</p>}>
+                                        <Content />
+                                    </React.Suspense>
+                                </AppLoadingBoundary>
                             </Window>
                         );
                     })}
