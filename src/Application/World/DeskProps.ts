@@ -39,7 +39,8 @@ export default class DeskProps {
         mousepad.name = 'FeltMousepad';
         mousepad.rotation.x = -Math.PI / 2;
         mousepad.position.set(325, .5, 56);
-        mousepad.receiveShadow = true; mousepad.castShadow = true;
+        // Receives only: a 3 mm slab casting onto itself shows acne stripes
+        mousepad.receiveShadow = true; mousepad.castShadow = false;
         application.scene.add(mousepad);
     }
 }

@@ -46,8 +46,8 @@ export default class Lighting {
         this.key.shadow.camera.near = 1500;
         this.key.shadow.camera.far = 8000;
         // Variance shadow map (Renderer.ts): radius/blurSamples give a soft penumbra
-        this.key.shadow.bias = -0.0003;
-        this.key.shadow.normalBias = 0.3;
+        this.key.shadow.bias = -0.0004;
+        this.key.shadow.normalBias = 0.4;
         this.key.shadow.radius = 10;
         this.key.shadow.blurSamples = 12;
         this.scene.add(this.key, this.key.target);
