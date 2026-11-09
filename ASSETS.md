@@ -19,8 +19,8 @@ Every visual and audio asset the site ships must appear here with its origin and
 | Interaction sounds (laptop controls, drawer slide) | `src/Application/Audio/AudioSources.ts` | Original Web Audio oscillator, seeded noise and envelope recipes; no recordings, system sounds or external assets | Original code | Project (MIT) | Yes |
 | Scene lighting and reflections | `src/Application/World/Lighting.ts` | three.js lights + procedural `RoomEnvironment` | Original code | Project (MIT) | Yes |
 | Screen glass sheen | `src/Application/World/MonitorScreen.ts` | GLSL in code | Original | Project (MIT) | Yes |
-| Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original (Codex, 2371dd8) | Project (MIT) | Yes |
-| Desktop styling and wallpaper (Aero-inspired glass, arcs) | `src/desktop/desktop.css`, `src/desktop/wallpaper.svg` | Hand-written CSS and SVG; no Microsoft artwork, logos or wallpaper | Original (Codex, 2a21d0c/2371dd8) | Project (MIT) | Yes |
+| Desktop icons (Aero-style object icons and line SVGs) | `src/desktop/icons.tsx` | Hand-written SVG paths and gradients in code | Original | Project (MIT) | Yes |
+| Desktop styling and wallpaper (Aero-inspired glass, arcs) | `src/desktop/desktop.css`, `src/desktop/wallpaper.svg` | Hand-written CSS and SVG; no Microsoft artwork, logos or wallpaper | Original | Project (MIT) | Yes |
 | Desktop apps: Music, Wallpaper Studio, Resume viewer, browser (UI, layout, line and object icons) | `src/desktop/apps/*`, `src/desktop/icons.tsx`, `src/desktop/desktop.css` | Hand-written code, CSS and SVG; original designs, no third-party logos or branded UI | Original | Project (MIT) | Yes |
 | Wallpapers "Deep Water", "Warm Dusk", "Graphite" | `src/desktop/content/wallpapers.ts` | CSS gradients written in code | Original | Project (MIT) | Yes |
 | About page (`/about/`), including the placeholder portrait silhouette | `src/about/*` | Hand-written code, CSS and SVG | Original | Project (MIT) | Yes |
@@ -61,13 +61,13 @@ Kept under `assets-source/`, which is gitignored except for each `license.txt`.
 | `assets-source/office_chair_modern/`: "Office Chair Modern" by thethieme | CC BY 4.0 | Built into `chair.glb`: transforms baked, true size in mm, turned to face the desk, grounded; geometry unchanged (1,234 triangles); textures 2048 px → 1024/512 px |
 | `assets-source/cherry_tree/`: "Cherry Tree" by local.yany | CC BY 4.0 | Optimized into `cherry-tree.glb`; source remains unmodified |
 
-## Unlicensed third-party artwork: local use only, do not deploy publicly
+## Third-party wall posters (credited in the Credits app)
 
-The House of Balloons and XO posters were removed (their files are deleted). The six wall posters now in `static/textures/posters/local/` (McLaren P1, LaFerrari and 918 "Holy Trinity" posters, Ferrari F40, BMW E30 M3, Porsche 911, Imperial Star Destroyer, Blue Orchid, Tsubaki) are third-party artwork supplied by Surya K, with no redistribution licence. That folder is git-ignored, but `npm run build` still copies it, so keep them to private local viewing and **replace or remove them before any public deployment**. A missing file just leaves blank paper (layout: `src/Application/World/PosterLayout.ts`).
+The House of Balloons and XO posters were removed (their files are deleted). The eight wall posters in `static/textures/posters/local/` (Ferrari F40, Porsche 911, BMW E30 M3, Imperial Star Destroyer, Blue Orchid, Tsubaki, Ghost of Tsushima, Resident Evil 4) are third-party artwork supplied by Surya K, with no redistribution licence. Each is credited with its source in the desktop's Credits app. A missing file just leaves blank paper (layout: `src/Application/World/PosterLayout.ts`).
 
 | File | What it is | Rights holder | Status |
 |---|---|---|---|
-| `static/textures/posters/local/*.jpg` | Six poster images (see above) | Their original artists and brands | **Unlicensed, local/dev only.** Not committed; do not deploy |
+| `static/textures/posters/local/*.jpg` | Eight poster images (see above) | Their original artists and brands | Fan posters, not licensed; shown with their sources in the desktop Credits app |
 
 ## Cubing download review
 
@@ -87,7 +87,6 @@ The old wall/floor occlusion band remains removed; the current ivory baseboard i
 
 Verification: `node tools/model-pipeline/check-studio.js` checks geometry budget, smooth normals, tint range, desk clearance, poster mounting, contact alpha/floor clipping and 14,625 frustum rays across intro, desk, drawer, idle and orbit extremes at five viewport ratios. Run alongside the camera, drawer, input, audio and intro checks, TypeScript and production build. No source model, baked texture or poster image is modified by this environment change. The prior studio revision was checked in the browser. For this clearance/controller-removal revision, fresh front/side/Free Camera screenshots could not be captured: the in-app browser repeatedly timed out attaching a localhost tab (visible and background modes). Automated coverage, collision, mount-depth and drawer interaction checks passed; fresh visual review remains required.
 
-Current clearance/controller-removal integration base: `surya-redesign` at `0b27f8c`, on isolated branch `codex/desk-wall-clearance`. `DeskFinish.ts`, `DeskAndChair.ts`, `DrawerGeometry.ts`, `PosterLayout.ts`, `WallPosters.ts` and `SurfaceTextures.ts` retain their current-base content. The stage keeps the new zero-argument poster API. The earlier original-audio work is carried separately in local commit `bea1f9c`; no shared checkout or branch is modified.
 
 ## Inherited assets: temporary, do not deploy publicly
 
@@ -108,36 +107,13 @@ These files under `static/` came from the original project, and their provenance
 
 The Xbox controller is removed entirely from the scene and production assets: loader entry, model, contact footprint, build helper and its now-unused attribution entries removed. Cube placements, the 365 mm drawer travel, original timer, PB records and camera interactions are preserved. No shared checkout or other agent worktree is edited.
 
-## Final scene interaction polish
-
-On `codex/scene-final-polish`, based on `surya-redesign` at `551cfc3`: explicit screen clicks now work from the drawer view, including its opening glide. The drawer closes using its existing smooth mechanism without requesting a competing desk-camera transition, while the laptop takes camera focus. Escape and Back return to the normal desk with the drawer closed. Intro, Free Camera and desktop input locks are preserved. Scene-only hints, drawer controls and PB records share compact rectangular monochrome labels, thin borders and monospace text; hints clear on context changes and drawer inspection. No desktop app, About page, Minecraft theme, model, poster or camera implementation is edited.
-
-Verification: TypeScript, production build, actual drawer/screen handler sequence (desk → drawer → laptop → desktop → desk, both Escape and Back), existing timer/keyboard/hover checks, original-audio checks, camera transitions, intro and studio ray/collision tests pass. Fresh browser visual checks remain unavailable: the in-app browser times out attaching the localhost preview in both background and visible modes. Default/drawer/Free Camera appearance requires manual review. The production build retains only the pre-existing asset/bundle size warnings.
-
-## Historical slate comparison (superseded by the final requested palette)
-
-Candidate branch `codex/slate-environment-review`, based on the latest eight-poster scene at `2d4790c`. Only environment surface colours and light balance change: slate poster wall (`#ADB3B6`), softer side atmosphere (`#899397`), darker nearby floor (`#62696C`) lifting gradually into the distant atmosphere. Broad sub-1.3% matte surface variation and the existing soft shadow map are retained. Ambient/fill are slightly reduced and the near-neutral key slightly strengthened to separate wood, posters and contact shadows. No fog, geometry, object placement, model material, application or camera changes are introduced. The wall remains 74.5 mm behind the desktop.
-
-This is a comparison candidate, **not a visually selected final palette**. Both production builds were preserved with the same current eight-poster layout. TypeScript, build, studio geometry/collision/frustum checks and drawer/camera regressions pass. The in-app browser could not attach to either a background or visible localhost tab, so identical-camera screenshots and the required visual choice are still pending. Do not describe this candidate as visually verified or selected over the baseline.
-
-## Final publication polish (local verification)
-
-Isolated branch `codex/final-portfolio-polish`, based on `surya-redesign` at `f5a9e94`. “Who Am I?” removes only its resume prompt/link and unused icon; its styles, photos, proportions and the separate Resume app stay unchanged. PB records are 2×2 13.62 s, 3×3 33.59 s and 4×4 2:41.31, labelled Ao5 with keyboard/hover “Average of 5” help.
-
-Free Camera supports occlusion-aware drawer, laptop and timer selection on a click/tap after pointer-up. Orbit drags, multi-touch, right-click, cancelled gestures and overlay input do not select objects. Focus uses the live orbit pose without an intermediate idle tween and resets the Free Camera control. Default-mode drawer-to-laptop, Back/Escape and records input remain intact.
-
-Lighting retains 2048² soft shadows and the renderer retains antialiasing and a maximum 2× pixel ratio. Exposure is modestly reduced from 0.82 to 0.78, poster-authored low reflection intensity is preserved, and existing image textures receive trilinear filtering with hardware-capped anisotropy (models up to 4×, posters up to 8×). No image resolutions are increased. An extra instanced contact layer locates actual feet/casters in one draw call, with lighter broad floor falloffs. The camera projection is updated on resize rather than redundantly every rendered frame. No new dependencies, model edits or post-processing passes are added.
-
-Final verification: TypeScript and the production build pass, with the existing webpack asset/entry size warnings. The actual drawer/records and Free Camera raycast/gesture tests cover desktop and portrait mobile ratios; studio checks cover 14,625 frustum rays, 1,682 desk samples, the grounded baseboard and nine batched foot/caster contacts. Texture filtering is verified against 1×/2×/16× hardware limits. The localhost scene and About page return HTTP 200. Fresh default/drawer/laptop/Free Camera screenshots and mobile visual QA remain unavailable because the in-app browser repeatedly times out attaching a localhost tab in background and visible modes. These views still require manual visual review before publication; no screenshot comparison or final visual sign-off is claimed.
-
-
 ## Mobile discovery character (original UI artwork)
 
 The seated 2D pixel character in `src/desktop/components/ThemeDiscovery.tsx` is an original rectangle-based SVG interpretation requested for the Minecraft-theme discovery flow. No game sprite, texture, logo, font, external image, AI-generated visual or 3D model is used. Project-original source, MIT. Existing model/poster licensing statuses above are unchanged. It sits behind app windows, just above the taskbar; its notification is opened deliberately rather than automatically. Phone/coarse-pointer users get a theme-switch button, while keyboard users get the existing Konami sequence.
 
 ## Production delivery packaging (2026-11-09)
 
-`codex/production-loading`, based on `surya-redesign` at `121a6f3`. Editable GLBs, transforms, materials, poster files and scene layout are retained. Six `.meshopt.glb` delivery variants are generated by `tools/loading/package-models.cjs`: headphones, mouse, chair, laptop, Porsche and speakers. Existing asset authors, licences and attribution above continue to apply to these delivery variants.
+Editable GLBs, transforms, materials, poster files and scene layout are retained. Six `.meshopt.glb` delivery variants are generated by `tools/loading/package-models.cjs`: headphones, mouse, chair, laptop, Porsche and speakers. Existing asset authors, licences and attribution above continue to apply to these delivery variants.
 
 Modifications are lossless geometry buffer encoding (`EXT_meshopt_compression`, no extra quantization, reordering or decimation) and lossless PNG-to-WebP encoding (`EXT_texture_webp`, no resizing). The offline pipeline asserts byte-identical decoded buffer views using the exact decoder bundled with the installed Three.js, and identical RGBA pixels for each converted image. Original JPEGs are copied unchanged. Source/delivery hashes and exact sizes are recorded in `tools/loading/model-sizes.json`. Raw versions of these six models are excluded from the production copy, avoiding duplicate downloads/deployment files.
 
