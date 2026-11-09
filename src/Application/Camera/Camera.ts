@@ -50,6 +50,8 @@ export default class Camera extends EventEmitter {
     position: THREE.Vector3;
     focalPoint: THREE.Vector3;
 
+    private interactionRay = new THREE.Raycaster();
+    private interactionPointer = new THREE.Vector2();
     freeCam: boolean;
     orbitControls: OrbitControls;
 
@@ -125,6 +127,7 @@ export default class Camera extends EventEmitter {
         this.setInstance();
         this.setMonitorListeners();
         this.setFreeCamListeners();
+        this.setFreeCamPicking();
     }
 
     /**
@@ -277,6 +280,7 @@ export default class Camera extends EventEmitter {
         UIEventBus.on('freeCamToggle', (toggle: boolean) => {
             // if (toggle === this.freeCam) return;
             if (toggle) {
+                this.orbitControls.enabled = true;
                 this.transition(
                     CameraKey.ORBIT_CONTROLS_START,
                     750,
@@ -293,7 +297,7 @@ export default class Camera extends EventEmitter {
                 // @ts-ignore
                 document.getElementById('webgl').style.pointerEvents = 'auto';
             } else {
-                this.freeCam = false;
+                this.leaveFreeCamForFocus();
                 this.transition(
                     CameraKey.IDLE,
                     4000,
@@ -301,6 +305,69 @@ export default class Camera extends EventEmitter {
                 );
                 // @ts-ignore
                 document.getElementById('webgl').style.pointerEvents = 'none';
+            }
+        });
+    }
+
+    /** Release orbit control without starting an intermediate idle/desk tween. */
+    leaveFreeCamForFocus() {
+        const orbiting = this.freeCam;
+        if (!orbiting && this.targetKeyframe !== CameraKey.ORBIT_CONTROLS_START) return;
+        this.position.copy(this.instance.position);
+        if (orbiting) this.focalPoint.copy(this.orbitControls.target);
+        this.freeCam = false;
+        this.orbitControls.enabled = false;
+        const canvas = document.getElementById('webgl');
+        if (canvas) canvas.style.pointerEvents = 'none';
+        document.body.style.cursor = '';
+        UIEventBus.dispatch('freeCamFocus', {});
+    }
+
+    private freeCamHit(x: number, y: number) {
+        const world = this.application.world;
+        if (!world?.laptop || !world.deskAndChair) return null;
+        this.scene.updateMatrixWorld(true); this.instance.updateMatrixWorld(true);
+        this.interactionPointer.set(x / this.sizes.width * 2 - 1, 1 - y / this.sizes.height * 2);
+        this.interactionRay.setFromCamera(this.interactionPointer, this.instance);
+        const nearest = this.interactionRay.intersectObjects(this.scene.children, true).find(({ object }) => {
+            for (let p: THREE.Object3D | null = object; p; p = p.parent) if (!p.visible) return false;
+            return object instanceof THREE.Mesh && object !== world.deskAndChair.shadowCatcher;
+        });
+        const drawer = world.deskAndChair.drawer;
+        if (nearest?.object === drawer.front) return 'drawer';
+        for (let p: THREE.Object3D | null = nearest?.object || null; p; p = p.parent) {
+            if (p === world.laptop.model || p === world.monitorScreen?.group) return 'laptop';
+            if (p === drawer.timer && drawer.open) return 'timer';
+        }
+        return null;
+    }
+
+    private setFreeCamPicking() {
+        let down: { x: number; y: number; moved: boolean } | null = null;
+        const isUI = (event: Event) => (event.target as HTMLElement)?.closest?.('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe');
+        document.addEventListener('pointerdown', (event) => {
+            down = event.isPrimary !== false && this.freeCam && event.button === 0 && !isUI(event) ? { x: event.clientX, y: event.clientY, moved: false } : null;
+        }, true);
+        document.addEventListener('pointermove', (event) => {
+            if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) down.moved = true;
+            if (this.freeCam && !isUI(event)) document.body.style.cursor = down?.moved ? 'grabbing' : this.freeCamHit(event.clientX, event.clientY) ? 'pointer' : '';
+        });
+        document.addEventListener('pointercancel', () => { down = null; });
+        document.addEventListener('click', (event) => {
+            const gesture = down; down = null;
+            if (!this.freeCam || !gesture || gesture.moved || Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6 || event.button !== 0 || isUI(event)) return;
+            const hit = this.freeCamHit(event.clientX, event.clientY);
+            if (!hit) return;
+            event.preventDefault();
+            this.leaveFreeCamForFocus();
+            const world = this.application.world, drawer = world.deskAndChair.drawer;
+            if (hit === 'laptop') {
+                if (drawer.open) drawer.setOpen(false, event, false);
+                world.monitorScreen.monitorActive = true;
+                this.trigger('enterMonitor');
+            } else {
+                drawer.setOpen(hit === 'timer' || !drawer.open, event);
+                if (hit === 'timer') drawer.recordsPanel.show('click');
             }
         });
     }
@@ -335,6 +402,7 @@ export default class Camera extends EventEmitter {
         const { x, y, z } = this.keyframes.orbitControlsStart.focalPoint;
         this.orbitControls.target.set(x, y, z);
 
+        this.orbitControls.enabled = false;
         this.orbitControls.enablePan = false;
         this.orbitControls.enableDamping = true;
         this.orbitControls.object.position.copy(

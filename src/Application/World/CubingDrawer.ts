@@ -248,6 +248,7 @@ export default class CubingDrawer {
     installInteraction() {
         const isUI = (event: MouseEvent) => (event as MouseEvent & { inComputer?: boolean }).inComputer || (event.target as HTMLElement).closest('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe');
         document.addEventListener('mousemove', (event) => {
+            if (this.application.camera.freeCam) { this.lastPointer = null; this.recordsPanel.setHovered(false); return; }
             if (isUI(event)) {
                 this.lastPointer = null; this.setHover(false); this.recordsPanel.setHovered(false);
                 return;

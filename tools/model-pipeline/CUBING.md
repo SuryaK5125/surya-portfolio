@@ -29,13 +29,13 @@ The timer is original, unbranded geometry in `src/Application/World/CubingTimer.
 
 ## Records configuration and interaction
 
-Edit `src/desktop/content/cubing.ts`. Event names, displayed times and format label are configurable. Records supplied by the user are labelled **Bo5**, with no conversion to Ao5:
+Edit `src/desktop/content/cubing.ts`. Event names, displayed times and format label are configurable. The three records use the user-requested **Ao5** label (Average of 5):
 
 | Event | Record |
 |---|---|
 | 2x2 | 13.62 s |
 | 3x3 | 33.59 s |
-| 4x4 | 2:41.00 |
+| 4x4 | 2:41.31 |
 
 Set a time to `null` for the explicit `Not set` placeholder. Values are inserted as text, never HTML.
 
@@ -64,3 +64,5 @@ The runtime check instantiates the actual drawer class with the actual packaged 
 Henry's existing desk/baked-texture licensing review flag remains unchanged in ASSETS.md.
 
 The Xbox controller, loader entry, contact footprint, packaged GLB and build helper have been removed. The existing cube placements, drawer travel, timer and records interaction are preserved.
+
+The Ao5 format label is focusable and exposes an associated “Average of 5” tooltip on hover or keyboard focus. Only three records are intended; the earlier mention of five records was confirmed as a typo. Free Camera selection distinguishes clicks from orbit drags, releases orbit control and focuses the drawer or laptop; drawer-to-laptop handoff and Back/Escape return remain supported.

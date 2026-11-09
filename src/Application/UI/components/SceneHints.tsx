@@ -64,6 +64,7 @@ const SceneHints: React.FC = () => {
             schedule('monitor', touch ? 'Desk: return to scene' : 'Esc / Click outside: desk', 900);
         });
         UIEventBus.on('leftMonitor', () => changeMode('scene'));
+        UIEventBus.on('freeCamFocus', () => changeMode('scene'));
         UIEventBus.on('freeCamToggle', (on: boolean) => {
             changeMode(on ? 'free' : 'scene');
             if (on) schedule('free', touch ? 'Drag: orbit / Pinch: zoom' : 'Drag: orbit / Scroll: zoom', 200);

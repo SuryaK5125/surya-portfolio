@@ -85,7 +85,8 @@ contents.forEach((o,i)=>{
 async function run(){
  const panel=drawer.recordsPanel,timerBounds=new THREE.Box3().setFromObject(drawer.timer),point=timerBounds.getCenter(new THREE.Vector3());point.y=timerBounds.max.y-.4;
  dispatch('mousemove',eventAt(point));assert.equal(panel.element.hidden,false,'timer hover must show records');
- const records=panel.element.children[1].children.map(e=>e.textContent);assert.deepEqual(records,['2\u00d72','13.62 s','3\u00d73','33.59 s','4\u00d74','2:41.00']);
+ const format=panel.element.children[0].children[1];assert.equal(format.textContent,'Ao5');assert.equal(format.tabIndex,0);assert.equal(format.attributes['aria-describedby'],'cubing-average-help');assert.equal(format.children[0].attributes.role,'tooltip');assert.equal(format.children[0].textContent,'Average of 5');
+ const records=panel.element.children[1].children.map(e=>e.textContent);assert.deepEqual(records,['2\u00d72','13.62 s','3\u00d73','33.59 s','4\u00d74','2:41.31']);
  dispatch('mousemove',{clientX:0,clientY:0,target:document.body});await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'leaving must dismiss hover panel');
  dispatch('mousemove',eventAt(point));const escape={key:'Escape'};dispatch('keydown',escape);assert(panel.element.hidden&&drawer.open&&escape.stopped,'Escape must dismiss records before closing drawer');
  drawer.update();assert(panel.element.hidden,'dismissed hover must stay dismissed');
@@ -141,6 +142,8 @@ async function run(){
     drawer.update();assert.equal(drawer.progress,0);
  }
  console.log('PASS: real desk → drawer → laptop → desktop → desk handoff; animated closure, no intermediate desk tween; Escape and Back both return with drawer closed');
+ panel.show('click');format.keyboardFocus=false;format.focus();panel.setHovered(false);panel.element.fire('pointerleave');await new Promise(r=>setTimeout(r,180));assert(!panel.element.hidden,'Ao5 pointer/touch focus must retain the help panel');
+ document.body.focus();panel.element.fire('focusout',{relatedTarget:document.body});await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'leaving Ao5 focus must dismiss the panel');
  console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, return without drift, trusted physical drawer cues and silent camera/records/programmatic actions');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

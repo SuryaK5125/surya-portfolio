@@ -20,7 +20,13 @@ export default class TimerRecordsPanel {
         trigger.setAttribute('aria-expanded', 'false');
         const header = document.createElement('div'); header.className = 'cubing-records-header';
         const title = document.createElement('strong'); title.textContent = 'Personal bests';
-        const format = document.createElement('span'); format.textContent = cubingPersonalBests.format;
+        const format = document.createElement('span');
+        format.className = 'cubing-records-format'; format.tabIndex = 0;
+        format.textContent = cubingPersonalBests.format;
+        format.setAttribute('aria-describedby', 'cubing-average-help');
+        const help = document.createElement('span'); help.id = 'cubing-average-help';
+        help.className = 'cubing-records-help'; help.setAttribute('role', 'tooltip');
+        help.textContent = 'Average of 5'; format.appendChild(help);
         const close = document.createElement('button'); close.type = 'button';
         close.textContent = '\u00d7'; close.setAttribute('aria-label', 'Dismiss cubing records');
         close.addEventListener('click', () => this.dismiss());
@@ -70,7 +76,7 @@ export default class TimerRecordsPanel {
 
     private focusInside() {
         const active = document.activeElement;
-        return (active === this.trigger || this.element.contains(active)) && (this.mode === 'focus' || !!active?.matches(':focus-visible'));
+        return this.element.contains(active) || (active === this.trigger && (this.mode === 'focus' || !!active?.matches(':focus-visible')));
     }
 
     private scheduleHide() {

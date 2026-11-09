@@ -6,18 +6,19 @@ export const STUDIO = {
     halfWidth: 80000,
     frontZ: 28000,
     height: 24000,
-    radius: 650,
-    deskRadius: 80,
+    radius: 12,
+    deskRadius: 12,
     tightHalfWidth: 2600,
     blendWidth: 2800,
     acrossSegments: 64,
-    curveSegments: 48,
-    color: 0xadb3b6,
-    background: 0x899397,
-    floor: 0x62696c,
+    curveSegments: 8,
+    color: 0xa8bdb0,
+    background: 0x899d94,
+    floor: 0x555957,
+    baseboard: 0xe5e3dc,
 };
 
-/** The small sweep behind the furniture opens gradually into a broad studio cove.
+/** A small floor fillet beneath the baseboard keeps the backdrop continuous.
  * The vertical display plane stays flat and continuous across the entire scene. */
 export function studioCoveAt(x: number) {
     const t = THREE.MathUtils.clamp((Math.abs(x) - STUDIO.tightHalfWidth) / STUDIO.blendWidth, 0, 1);
@@ -70,7 +71,7 @@ export function createStudioSweep() {
             }
             positions.push(x, y, z); normals.push(normal.x, normal.y, normal.z);
             // Matte plaster-like tonal variation, below 1.3%; no screen grain.
-            // Separate slate floor, close poster wall and side falloff. Surface
+            // Separate charcoal floor, close poster wall and side falloff. Surface
             // colour blends through the cove, without fog or screen overlays.
             const tint = 1 + 0.009 * Math.sin(x * 0.004 + y * 0.002) * Math.cos(x * 0.0013 - y * 0.003)
                 + 0.004 * Math.cos(x * 0.0003 - distance * 0.0008);
@@ -105,4 +106,17 @@ export function createStudioSweep() {
     // Scenery never intercepts the drawer/laptop interaction raycasters.
     sweep.raycast = () => {};
     return sweep;
+}
+
+/** Original 84 x 14 mm matte skirting; its endpoints lie beyond supported views. */
+export function createStudioBaseboard() {
+    const board = new THREE.Mesh(
+        new THREE.BoxGeometry(STUDIO.halfWidth * 2, 84, 14),
+        new THREE.MeshStandardMaterial({ color: new THREE.Color(STUDIO.baseboard).convertSRGBToLinear(), roughness: .98, metalness: 0, envMapIntensity: .12 })
+    );
+    board.name = 'StudioBaseboard';
+    board.position.set(0, FLOOR_Y + 42, WALL_Z + 7.3);
+    board.receiveShadow = true;
+    board.raycast = () => {};
+    return board;
 }

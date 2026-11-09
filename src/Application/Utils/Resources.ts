@@ -67,6 +67,21 @@ export default class Resources extends EventEmitter {
     }
 
     sourceLoaded(source: Resource, file: LoadedResource) {
+        const maxAnisotropy = Math.min(4, this.application.renderer?.instance.capabilities.getMaxAnisotropy() || 1);
+        const tune = (texture: THREE.Texture | null) => {
+            if (!texture) return;
+            texture.anisotropy = maxAnisotropy;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+        };
+        if (file instanceof THREE.Texture) tune(file);
+        else (file as LoadedModel).scene.traverse(object => {
+            if (!(object instanceof THREE.Mesh)) return;
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach((material: THREE.MeshStandardMaterial) => {
+                [material.map, material.normalMap, material.roughnessMap, material.metalnessMap, material.aoMap, material.emissiveMap].forEach(tune);
+            });
+        });
         this.items[source.type][source.name] = file;
 
         this.loaded++;

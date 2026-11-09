@@ -34,7 +34,7 @@ export default class Renderer {
         this.instance.outputEncoding = THREE.sRGBEncoding;
         this.instance.toneMapping = THREE.ACESFilmicToneMapping;
         // Lit surfaces only; the baked desk is not tone mapped and keeps its look
-        this.instance.toneMappingExposure = 0.82;
+        this.instance.toneMappingExposure = 0.78;
         this.instance.shadowMap.enabled = true;
         // Variance shadows: genuinely soft, blurred penumbras (radius set per light)
         this.instance.shadowMap.type = THREE.VSMShadowMap;
@@ -44,7 +44,7 @@ export default class Renderer {
 
         // Style
         this.instance.domElement.style.position = 'absolute';
-        this.instance.domElement.style.zIndex = '1px';
+        this.instance.domElement.style.zIndex = '1';
         this.instance.domElement.style.top = '0px';
 
         document.querySelector('#webgl')?.appendChild(this.instance.domElement);
@@ -68,7 +68,6 @@ export default class Renderer {
     }
 
     update() {
-        this.application.camera.instance.updateProjectionMatrix();
         this.instance.render(this.scene, this.camera.instance);
         this.cssInstance.render(this.cssScene, this.camera.instance);
     }
