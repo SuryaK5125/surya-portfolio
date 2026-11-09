@@ -13,7 +13,7 @@ import Resources from './Utils/Resources';
 
 import sources from './sources';
 
-import Stats from 'stats.js';
+import type Stats from 'stats.js';
 import Loading from './Utils/Loading';
 
 import UI from './UI';
@@ -67,10 +67,11 @@ export default class Application {
 
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.has('debug')) {
-            this.stats = new Stats();
-            this.stats.showPanel(0);
-
-            document.body.appendChild(this.stats.dom);
+            void import(/* webpackChunkName: "debug-stats" */ 'stats.js').then(({ default: Stats }) => {
+                this.stats = new Stats();
+                this.stats.showPanel(0);
+                document.body.appendChild(this.stats.dom);
+            });
         }
 
         // Resize event
@@ -122,6 +123,6 @@ export default class Application {
 
         this.renderer.instance.dispose();
 
-        if (this.debug.active) this.debug.ui.destroy();
+        this.debug.destroy();
     }
 }

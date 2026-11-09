@@ -15,7 +15,7 @@ const TACK_COLOR = 0xa9b3bd;
  * print's border, so any spare margin reads as part of the print. If an image
  * cannot be loaded, a blank sheet stays on the wall.
  */
-export default function createWallPosters(maxAnisotropy = 4) {
+export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name: string]: THREE.Texture }) {
     const group = new THREE.Group();
     group.name = 'Wall posters';
     const loader = new THREE.TextureLoader();
@@ -47,38 +47,40 @@ export default function createWallPosters(maxAnisotropy = 4) {
             }
         }
 
-        loader.load(
-            `${POSTER_FOLDER}${def.file}`,
-            (texture) => {
-                const image = texture.image as HTMLImageElement;
-                texture.encoding = THREE.sRGBEncoding;
-                texture.anisotropy = maxAnisotropy;
-                texture.minFilter = THREE.LinearMipmapLinearFilter;
-                texture.magFilter = THREE.LinearFilter;
-                const scale = Math.min(width / image.width, height / image.height);
-                const print = new THREE.Mesh(
-                    new THREE.PlaneGeometry(image.width * scale, image.height * scale),
-                    new THREE.MeshStandardMaterial({
-                        map: texture,
-                        roughness: 0.94,
-                        metalness: 0,
-                        envMapIntensity: 0.1,
-                        // Always wins the depth test against the paper behind it
-                        polygonOffset: true,
-                        polygonOffsetFactor: -2,
-                        polygonOffsetUnits: -4,
-                    })
-                );
-                print.name = `Poster ${def.id}: print`;
-                print.position.set(def.x, centreY, frontZ + PRINT_LIFT);
-                // The paper sits just behind the print, so receiving shadows here only adds acne
-                print.receiveShadow = false;
-                group.add(print);
-                (sheet.material as THREE.MeshStandardMaterial).color.copy(borderColour(image));
-            },
-            undefined,
-            () => console.warn(`Poster image missing, leaving blank paper: ${POSTER_FOLDER}${def.file}`)
-        );
+        const addPrint = (texture: THREE.Texture) => {
+            const image = texture.image as HTMLImageElement;
+            texture.encoding = THREE.sRGBEncoding;
+            texture.anisotropy = maxAnisotropy;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            const scale = Math.min(width / image.width, height / image.height);
+            const print = new THREE.Mesh(
+                new THREE.PlaneGeometry(image.width * scale, image.height * scale),
+                new THREE.MeshStandardMaterial({
+                    map: texture,
+                    roughness: 0.94,
+                    metalness: 0,
+                    envMapIntensity: 0.1,
+                    // Always wins the depth test against the paper behind it
+                    polygonOffset: true,
+                    polygonOffsetFactor: -2,
+                    polygonOffsetUnits: -4,
+                })
+            );
+            print.name = `Poster ${def.id}: print`;
+            print.position.set(def.x, centreY, frontZ + PRINT_LIFT);
+            // The paper sits just behind the print, so receiving shadows here only adds acne
+            print.receiveShadow = false;
+            group.add(print);
+            (sheet.material as THREE.MeshStandardMaterial).color.copy(borderColour(image));
+        };
+        if (preloaded) {
+            const texture = preloaded[`poster:${def.id}`];
+            if (texture) addPrint(texture);
+        } else {
+            loader.load(`${POSTER_FOLDER}${def.file}`, addPrint, undefined,
+                () => console.warn(`Poster image missing, leaving blank paper: ${POSTER_FOLDER}${def.file}`));
+        }
     };
 
     POSTERS.forEach(mount);

@@ -46,6 +46,12 @@ module.exports = {
                             '**/models/Decor/**',
                             // Removed from the desk; keep the source asset archived only.
                             '**/models/Props/cherry-tree.glb',
+                            '**/models/Props/headphones.glb',
+                            '**/models/Props/mouse.glb',
+                            '**/models/Props/chair.glb',
+                            '**/models/Laptop/laptop.glb',
+                            '**/models/Porsche/porsche.glb',
+                            '**/models/Speaker/speaker.glb',
                             '**/models/Props/cartier.glb',
                             '**/models/Props/tom-ford.glb',
                             // Original (uncleaned) baked texture; the scene uses

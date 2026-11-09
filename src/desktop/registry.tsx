@@ -12,16 +12,16 @@ import {
     TerminalIcon,
     WallpaperIcon,
 } from './icons';
-import ProjectsApp from './apps/ProjectsApp';
-import ExperienceApp from './apps/ExperienceApp';
-import BrowserApp from './apps/BrowserApp';
-import ResumeApp from './apps/ResumeApp';
-import ContactApp from './apps/ContactApp';
-import CreditsApp from './apps/CreditsApp';
-import MusicApp from './apps/MusicApp';
-import WallpaperStudioApp from './apps/WallpaperStudioApp';
-import ExplorerApp from './apps/ExplorerApp';
-import TerminalApp from './apps/TerminalApp';
+const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects" */ './apps/ProjectsApp'));
+const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience" */ './apps/ExperienceApp'));
+const BrowserApp = React.lazy(() => import(/* webpackChunkName: "app-browser" */ './apps/BrowserApp'));
+const ResumeApp = React.lazy(() => import(/* webpackChunkName: "app-resume" */ './apps/ResumeApp'));
+const ContactApp = React.lazy(() => import(/* webpackChunkName: "app-contact" */ './apps/ContactApp'));
+const CreditsApp = React.lazy(() => import(/* webpackChunkName: "app-credits" */ './apps/CreditsApp'));
+const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music" */ './apps/MusicApp'));
+const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio" */ './apps/WallpaperStudioApp'));
+const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer" */ './apps/ExplorerApp'));
+const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal" */ './apps/TerminalApp'));
 
 export type AppId =
     | 'explorer'
@@ -41,7 +41,7 @@ export type AppDef = {
     Icon: React.FC<IconProps>;
     /** Preferred window size in CSS px; clamped to the screen. */
     size: { w: number; h: number };
-    Component: React.FC;
+    Component: React.ComponentType;
     /** Shown as a desktop icon (all apps are listed in the start menu). */
     onDesktop: boolean;
     /**

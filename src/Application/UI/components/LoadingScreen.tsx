@@ -35,6 +35,7 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 const LoadingScreen: React.FC = () => {
     const [stage, setStage] = useState<Stage>(() => (hasWebGL() ? 'start' : 'error'));
     const [progress, setProgress] = useState(0);
+    const [assetError, setAssetError] = useState(false);
     const entered = useRef(false);
 
     const enter = () => {
@@ -44,7 +45,7 @@ const LoadingScreen: React.FC = () => {
         const ui = document.getElementById('ui');
         if (ui) ui.style.pointerEvents = 'none';
         // The camera's opening move starts underneath the fade.
-        eventBus.dispatch('loadingScreenDone', {});
+        eventBus.dispatch('loadingScreenDone', { skipIntro: new Application().resources.criticalFromCache() });
         window.setTimeout(() => setStage('gone'), prefersReducedMotion() ? 200 : 600);
     };
 
@@ -55,6 +56,7 @@ const LoadingScreen: React.FC = () => {
             setProgress(loaded / toLoad);
             if (loaded > 0) setStage((s) => (s === 'start' ? 'assets' : s));
         };
+        eventBus.on('loadingFailed', () => { setAssetError(true); setStage('error'); });
         eventBus.on('loadedSource', (data: { loaded: number; toLoad: number }) => onProgress(data.loaded, data.toLoad));
         // Catch up on anything that finished before this component mounted
         const resources = new Application().resources;
@@ -77,6 +79,14 @@ const LoadingScreen: React.FC = () => {
             if (cancelled) return;
             setStage('ready');
             await nextFrame();
+            // Cached entry skips the flight, so do not expose a blank laptop
+            // while the real desktop document finishes its cached CSS/images.
+            if (new Application().resources.criticalFromCache()) {
+                const screen = document.getElementById('computer-screen') as HTMLIFrameElement | null;
+                if (screen && (screen.contentDocument?.readyState !== 'complete' || screen.contentDocument.URL === 'about:blank')) {
+                    await new Promise<void>(resolve => screen.addEventListener('load', () => resolve(), { once: true }));
+                }
+            }
             if (!cancelled) enter();
         })();
         return () => {
@@ -89,7 +99,10 @@ const LoadingScreen: React.FC = () => {
     return (
         <div className={`loader${stage === 'leaving' ? ' is-leaving' : ''}`} aria-busy={stage !== 'leaving'}>
             {stage === 'error' ? (
-                <p className="loader-text">WebGL is required to view this site. Please enable it or try another browser.</p>
+                <div className="loader-box">
+                    <p className="loader-text" role="alert">{assetError ? 'A scene asset could not be loaded.' : 'WebGL is required to view this site. Please enable it or try another browser.'}</p>
+                    {assetError && <button type="button" onClick={() => window.location.reload()}>Retry loading</button>}
+                </div>
             ) : (
                 <div className="loader-box">
                     <div className="loader-row">

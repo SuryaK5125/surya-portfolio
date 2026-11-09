@@ -5,6 +5,7 @@ const ts=require('typescript'),THREE=require('three');
 const {readGltf,transformPoint}=require('./lib/gltf');
 const root=path.resolve(__dirname,'../..'),scale=263.53;
 const HENRY_DESK={scale,position:new THREE.Vector3(0,.502*scale,-.834*scale)};
+const backgroundHandlers={};
 const app={scene:new THREE.Scene(),time:{delta:16},world:{deskAndChair:{}},sizes:{width:1280,height:720}};
 const transitions=[],viewEvents=[];
 app.camera={instance:new THREE.PerspectiveCamera(35,1280/720,5,20000),freeCam:false,currentKeyframe:'desk',transition(key){transitions.push(key);this.currentKeyframe=key;if(key==='drawer'){this.instance.position.set(-670,930,1240);this.instance.lookAt(-650,-60,350);this.instance.updateMatrixWorld();}}};
@@ -51,10 +52,13 @@ function model(size){
  for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
  return {scene};
 }
-app.resources={items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4)}}};
+app.resources={on(name,callback){backgroundHandlers[name]=callback;},ensureBackground(){return Promise.resolve();},items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4)}}};
 const gl=readGltf(path.join(root,'static/models/World/environment.glb')),prim=gl.primitives().find(p=>p.node==='desk').prim;
 const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);app.scene.add(desk);
 const Drawer=load('src/Application/World/CubingDrawer.ts').default,drawer=new Drawer(desk);
+assert.equal(drawer.contents.getObjectByName('Solved2x2'),undefined,'closed drawer contents must not be built on the critical path');
+app.world.lighting={applyEnvironmentIntensity(){}};
+backgroundHandlers.backgroundReady();
 const contents=['Solved2x2','Solved3x3','Solved4x4','OriginalCubingTimer'].map(name=>drawer.contents.getObjectByName(name));
 assert(contents.every(Boolean));assert(!drawer.contents.getObjectByName('XboxController'),'removed controller is still in the scene');assert.equal(drawer.contents.getObjectByName('TwoFittedBottleCompartments'),undefined);
 assert.equal(drawer.open,false);assert.equal(drawer.progress,0);assert.equal(drawer.contents.visible,false);
@@ -144,6 +148,20 @@ async function run(){
  console.log('PASS: real desk → drawer → laptop → desktop → desk handoff; animated closure, no intermediate desk tween; Escape and Back both return with drawer closed');
  panel.show('click');format.keyboardFocus=false;format.focus();panel.setHovered(false);panel.element.fire('pointerleave');await new Promise(r=>setTimeout(r,180));assert(!panel.element.hidden,'Ao5 pointer/touch focus must retain the help panel');
  document.body.focus();panel.element.fire('focusout',{relatedTarget:document.body});await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'leaving Ao5 focus must dismiss the panel');
+ // An early request never exposes an empty drawer, and newer navigation wins.
+ drawer.setOpen(false);app.camera.currentKeyframe='desk';
+ for (const outcome of ['open','cancel','laptop']) {
+    drawer.contentsReady=false;let finish;
+    app.resources.ensureBackground=()=>new Promise(resolve=>{finish=resolve;});
+    drawer.setOpen(true);assert(!drawer.open&&drawer.pendingOpen);
+    drawer.update();assert(drawer.recordsButton.disabled);
+    if(outcome==='cancel')drawer.setOpen(false);
+    if(outcome==='laptop')app.camera.currentKeyframe='monitor';
+    drawer.contentsReady=true;finish();await Promise.resolve();await Promise.resolve();
+    assert.equal(drawer.open,outcome==='open','pending request ignored cancellation or camera context');
+    drawer.setOpen(false,undefined,false);app.camera.currentKeyframe='desk';
+ }
+ console.log('PASS: early drawer loading, disabled records, cancellation and laptop superseding a pending open');
  console.log('PASS: solved cube colours/fit, grounded original timer, default closure, top-only click, focus, movement, hover/focus/click records, dismissal, return without drift, trusted physical drawer cues and silent camera/records/programmatic actions');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

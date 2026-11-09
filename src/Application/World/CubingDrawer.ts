@@ -32,6 +32,10 @@ export default class CubingDrawer {
     readonly travel = 365;
     readonly duration = 650;
     timer: THREE.Group;
+    private fillContents: () => void;
+    private contentsReady = false;
+    private pendingOpen = false;
+    private loadFailed = false;
     recordsPanel: TimerRecordsPanel;
     private controls: HTMLDivElement;
     private recordsButton: HTMLButtonElement;
@@ -76,6 +80,12 @@ export default class CubingDrawer {
         this.contents.visible = false;
         this.createControls();
         this.installInteraction();
+        this.application.resources.on('backgroundReady', () => {
+            if (this.contentsReady) return;
+            this.fillContents();
+            this.contentsReady = true;
+            this.application.world.lighting.applyEnvironmentIntensity();
+        });
     }
 
     makeInterior() {
@@ -132,36 +142,38 @@ export default class CubingDrawer {
         lining.name = 'PlainDrawerLiner';
         lining.position.set(centreX, floor + 1.25, centreZ);
         this.contents.add(lining);
-        const { gltfModel } = this.application.resources.items;
-        const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
-        // Uneven spacing across the liner, rather than a display-like row.
-        // Each cube rests flat; yaw and position vary while the timer stays put.
-        const placements = [
-            { x: -18, z: frontZ - 249, yaw: -24, name: 'Solved2x2' },
-            { x: -146, z: frontZ - 115, yaw: 19, name: 'Solved3x3' },
-            { x: 110, z: frontZ - 63, yaw: -9, name: 'Solved4x4' },
-            { x: 43, z: frontZ - 150, yaw: 0, name: 'OriginalCubingTimer' },
-        ];
-        const occupied: THREE.Box3[] = [];
-        models.forEach((model, i) => {
-            const placement = placements[i];
-            model.name = placement.name;
-            model.rotation.y = THREE.MathUtils.degToRad(placement.yaw);
-            model.traverse((object) => {
-                if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
+        this.fillContents = () => {
+            const { gltfModel } = this.application.resources.items;
+            const models = [gltfModel.cube2Model.scene, gltfModel.cube3Model.scene, gltfModel.cube4Model.scene, createCubingTimer()];
+            // Uneven spacing across the liner, rather than a display-like row.
+            // Each cube rests flat; yaw and position vary while the timer stays put.
+            const placements = [
+                { x: -18, z: frontZ - 249, yaw: -24, name: 'Solved2x2' },
+                { x: -146, z: frontZ - 115, yaw: 19, name: 'Solved3x3' },
+                { x: 110, z: frontZ - 63, yaw: -9, name: 'Solved4x4' },
+                { x: 43, z: frontZ - 150, yaw: 0, name: 'OriginalCubingTimer' },
+            ];
+            const occupied: THREE.Box3[] = [];
+            models.forEach((model, i) => {
+                const placement = placements[i];
+                model.name = placement.name;
+                model.rotation.y = THREE.MathUtils.degToRad(placement.yaw);
+                model.traverse((object) => {
+                    if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
+                });
+                model.updateMatrixWorld(true);
+                const bounds = new THREE.Box3().setFromObject(model);
+                const centre = bounds.getCenter(new THREE.Vector3());
+                model.position.set(centreX + placement.x - centre.x, floor + 2.7 - bounds.min.y, placement.z - centre.z);
+                model.updateMatrixWorld(true); bounds.setFromObject(model);
+                if (bounds.max.y > frontTop - 8 || bounds.min.z < rearZ + 20 || bounds.max.z > frontZ - 17 || bounds.min.x < centreX - bodyWidth/2 + 12 || bounds.max.x > centreX + bodyWidth/2 - 12) {
+                    throw new Error(`${model.name} does not clear the drawer interior`);
+                }
+                if (occupied.some(other => other.intersectsBox(bounds))) throw new Error(`${model.name} overlaps another drawer prop`);
+                occupied.push(bounds.clone()); this.contents.add(model);
+                if (i === 3) this.timer = model;
             });
-            model.updateMatrixWorld(true);
-            const bounds = new THREE.Box3().setFromObject(model);
-            const centre = bounds.getCenter(new THREE.Vector3());
-            model.position.set(centreX + placement.x - centre.x, floor + 2.7 - bounds.min.y, placement.z - centre.z);
-            model.updateMatrixWorld(true); bounds.setFromObject(model);
-            if (bounds.max.y > frontTop - 8 || bounds.min.z < rearZ + 20 || bounds.max.z > frontZ - 17 || bounds.min.x < centreX - bodyWidth/2 + 12 || bounds.max.x > centreX + bodyWidth/2 - 12) {
-                throw new Error(`${model.name} does not clear the drawer interior`);
-            }
-            if (occupied.some(other => other.intersectsBox(bounds))) throw new Error(`${model.name} overlaps another drawer prop`);
-            occupied.push(bounds.clone()); this.contents.add(model);
-            if (i === 3) this.timer = model;
-        });
+        };
     }
 
     private canInteract() {
@@ -191,6 +203,26 @@ export default class CubingDrawer {
     }
 
     setOpen(open: boolean, input?: Event, focusCamera = true) {
+        if (!open) { this.pendingOpen = false; this.loadFailed = false; }
+        if (open && !this.contentsReady) {
+            if (this.pendingOpen) return;
+            this.pendingOpen = true;
+            this.loadFailed = false;
+            this.refreshControls();
+            void this.application.resources.ensureBackground().then(() => {
+                if (!this.pendingOpen) return;
+                this.pendingOpen = false;
+                // A laptop/orbit selection while loading supersedes this request.
+                if (!this.canInteract()) { this.refreshControls(); return; }
+                this.setOpen(true, input, focusCamera);
+            }).catch(error => {
+                console.warn('Unable to prepare drawer; retry is available', error);
+                this.pendingOpen = false;
+                this.loadFailed = true;
+                this.refreshControls();
+            });
+            return;
+        }
         const changed = this.open !== open;
         this.open = open;
         if (changed && input?.isTrusted) UIEventBus.dispatch('sceneSound', { cue: open ? 'drawer-open' : 'drawer-close', input });
@@ -216,6 +248,7 @@ export default class CubingDrawer {
         close.addEventListener('click', (event) => this.setOpen(false, event));
         this.viewButton = document.createElement('button'); this.viewButton.type = 'button';
         this.viewButton.addEventListener('click', () => {
+            if (this.loadFailed) { this.setOpen(true); return; }
             const camera = this.application.camera;
             const key = camera.targetKeyframe || camera.currentKeyframe;
             this.recordsPanel.hide();
@@ -225,7 +258,7 @@ export default class CubingDrawer {
         this.controls.append(this.caption, this.recordsButton, close, this.viewButton);
         document.body.appendChild(this.controls);
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && this.open && this.canInteract()) this.setOpen(false, event);
+            if (event.key === 'Escape' && (this.open || this.pendingOpen || this.loadFailed) && this.canInteract()) this.setOpen(false, event);
         });
     }
 
@@ -238,9 +271,11 @@ export default class CubingDrawer {
             UIEventBus.dispatch('drawerFocusChange', drawerFocused);
         }
         this.controls.setAttribute('data-view', drawerFocused ? 'detail' : 'desk');
-        this.controls.hidden = !this.open || camera.freeCam || ![CameraKey.DRAWER, CameraKey.DESK].includes(key as CameraKey);
-        this.recordsButton.disabled = this.progress < 1 || key !== CameraKey.DRAWER;
-        this.viewButton.textContent = key === CameraKey.DRAWER ? 'Desk view' : 'Drawer view';
+        this.controls.hidden = !(this.open || this.pendingOpen || this.loadFailed) || camera.freeCam || ![CameraKey.DRAWER, CameraKey.DESK].includes(key as CameraKey);
+        this.caption.textContent = this.loadFailed ? 'Drawer unavailable' : this.pendingOpen ? 'Preparing drawer...' : 'DRAWER / Esc closes';
+        this.recordsButton.disabled = !this.contentsReady || this.progress < 1 || key !== CameraKey.DRAWER;
+        this.viewButton.disabled = this.pendingOpen;
+        this.viewButton.textContent = this.loadFailed ? 'Retry' : key === CameraKey.DRAWER ? 'Desk view' : 'Drawer view';
         this.viewButton.title = key === CameraKey.DRAWER ? 'Return to desk view; keep drawer open' : 'Look inside the open drawer';
         if (this.controls.hidden || key !== CameraKey.DRAWER) this.recordsPanel.hide();
     }
@@ -262,7 +297,7 @@ export default class CubingDrawer {
             const hit = this.hit(event.clientX, event.clientY);
             if (!hit) return;
             event.preventDefault(); event.stopImmediatePropagation();
-            if (hit === this.front) this.setOpen(!this.open, event);
+            if (hit === this.front) this.setOpen(!(this.open || this.pendingOpen), event);
             else { this.recordsPanel.setHovered(true); this.recordsPanel.show('click'); }
         }, true);
     }
@@ -285,10 +320,10 @@ export default class CubingDrawer {
             const hit = this.hit(this.lastPointer.x, this.lastPointer.y);
             this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer);
         }
-        const anchor = new THREE.Box3().setFromObject(this.timer).getCenter(new THREE.Vector3());
-        anchor.y += 20;
-        anchor.project(this.application.camera.instance);
-        if (!this.recordsPanel.element.hidden) {
+        if (this.timer && !this.recordsPanel.element.hidden) {
+            const anchor = new THREE.Box3().setFromObject(this.timer).getCenter(new THREE.Vector3());
+            anchor.y += 20;
+            anchor.project(this.application.camera.instance);
             // Keep the dialog outside the projected contents, even after resize.
             const bounds = new THREE.Box3().setFromObject(this.contents);
             const projected: THREE.Vector3[] = [];
