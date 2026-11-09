@@ -14,7 +14,7 @@ import { Wallpaper } from './types';
  *
  * The first three entries are original backgrounds drawn in code.
  */
-export const DEFAULT_WALLPAPER_ID = 'aero-arcs';
+export const DEFAULT_WALLPAPER_ID = 'win7-default';
 
 export const wallpapers: Wallpaper[] = [
     {

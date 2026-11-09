@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import UIEventBus from '../EventBus';
 
 const MuteToggle: React.FC = () => {
-    const [muted, setMuted] = useState(true);
+    // Sound is on by default; it starts with the visitor's first gesture
+    const [muted, setMuted] = useState(false);
     useEffect(() => {
         const update = (event: Event) => setMuted((event as CustomEvent<boolean>).detail);
         document.addEventListener('soundState', update);

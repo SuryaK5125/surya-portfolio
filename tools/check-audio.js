@@ -62,7 +62,8 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 async function run() {
     const s = scenario(), states = [];
     s.document.addEventListener('soundState', e => states.push(e.detail));
-    s.scene('drawer-open'); s.desktop(); s.dispatch('loadingScreenDone'); s.dispatch('introDone'); s.dispatch('enterMonitor'); s.dispatch('cameraTransition');
+    s.navigator.userActivation.isActive = false;
+    s.scene('drawer-open'); s.desktop(); s.navigator.userActivation.isActive = true; s.dispatch('loadingScreenDone'); s.dispatch('introDone'); s.dispatch('enterMonitor'); s.dispatch('cameraTransition');
     assert.equal(s.contexts.length, 0, 'load, camera and muted inputs must not create a context');
     s.toggle(false, { isTrusted: false, type: 'click' });
     s.toggle(false, { isTrusted: true, type: 'mousemove' });
@@ -83,10 +84,10 @@ async function run() {
     s.desktop({ type: 'portfolio-sound', cue: 'drawer-open' }); s.desktop({ type: 'mousemove', cue: 'tap' }); s.desktop(null);
     s.navigator.userActivation.isActive = false; s.desktop(); s.navigator.userActivation.isActive = true;
     assert.equal(s.sources().length, beforeInvalid, 'untrusted or malformed requests must be ignored');
-    s.desktop(); assert.equal(s.sources().length, beforeInvalid + 1);
+    s.desktop(); assert.equal(s.sources().length, beforeInvalid + 2, 'a tap is a transient plus a body');
     // Six spaced requests with deliberately unfinished mock sources: cap voices.
     for (let i = 0; i < 6; i++) { c.currentTime += 0.07; s.desktop(); }
-    assert(s.sources().filter(n => !n.disconnected).length <= 4, 'voice cap failed');
+    assert(s.sources().filter(n => !n.disconnected).length <= 8, 'voice cap failed (4 voices x 2 sources)');
     s.toggle(true);
     assert.equal(master.gain.value, 0); assert(s.sources().every(n => n.disconnected), 'mute left active sources');
     const stoppedCount = s.sources().length; c.currentTime += 1; s.desktop(); s.scene('drawer-close');
@@ -101,11 +102,26 @@ async function run() {
     const hiddenCount = s.sources().length; c.currentTime += 1; s.desktop(); assert.equal(s.sources().length, hiddenCount);
     s.document.hidden = false; s.document.dispatchEvent({ type: 'visibilitychange' });
     assert.equal(s.sources().length, hiddenCount, 'visibility return started audio');
-    s.window.dispatchEvent({ type: 'pagehide' }); assert.equal(states.at(-1), true);
+    s.window.dispatchEvent({ type: 'pagehide' }); assert.equal(states.at(-1), false, 'pagehide forgot the on choice');
     c.currentTime += 1; s.desktop(); assert.equal(s.sources().filter(n => !n.disconnected).length, 0);
+    s.toggle(true); s.window.dispatchEvent({ type: 'pagehide' }); assert.equal(states.at(-1), true, 'pagehide forgot the off choice');
     s.instance.destroy(); assert.equal(c.state, 'closed');
     assert([...s.document.handlers].every(([type, set]) => set.size === (type === 'soundState' ? 1 : 0)), 'document listeners were not removed');
     assert([...s.window.handlers.values()].every(set => set.size === 0), 'window listeners were not removed');
+    // Default on: the first real gesture anywhere starts sound; hover/synthetic do not.
+    const auto = scenario(), autoStates = [];
+    auto.document.addEventListener('soundState', e => autoStates.push(e.detail));
+    auto.window.dispatchEvent({ type: 'pointerdown', isTrusted: false }); auto.window.dispatchEvent({ type: 'mousemove', isTrusted: true });
+    assert.equal(auto.contexts.length, 0, 'non-gesture started audio');
+    auto.window.dispatchEvent({ type: 'pointerdown', isTrusted: true }); await flush();
+    assert.equal(auto.contexts.length, 1, 'first gesture did not start default sound'); assert.equal(autoStates.at(-1), false);
+    assert.equal(auto.sources().length, 0, 'starting sound must itself be silent');
+    auto.instance.destroy();
+    // A visitor who mutes before any gesture stays muted.
+    const quiet = scenario(); quiet.toggle(true); quiet.window.dispatchEvent({ type: 'pointerdown', isTrusted: true }); await flush();
+    assert.equal(quiet.contexts.length, 0, 'muted visitor got audio'); quiet.instance.destroy();
+    // A first click inside the laptop (real user activation) also starts it.
+    const lap = scenario(); lap.desktop(); await flush(); assert.equal(lap.contexts.length, 1); lap.instance.destroy();
     const race = scenario({ deferred: true }); race.toggle(false); race.scene('tap'); race.toggle(true);
     race.contexts[0].resolveResume(); await flush();
     assert.equal(race.contexts[0].nodes[0].gain.value, 0); assert.equal(race.sources().length, 0, 'resume raced past mute');
@@ -149,7 +165,7 @@ async function run() {
     doc.dispatchEvent({ type: 'mousemove', clientX: 10, clientY: 15 }); doc.dispatchEvent({ type: 'keydown', key: 'a' });
     assert.equal(messages.filter(m => m.data.type === 'portfolio-sound').length, 2, 'typing/moving requested audio');
     assert.equal(messages.at(-1).data.type, 'keydown', 'camera keyboard forwarding changed');
-    console.log('PASS: default silence/lazy context, trusted opt-in, mute/async-resume race, suspension, failures, visibility, finite quiet synthesis, cleanup, voice/rate limits and desktop bridge validation');
+    console.log('PASS: lazy context, default-on via first trusted gesture, remembered mute, mute/async-resume race, suspension, failures, visibility, finite quiet synthesis, cleanup, voice/rate limits and desktop bridge validation');
 }
 function production() {
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);

@@ -87,7 +87,8 @@ h2, h3 {
 .dsk-signature {
     position: absolute;
     right: 36px;
-    bottom: 25px;
+    /* Sits above Steve (48 px tall at the bottom-right) so he shows in full */
+    bottom: 62px;
     text-align: right;
     pointer-events: none;
     color: #e2f7ffc9;
@@ -1043,7 +1044,7 @@ h2, h3 {
 
 .is-compact .dsk-signature {
     right: 24px;
-    bottom: 24px;
+    bottom: 58px;
 }
 
 .is-compact .dsk-task {

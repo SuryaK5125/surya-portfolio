@@ -8,7 +8,14 @@ const isCue = (cue: unknown): cue is SoundCue =>
 type SoundWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } };
 
-/** One shared, opt-in audio context for the scene and its same-origin desktop. */
+const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+
+/**
+ * One shared audio context for the scene and its same-origin desktop.
+ * Sound is on by default: browsers only allow audio after a real user
+ * gesture, so the context is created and resumed on the visitor's first
+ * click, tap or key press (unless they muted first).
+ */
 export default class AudioManager {
     private context?: AudioContext;
     private master?: GainNode;
@@ -17,9 +24,13 @@ export default class AudioManager {
     private lastPlay = -Infinity;
     private voices = new Set<SoundVoice>();
     private drawerVoice?: SoundVoice;
+    /** The visitor's choice; on by default, off once they press Sound off. */
+    private wanted = true;
+    private armed = false;
 
     constructor() {
-        // No context, buffers or nodes are created until Sound on is clicked.
+        // No context, buffers or nodes are created before the first real gesture.
+        this.arm();
         document.addEventListener('muteToggle', this.onToggle);
         document.addEventListener('sceneSound', this.onSceneSound);
         document.addEventListener('visibilitychange', this.onVisibility);
@@ -31,6 +42,23 @@ export default class AudioManager {
         document.dispatchEvent(new CustomEvent('soundState', { detail: this.muted }));
     }
 
+    /** Waits for the first trusted gesture, then starts sound if still wanted. */
+    private arm() {
+        if (this.armed) return;
+        this.armed = true;
+        GESTURES.forEach(type => window.addEventListener(type, this.onFirstGesture, true));
+    }
+    private disarm() {
+        if (!this.armed) return;
+        this.armed = false;
+        GESTURES.forEach(type => window.removeEventListener(type, this.onFirstGesture, true));
+    }
+    private onFirstGesture = (event: Event) => {
+        if (!isGesture(event)) return;
+        this.disarm();
+        if (this.wanted) this.setMuted(false, event);
+    };
+
     private onToggle = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || typeof detail.muted !== 'boolean') return;
@@ -39,6 +67,8 @@ export default class AudioManager {
 
     private setMuted(muted: boolean, input?: Event) {
         if (!muted && !isGesture(input)) return;
+        this.wanted = !muted;
+        this.disarm();
         const generation = ++this.generation;
         this.muted = muted;
         this.silence();
@@ -83,6 +113,12 @@ export default class AudioManager {
         // The sender additionally checks isTrusted on the original native click.
         const activation = (navigator as ActivationNavigator).userActivation;
         if (activation && !activation.isActive) return;
+        // A first click inside the laptop also starts the default-on sound.
+        // The click's user activation (checked above) allows resuming here.
+        if (this.armed && this.wanted && activation?.isActive) {
+            this.disarm();
+            this.setMuted(false, { isTrusted: true, type: 'click' } as Event);
+        }
         this.play(data.cue);
     };
 
@@ -124,12 +160,15 @@ export default class AudioManager {
         if (document.hidden) this.stopVoices();
     };
     private onPageHide = () => {
-        // Reset on navigation/bfcache return; a restored page never starts sound.
-        ++this.generation; this.muted = true; this.silence(); this.publish();
+        // Silence on navigation; a restored page waits for a new gesture,
+        // but keeps the visitor's on/off choice.
+        ++this.generation; this.muted = true; this.silence();
+        if (this.wanted) this.arm();
+        document.dispatchEvent(new CustomEvent('soundState', { detail: !this.wanted }));
     };
 
     destroy() {
-        ++this.generation; this.muted = true; this.silence();
+        ++this.generation; this.muted = true; this.silence(); this.disarm();
         document.removeEventListener('muteToggle', this.onToggle);
         document.removeEventListener('sceneSound', this.onSceneSound);
         document.removeEventListener('visibilitychange', this.onVisibility);
