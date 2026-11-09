@@ -12,37 +12,37 @@ export const profile: Profile = {
     interests: ['Backend systems', 'Data and machine learning', 'Debating and literature'],
 
     photo: {
-        src: 'photo.jpeg', alt: 'Portrait of Surya Kalimuthu by a marina',
-        // TODO(Surya): replace with the real place and date of this photo.
-        caption: '[Location · Month Year]',
+        src: 'photo.jpeg',
+        alt: 'Portrait of Surya Kalimuthu by the marina',
+        caption: 'Bandar Marina, Muscat · July 2026',
     },
 
     story: [
         {
             title: 'Where It Started',
             paragraphs: [
-                '[Placeholder: write about your childhood, LEGO and the early interest in engineering.]',
+                'I was born in a small town near Madurai, but grew up in Muscat, Oman. We went back to Tamil Nadu every summer, so my childhood was split between the two. In Muscat, it was mostly school, playing outside with friends, and probably too many video games.',
+                'I got into LEGO pretty young. I’d build the sets normally at first, but eventually take them apart and use the pieces to make my own things. I usually enjoyed that more than building the actual set. Looking back, that’s probably where my interest in engineering started.',
             ],
             photo: {
                 src: 'childhood.jpg',
                 alt: 'Surya as a child, driving a go-kart',
-                // TODO(Surya): replace with the real place and date of this photo.
-                caption: '[Location · Month Year]',
+                caption: 'Ferrari World Karting Academy, Abu Dhabi · December 2016',
             },
-            placeholder: true,
         },
         {
-            title: 'Why Software?',
+            title: 'Why Tech?',
             paragraphs: [
-                '[Placeholder: explain in your own words how you became interested in building software.]',
+                'Gaming was what first got me into tech. I played a lot of Minecraft growing up, and spent almost as much time messing around with mods. I also spent a ridiculous amount of time watching tech videos on YouTube.',
+                'During COVID, I tried learning Python, but didn’t get very far. I started programming more seriously when I got to college in 2023.',
+                'Since then, I’ve worked on everything from full-stack applications and machine learning to backend and distributed systems. I’ve found myself enjoying backend and systems work the most.',
             ],
-            placeholder: true,
         },
         {
             title: 'Where I Am Now',
             paragraphs: [
-                "I'm studying Information Technology at NIT Kurukshetra and building software projects: a distributed API rate limiter, a family health-records platform and a behavioral drift detection pipeline.",
-                'In summer 2026 I worked as a Machine Learning Engineering Intern at FlyRank AI. At college I lead the social media and design team of the English Literary and Debating Club.',
+                'I’m studying Information Technology at NIT Kurukshetra. Most of what I build these days is around backend systems, distributed systems, and machine learning, with the occasional full-stack project mixed in.',
+                'In summer 2026, I worked as a Machine Learning Engineering Intern at FlyRank AI, where I spent most of my time working with search analytics data and building models to help rank pages for review.',
             ],
             // The page ends this chapter with the present-day photograph (profile.photo).
         },
