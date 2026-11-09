@@ -128,6 +128,7 @@ export const posters: OutsideCredit[] = [
     { name: 'Ferrari F40 poster', source: 'https://in.pinterest.com/pin/1003176885757825280/' },
     { name: 'BMW E30 M3 poster', source: 'https://in.pinterest.com/pin/899312619346044827/' },
     { name: 'Porsche 911 poster', source: 'https://in.pinterest.com/pin/1003247254494803816/' },
+    { name: 'Imperial Star Destroyer poster', source: 'https://www.pinterest.com/pin/559853797398470802/' },
     { name: 'Ghost of Tsushima poster', source: 'https://www.pinterest.com/ideas/ghost-of-tsushima-logo-no-background/946215481571/' },
     { name: 'Resident Evil 4 poster', source: 'https://in.pinterest.com/pin/1031535489645022539/' },
     { name: 'Flower poster', source: 'https://in.pinterest.com/pin/1108096683334616913/' },
