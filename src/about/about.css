@@ -607,3 +607,13 @@ html[data-theme='minecraft'] .ab-status {
 html[data-theme='minecraft'] .ab-status a {
     color: #fff;
 }
+
+/* Phone navigation retains the original page and natural image proportions. */
+@media (max-width: 760px) {
+    .ab-sidebar nav a { display: inline-flex; align-items: center; min-height: 44px; }
+    .ab-sidebar nav li { padding-block: 0; }
+    .ab-status { flex-wrap: wrap; gap: 4px 12px; }
+    .ab-main { overflow-wrap: anywhere; }
+    html[data-theme='minecraft'] .ab-site { margin: 8px; }
+    html[data-theme='minecraft'] .ab-sidebar { border-right: 0; border-bottom: 3px solid #555; }
+}

@@ -94,7 +94,7 @@ async function run(){
  dispatch('mousemove',{clientX:0,clientY:0,target:document.body});await new Promise(r=>setTimeout(r,180));assert(!panel.element.hidden,'keyboard focus must retain panel');
  document.body.focus();await new Promise(r=>setTimeout(r,180));assert(panel.element.hidden,'focus leaving must dismiss panel');
  const timerClick=eventAt(point);dispatch('mousedown',timerClick);assert(!panel.element.hidden&&timerClick.stopped,'timer click/touch compatibility must show records');
- dispatch('mousedown',{button:0,clientX:0,clientY:0,target:document.body});assert(panel.element.hidden,'outside click must dismiss panel');
+ dispatch('pointerdown',{button:0,clientX:0,clientY:0,target:document.body});assert(panel.element.hidden,'outside click must dismiss panel');
  drawer.recordsButton.fire('click');assert(!panel.element.hidden,'touch/click records control failed');
  panel.position(650,430,1280,720,{left:420,right:800,top:300});
  assert(Number.parseFloat(panel.element.style.left)>=818,'records obscure drawer contents');

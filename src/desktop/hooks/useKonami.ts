@@ -36,7 +36,7 @@ export function useKonami(onCode: () => void) {
     useEffect(() => {
         let index = 0;
         const onKey = (event: KeyboardEvent) => {
-            if (isTyping(event.target)) {
+            if (isTyping(event.target) || (event.target as HTMLElement | null)?.closest?.('.dsk-window, .dsk-menu')) {
                 index = 0;
                 return;
             }

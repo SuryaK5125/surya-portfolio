@@ -10,8 +10,7 @@ import { profile } from './content/profile';
 import { minecraftTheme } from './content/theme';
 import { useTheme } from './hooks/useTheme';
 import { useKonami } from './hooks/useKonami';
-import { useHintBalloon } from './hooks/useHintBalloon';
-import HintBalloon from './components/HintBalloon';
+import ThemeDiscovery from './components/ThemeDiscovery';
 import { safeUrl } from './util';
 
 const MARGIN = 8;
@@ -29,12 +28,13 @@ const Desktop: React.FC = () => {
     const zCounter = useRef(0);
 
     // Konami code toggles the Minecraft-inspired theme
-    const [hintVisible, dismissHint, notifyAppOpened] = useHintBalloon(!compact);
-    useKonami(() => {
-        dismissHint();
+    const [hintVisible, setHintVisible] = useState(false);
+    const changeTheme = () => {
+        setHintVisible(false);
         const next = toggleTheme();
-        setToast(next === 'minecraft' ? 'Minecraft mode on. Repeat the code to go back.' : 'Back to Aero.');
-    });
+        setToast(next === 'minecraft' ? 'Minecraft theme on.' : 'Back to Aero.');
+    };
+    useKonami(changeTheme);
 
     useEffect(() => {
         if (!toast) return;
@@ -71,8 +71,6 @@ const Desktop: React.FC = () => {
     const openApp = useCallback(
         (id: AppId) => {
             setMenuOpen(false);
-            // First app opened on this page load shows the Konami hint
-            notifyAppOpened();
             setWindows((current) => {
                 const z = nextZ();
                 if (current.some((w) => w.id === id)) {
@@ -99,7 +97,7 @@ const Desktop: React.FC = () => {
                 ];
             });
         },
-        [getBounds, notifyAppOpened]
+        [getBounds]
     );
 
     const update = (id: AppId, patch: Partial<WindowState>) =>
@@ -107,8 +105,10 @@ const Desktop: React.FC = () => {
             current.map((w) => (w.id === id ? { ...w, ...patch } : w))
         );
 
-    const close = (id: AppId) =>
+    const close = (id: AppId) => {
         setWindows((current) => current.filter((w) => w.id !== id));
+        surfaceRef.current?.focus({ preventScroll: true });
+    };
 
     const visible = windows.filter((w) => !w.minimized);
     const activeId = visible.length
@@ -167,7 +167,9 @@ const Desktop: React.FC = () => {
                     className="dsk-surface"
                     style={surfaceStyle}
                     ref={surfaceRef}
-                    onMouseDown={() => setMenuOpen(false)}
+                    onPointerDown={() => setMenuOpen(false)}
+                    tabIndex={-1}
+                    aria-label="Desktop"
                 >
                     <div className="dsk-signature" aria-hidden="true">
                         <strong>{profile.name}</strong>
@@ -185,6 +187,9 @@ const Desktop: React.FC = () => {
                             </button>
                         ))}
                     </nav>
+
+                    <ThemeDiscovery compact={compact} open={hintVisible} onToggle={() => setHintVisible(open => !open)}
+                        onClose={() => setHintVisible(false)} onChangeTheme={changeTheme} theme={theme} />
 
                     {windows.map((w) => {
                         const app = getApp(w.id);
@@ -212,8 +217,6 @@ const Desktop: React.FC = () => {
                         );
                     })}
                 </main>
-
-                {hintVisible && <HintBalloon onClose={dismissHint} />}
 
                 {toast && (
                     <div className="dsk-toast" role="status" aria-live="polite">

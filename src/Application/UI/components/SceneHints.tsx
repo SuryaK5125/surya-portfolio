@@ -21,6 +21,7 @@ const SceneHints: React.FC = () => {
     // camera dispatches synchronously when the boot screen is dismissed.
     const [mode, setMode] = useState<Mode>('boot');
     const [hint, setHint] = useState<string | null>(null);
+    const [inDrawer, setInDrawer] = useState(false);
     const shown = useRef<{ [key: string]: boolean }>({});
     const current = useRef<string | null>(null);
     const timer = useRef<number | undefined>(undefined);
@@ -70,7 +71,7 @@ const SceneHints: React.FC = () => {
             if (on) schedule('free', touch ? 'Drag: orbit / Pinch: zoom' : 'Drag: orbit / Scroll: zoom', 200);
         });
         UIEventBus.on('drawerFocusChange', (focused: boolean) => {
-            drawerFocused = focused;
+            drawerFocused = focused; setInDrawer(focused);
             if (focused) { window.clearTimeout(pending); clearHint(); }
         });
         // The first real interaction dismisses the desk hint early
@@ -92,6 +93,10 @@ const SceneHints: React.FC = () => {
             <p className={`scene-hint${hint ? ' is-visible' : ''}`} role="status" aria-live="polite">
                 {hint || ''}
             </p>
+            {mode === 'scene' && <nav className="scene-touch-actions" aria-label="Desk interactions">
+                <button type="button" onClick={() => UIEventBus.dispatch('requestSceneFocus', 'laptop')}>Open laptop</button>
+                {!inDrawer && <button type="button" onClick={() => UIEventBus.dispatch('requestSceneFocus', 'drawer')}>Top drawer</button>}
+            </nav>}
             {mode === 'monitor' && (
                 <button
                     type="button"

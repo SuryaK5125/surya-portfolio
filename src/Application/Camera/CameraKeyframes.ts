@@ -84,13 +84,13 @@ export class DeskKeyframe extends CameraKeyframeInstance {
         const { desk } = CAMERA;
         // Normalised pointer position, -1 to 1 (0 before the first mouse move).
         // No pointer parallax for visitors who prefer reduced motion.
-        const still = prefersReducedMotion();
+        const still = prefersReducedMotion() || window.matchMedia('(pointer: coarse)').matches;
         const nx = this.mouse.x && !still ? (this.mouse.x / this.sizes.width) * 2 - 1 : 0;
         const ny = this.mouse.y && !still ? (this.mouse.y / this.sizes.height) * 2 - 1 : 0;
 
         // Dolly back on viewports narrower than the reference aspect
         const aspect = this.sizes.width / this.sizes.height;
-        const dolly = Math.min(desk.maxDolly, Math.max(1, desk.referenceAspect / aspect));
+        const dolly = Math.min(aspect < .8 ? 2.6 : desk.maxDolly, Math.max(1, desk.referenceAspect / aspect));
         const goalPos = desk.focalPoint
             .clone()
             .add(desk.position.clone().sub(desk.focalPoint).multiplyScalar(dolly))
