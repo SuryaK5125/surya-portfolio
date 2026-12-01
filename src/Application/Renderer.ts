@@ -4,7 +4,19 @@ import Application from './Application';
 import Sizes from './Utils/Sizes';
 import Camera from './Camera/Camera';
 
+// Desktop displays at 1x are drawn at this ratio and scaled down by the browser:
+// supersampling that smooths edges and fine texture detail MSAA alone leaves soft.
+const MIN_DESKTOP_RATIO = 1.5;
+// If the supersampled scene averages slower than this, fall back to native ratio.
+const SLOW_FRAME_MS = 30;
+const QUALITY_SAMPLE_FRAMES = 90;
+
 export default class Renderer {
+    private lastFrame = 0;
+    private sampleFrames = 0;
+    private sampleTotal = 0;
+    private supersampleDisabled = false;
+
     application: Application;
     sizes: Sizes;
     scene: THREE.Scene;
@@ -39,7 +51,7 @@ export default class Renderer {
         // Variance shadows: genuinely soft, blurred penumbras (radius set per light)
         this.instance.shadowMap.type = THREE.VSMShadowMap;
         this.instance.setSize(this.sizes.width, this.sizes.height);
-        this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio, 2));
+        this.instance.setPixelRatio(this.renderRatio());
         this.instance.setClearColor(0x000000, 0.0);
 
         // Style
@@ -60,9 +72,32 @@ export default class Renderer {
             ?.appendChild(this.cssInstance.domElement);
     }
 
+    /** Native ratio, raised to a supersampling floor on 1x desktop screens. */
+    renderRatio() {
+        const native = Math.min(this.sizes.pixelRatio, 2);
+        const phone = this.sizes.width <= 700;
+        return this.supersampleDisabled || phone ? native : Math.max(native, MIN_DESKTOP_RATIO);
+    }
+
+    /** Drops supersampling once, if the first seconds of frames show the GPU can't keep up. */
+    private watchFramePacing() {
+        const now = performance.now();
+        const delta = now - this.lastFrame;
+        this.lastFrame = now;
+        if (this.supersampleDisabled || delta <= 0 || delta > 250) return;
+        this.sampleTotal += delta;
+        if (++this.sampleFrames < QUALITY_SAMPLE_FRAMES) return;
+        if (this.sampleTotal / this.sampleFrames > SLOW_FRAME_MS && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2)) {
+            this.supersampleDisabled = true;
+            this.instance.setPixelRatio(this.renderRatio());
+        }
+        this.sampleFrames = 0;
+        this.sampleTotal = 0;
+    }
+
     resize() {
         this.instance.setSize(this.sizes.width, this.sizes.height);
-        this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio, 2));
+        this.instance.setPixelRatio(this.renderRatio());
 
         this.cssInstance.setSize(this.sizes.width, this.sizes.height);
     }
@@ -72,6 +107,7 @@ export default class Renderer {
         // hidden WebGL/CSS3D room while visitors read apps. State stays live.
         if (document.body.classList.contains('mobile-desktop-active')) return;
         this.instance.render(this.scene, this.camera.instance);
+        if (this.sizes) this.watchFramePacing();
         this.cssInstance.render(this.cssScene, this.camera.instance);
     }
 }

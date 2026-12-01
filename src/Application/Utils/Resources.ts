@@ -94,7 +94,7 @@ export default class Resources extends EventEmitter {
     }
 
     sourceLoaded(source: Resource, file?: LoadedResource) {
-        const maxAnisotropy = Math.min(4, this.application.renderer?.instance.capabilities.getMaxAnisotropy() || 1);
+        const maxAnisotropy = Math.min(16, this.application.renderer?.instance.capabilities.getMaxAnisotropy() || 1);
         const tune = (texture: THREE.Texture | null) => {
             if (!texture) return;
             texture.anisotropy = maxAnisotropy;

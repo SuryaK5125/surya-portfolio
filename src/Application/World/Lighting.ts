@@ -40,7 +40,9 @@ export default class Lighting {
         this.key.position.set(-2900, 3000, 2300);
         this.key.target.position.set(-150, -220, -120);
         this.key.castShadow = true;
-        this.key.shadow.mapSize.set(2048, 2048);
+        // Larger map on desktop: contact edges (laptop, speakers, drawer) stay crisp.
+        const shadowSize = window.innerWidth > 700 ? 4096 : 2048;
+        this.key.shadow.mapSize.set(shadowSize, shadowSize);
         // Tighter cone than before (0.5 rad, was 0.78) puts more shadow-map texels on
         // the desk without raising the map size.
         this.key.shadow.camera.near = 1500;
@@ -48,7 +50,7 @@ export default class Lighting {
         // Variance shadow map (Renderer.ts): radius/blurSamples give a soft penumbra
         this.key.shadow.bias = -0.0004;
         this.key.shadow.normalBias = 0.4;
-        this.key.shadow.radius = 10;
+        this.key.shadow.radius = 6;
         this.key.shadow.blurSamples = 12;
         this.scene.add(this.key, this.key.target);
 
