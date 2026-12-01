@@ -3,10 +3,12 @@ import { profile } from '../content/profile';
 import {
     OutsideCredit,
     inspiration,
+    inspirationDescription,
     libraries,
     madeHere,
     models,
     posters,
+    texturesAndFonts,
     wallpapers,
 } from '../content/credits';
 import { ExternalLink } from '../components/ui';
@@ -130,16 +132,17 @@ const CreditsApp: React.FC = () => {
                     </ul>
                 ) : (
                     <>
-                        <Group title="Inspiration" items={inspiration} />
-                        <Group title="3D models" intro="From Sketchfab, shared under Creative Commons." items={models} />
+                        <Group title="Inspiration &amp; foundations" intro={inspirationDescription} items={inspiration} />
+                        <Group title="3D models" items={models} />
+                        <Group title="Textures and fonts" items={texturesAndFonts} />
                         <Group
                             title="Posters"
-                            intro="Artwork found on Pinterest; each link goes to the pin it came from."
+                            intro="Pinterest reference links. Original creators and redistribution permissions have yet to be verified."
                             items={posters}
                         />
                         <Group
                             title="Wallpapers"
-                            intro="Windows 7 wallpapers, from the Windows Wallpaper wiki."
+                            intro="Windows 7 artwork supplied by Surya K. Redistribution permission has yet to be verified."
                             items={wallpapers}
                         />
                         <section className="crd-group">

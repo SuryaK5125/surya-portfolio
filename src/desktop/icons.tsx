@@ -141,6 +141,14 @@ export const TerminalIcon = objectIcon((id) => <>
     <circle cx="10" cy="10.5" r="1.4" fill="#fff" /><circle cx="15" cy="10.5" r="1.4" fill="#fff" />
 </>);
 
+export const SystemMonitorIcon = objectIcon((id) => <>
+    <path d="M20 35h8l2 6h6v3H12v-3h6z" fill={`url(#${id}-paper)`} stroke="#607b90" />
+    <rect x="3" y="5" width="42" height="33" rx="4" fill={`url(#${id}-blue)`} stroke="#2a5473" />
+    <rect x="7" y="9" width="34" height="24" rx="1" fill="#101e22" stroke="#16303a" />
+    <path d="M9 17h30M9 25h30M17 11v20m7-20v20m7-20v20" stroke="#345444" />
+    <path d="M10 26h6l4-10 4 13 5-9h8" stroke="#a7f37e" strokeWidth="2.4" />
+</>);
+
 export const InfoIcon = icon(
     <>
         <circle cx="12" cy="12" r="10" />

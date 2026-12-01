@@ -90,7 +90,7 @@ export class DeskKeyframe extends CameraKeyframeInstance {
 
         // Dolly back on viewports narrower than the reference aspect
         const aspect = this.sizes.width / this.sizes.height;
-        const dolly = Math.min(aspect < .8 ? 2.6 : desk.maxDolly, Math.max(1, desk.referenceAspect / aspect));
+        const dolly = Math.min(aspect < .8 ? desk.portraitMaxDolly : desk.maxDolly, Math.max(1, desk.referenceAspect / aspect));
         const goalPos = desk.focalPoint
             .clone()
             .add(desk.position.clone().sub(desk.focalPoint).multiplyScalar(dolly))

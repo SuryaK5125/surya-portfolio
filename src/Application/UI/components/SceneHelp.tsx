@@ -29,8 +29,19 @@ const SceneHelp: React.FC<{ available: boolean }> = ({ available }) => {
                 <dt>Explore</dt><dd>Free camera: drag to look around; scroll or pinch to zoom.</dd>
                 <dt>Enter</dt><dd>Click/tap the laptop for the desktop, or the top drawer to open it.</dd>
                 <dt>Return</dt><dd>Use Desk, Close drawer or Esc to leave a focused view. Free camera’s Exit camera returns to the scene.</dd>
-                <dt>One more thing</dt><dd>There might be a Steve above the date. I wonder what would happen if you clicked him.</dd>
+                <dt>Theme</dt><dd>On the laptop&rsquo;s desktop, click the little Steve above the clock to switch to a Minecraft look.</dd>
+                <dt>Curiosities</dt>
+                <dd>A few things here do more than they let on. The posters that light up under the pointer are a good place to start.</dd>
             </dl>
+            <details className="scene-help-secrets">
+                <summary>Curiosities (spoilers)</summary>
+                <ul>
+                    <li>Click the <b>Resident Evil 4</b> poster.</li>
+                    <li>Click the <b>Star Destroyer</b> poster, or rest the pointer on it, and watch the window.</li>
+                    <li>Click the <b>Ghost of Tsushima</b> poster and follow the wind.</li>
+                    <li>Click the <b>coffee mug</b>.</li>
+                </ul>
+            </details>
         </section>}
     </>;
 };

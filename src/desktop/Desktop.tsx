@@ -11,6 +11,7 @@ import { profile } from './content/profile';
 import { minecraftTheme } from './content/theme';
 import { useTheme } from './hooks/useTheme';
 import { useKonami } from './hooks/useKonami';
+import { useIconDrag } from './hooks/useIconDrag';
 import ThemeDiscovery from './components/ThemeDiscovery';
 import { safeUrl } from './util';
 
@@ -19,6 +20,8 @@ const CASCADE = { x: 168, y: 28, step: 30, count: 6 };
 
 const Desktop: React.FC = () => {
     const compact = useCompactMode();
+    // Session-only icon arrangement (resets on refresh or on leaving the laptop)
+    const iconDrag = useIconDrag(!compact);
     const surfaceRef = useRef<HTMLElement>(null);
     // Kept in opening order (stable DOM order); stacking comes from `z`.
     const [windows, setWindows] = useState<WindowState[]>([]);
@@ -186,6 +189,7 @@ const Desktop: React.FC = () => {
                             <button
                                 key={app.id}
                                 className="dsk-icon"
+                                {...iconDrag.bind(app.id)}
                                 onClick={() => openApp(app.id)}
                             >
                                 <app.Icon size={40} />
@@ -220,7 +224,7 @@ const Desktop: React.FC = () => {
                             >
                                 <AppLoadingBoundary>
                                     <React.Suspense fallback={<p role="status" style={{ padding: '12px 16px', fontSize: 12 }}>Opening {app.title}...</p>}>
-                                        <Content />
+                                        <Content minimized={w.minimized} />
                                     </React.Suspense>
                                 </AppLoadingBoundary>
                             </Window>

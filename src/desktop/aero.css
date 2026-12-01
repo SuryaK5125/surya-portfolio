@@ -1,0 +1,559 @@
+/* ==================================================================== */
+/* Aero refinement layer. Restrained corrections towards the period OS: */
+/* 9 pt chrome type, smoked glass taskbar, grey push buttons, Explorer- */
+/* style selection, classic scrollbars, context menu gutter, inactive    */
+/* window state and window motion. Original CSS, no OS artwork.          */
+/* Scoped to the default theme; the Minecraft theme is left untouched.   */
+/* ==================================================================== */
+
+html:not([data-theme='minecraft']) {
+    --aero-hover-bg: linear-gradient(#f4f9fe, #e5f1fb);
+    --aero-hover-line: #b8d6fb;
+    --aero-select-bg: linear-gradient(#ddecfd, #c2dcfd);
+    --aero-select-line: #7da2ce;
+    --aero-select-hover-bg: linear-gradient(#d2e7fd, #b1d2f7);
+    --aero-chrome-font: 12px/1.35 'Segoe UI', Tahoma, sans-serif;
+    --dsk-taskbar-h: 40px;
+}
+
+/* ------------------------------------------------------------ Windows */
+
+html:not([data-theme='minecraft']) .dsk-window {
+    animation: aero-open 190ms cubic-bezier(.12, .82, .24, 1);
+    transform-origin: 50% 60%;
+}
+@keyframes aero-open {
+    from { opacity: 0; transform: scale(.94); }
+}
+html:not([data-theme='minecraft']) .dsk-window.is-closing {
+    pointer-events: none;
+    animation: aero-close 150ms cubic-bezier(.4, 0, .9, .6) forwards;
+}
+@keyframes aero-close {
+    to { opacity: 0; transform: scale(.94); }
+}
+html:not([data-theme='minecraft']) .dsk-window.is-minimizing {
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    animation: aero-minimize 210ms cubic-bezier(.45, 0, .85, .5) forwards;
+}
+@keyframes aero-minimize {
+    to { opacity: 0; transform: translateY(42%) scale(.55); }
+}
+
+/* Title bar: 9 pt, regular weight, dark text with the white glow */
+html:not([data-theme='minecraft']) .dsk-titlebar {
+    height: 32px;
+    font: var(--aero-chrome-font);
+    color: #111d29;
+}
+
+/* Inactive windows: clearer glass, greyed title and caption buttons */
+html:not([data-theme='minecraft']) .dsk-window:not(.is-active) {
+    border-color: #4a6680;
+    box-shadow: inset 0 0 0 1px #ffffff99, 0 6px 18px #00142f55;
+}
+html:not([data-theme='minecraft']) .dsk-window:not(.is-active) .dsk-title {
+    color: #4c5f70;
+}
+html:not([data-theme='minecraft']) .dsk-window:not(.is-active) .dsk-controls {
+    opacity: .72;
+}
+html:not([data-theme='minecraft']) .dsk-window:not(.is-active) .dsk-controls button:last-child {
+    background: linear-gradient(#ffffff80 0%, #ffffff40 46%, #5c8eaf50 47%, #b9daed88);
+}
+
+/* Caption buttons: period proportions, glyphs with a dark outline */
+html:not([data-theme='minecraft']) .dsk-controls button {
+    width: 27px;
+    height: 20px;
+}
+html:not([data-theme='minecraft']) .dsk-controls button:last-child {
+    width: 46px;
+}
+html:not([data-theme='minecraft']) .dsk-controls button > span {
+    filter: drop-shadow(0 0 .6px #0f2a43) drop-shadow(0 1px 0 #1b3a5799);
+}
+html:not([data-theme='minecraft']) .dsk-controls button:last-child > span {
+    filter: drop-shadow(0 0 .6px #5a1408) drop-shadow(0 1px 0 #6e1d0f99);
+}
+
+/* Client edge: a fine dark line with a light inner bevel */
+html:not([data-theme='minecraft']) .dsk-window-body {
+    border-color: #5a7c99;
+    box-shadow: 0 0 0 1px #ffffff73, inset 0 1px 0 #00000012;
+}
+
+/* --------------------------------------------------- Shared controls */
+
+/* Push buttons: grey gloss with the blue hover and pressed states */
+html:not([data-theme='minecraft']) .dsk-button,
+html:not([data-theme='minecraft']) .dsk-button.is-primary {
+    padding: 4px 14px;
+    min-height: 26px;
+    color: #1e1e1e;
+    border: 1px solid #707070;
+    border-radius: 3px;
+    background: linear-gradient(#f2f2f2 0%, #ebebeb 45%, #dddddd 50%, #cfcfcf 100%);
+    box-shadow: inset 0 0 0 1px #fcfcfcb3;
+    font: var(--aero-chrome-font);
+    transition: background-color 120ms, border-color 120ms;
+}
+/* The default button carries the soft blue ring */
+html:not([data-theme='minecraft']) .dsk-button.is-primary {
+    border-color: #3c7fb1;
+    box-shadow: inset 0 0 0 1px #c9e7f8;
+}
+html:not([data-theme='minecraft']) .dsk-button:hover {
+    border-color: #3c7fb1;
+    background: linear-gradient(#eaf6fd 0%, #d9f0fc 45%, #bee6fd 50%, #a7d9f5 100%);
+}
+html:not([data-theme='minecraft']) .dsk-button:active {
+    border-color: #2c628b;
+    background: linear-gradient(#e5f4fc 0%, #c4e5f6 45%, #98d1ef 50%, #68b3db 100%);
+    box-shadow: inset 0 1px 2px #0d3a5a66;
+}
+html:not([data-theme='minecraft']) .dsk-button.is-disabled {
+    color: #838383;
+    border: 1px solid #adb2b5;
+    background: #f4f4f4;
+    box-shadow: none;
+}
+
+/* Scrollbars: the classic glossy thumb on a soft track. The thin, coloured
+   scrollbar-* properties are released so Chromium uses these. */
+html:not([data-theme='minecraft']) .dsk-root * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar {
+    width: 15px;
+    height: 15px;
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-track {
+    background: linear-gradient(90deg, #e6e6e6, #f4f4f4 30%, #f4f4f4 70%, #e6e6e6);
+    border-left: 1px solid #e3e3e3;
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-track:horizontal {
+    background: linear-gradient(#e6e6e6, #f4f4f4 30%, #f4f4f4 70%, #e6e6e6);
+    border-left: 0;
+    border-top: 1px solid #e3e3e3;
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-thumb {
+    border: 1px solid #959595;
+    border-radius: 3px;
+    background:
+        repeating-linear-gradient(#0000 0 2px, #9b9b9b66 2px 3px, #fff 3px 4px) center / 7px 8px no-repeat,
+        linear-gradient(90deg, #f5f5f5, #e7e7e7 45%, #d9d9d9 50%, #d0d0d0);
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 1px #ffffffb3;
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-thumb:horizontal {
+    background:
+        repeating-linear-gradient(90deg, #0000 0 2px, #9b9b9b66 2px 3px, #fff 3px 4px) center / 8px 7px no-repeat,
+        linear-gradient(#f5f5f5, #e7e7e7 45%, #d9d9d9 50%, #d0d0d0);
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-thumb:hover {
+    border-color: #3c7fb1;
+    background:
+        repeating-linear-gradient(#0000 0 2px, #4b86b466 2px 3px, #fff 3px 4px) center / 7px 8px no-repeat,
+        linear-gradient(90deg, #eaf6fd, #d9f0fc 45%, #bee6fd 50%, #a7d9f5);
+}
+html:not([data-theme='minecraft']) .dsk-root ::-webkit-scrollbar-corner {
+    background: #f0f0f0;
+}
+/* The taskbar's overflow strip never shows a bar */
+html:not([data-theme='minecraft']) .dsk-tasks::-webkit-scrollbar {
+    height: 0;
+}
+
+/* Explorer-style selection, everywhere a list or grid selects */
+html:not([data-theme='minecraft']) .dsk-list-item,
+html:not([data-theme='minecraft']) .fx-list tbody tr {
+    border-radius: 3px;
+}
+html:not([data-theme='minecraft']) .dsk-list-item:hover,
+html:not([data-theme='minecraft']) .fx-icons button:hover,
+html:not([data-theme='minecraft']) .fx-side button:hover {
+    background: var(--aero-hover-bg);
+    border-color: var(--aero-hover-line);
+}
+html:not([data-theme='minecraft']) .fx-list tbody tr:hover {
+    background: var(--aero-hover-bg);
+    box-shadow: inset 0 0 0 1px var(--aero-hover-line);
+}
+html:not([data-theme='minecraft']) .dsk-list-item.is-selected,
+html:not([data-theme='minecraft']) .fx-icons button.is-selected,
+html:not([data-theme='minecraft']) .fx-side button.is-active {
+    color: #1b1b1b;
+    background: var(--aero-select-bg);
+    border-color: var(--aero-select-line);
+    box-shadow: inset 0 0 0 1px #ffffff80;
+}
+html:not([data-theme='minecraft']) .fx-list tbody tr.is-selected {
+    background: var(--aero-select-bg);
+    box-shadow: inset 0 0 0 1px var(--aero-select-line), inset 0 0 0 2px #ffffff80;
+}
+html:not([data-theme='minecraft']) .fx-icons button.is-selected:hover,
+html:not([data-theme='minecraft']) .dsk-list-item.is-selected:hover {
+    background: var(--aero-select-hover-bg);
+}
+html:not([data-theme='minecraft']) .prj {
+    --prj-hover: #e8f3fc;
+    --prj-hover-line: var(--aero-hover-line);
+    --prj-sel: #cde3fc;
+    --prj-sel-line: var(--aero-select-line);
+}
+html:not([data-theme='minecraft']) .prj-row:hover { background: var(--aero-hover-bg); }
+html:not([data-theme='minecraft']) .prj-row.is-selected { background: var(--aero-select-bg); }
+
+/* Column headers: the light header bar with a faint divider */
+html:not([data-theme='minecraft']) .fx-list th {
+    font: var(--aero-chrome-font);
+    color: #4c607a;
+    background: linear-gradient(#fff, #f3f6fa);
+    border-bottom: 1px solid #d5d5d5;
+    box-shadow: inset -1px 0 0 #e5e5e5;
+}
+
+/* Context menu: grey panel, icon gutter, blue glass highlight */
+html:not([data-theme='minecraft']) .fx-menu {
+    min-width: 170px;
+    padding: 2px;
+    border: 1px solid #979797;
+    border-radius: 0;
+    background:
+        linear-gradient(90deg, #0000 27px, #e2e3e3 27px 28px, #fff 28px 29px, #0000 29px),
+        #f0f0f0;
+    box-shadow: 2px 2px 3px #0000004d;
+    animation: aero-menu 110ms ease-out;
+}
+@keyframes aero-menu {
+    from { opacity: 0; }
+}
+html:not([data-theme='minecraft']) .fx-menu button {
+    padding: 3px 24px 3px 32px;
+    border-radius: 3px;
+    font: var(--aero-chrome-font);
+    color: #000;
+}
+html:not([data-theme='minecraft']) .fx-menu button:hover,
+html:not([data-theme='minecraft']) .fx-menu button:focus-visible {
+    outline: none;
+    background: linear-gradient(#f2f8fd, #e1ecfa);
+    border-color: #aeccf1;
+}
+
+/* Explorer: round glass back/forward, light command bar */
+html:not([data-theme='minecraft']) .fx-bar {
+    background: linear-gradient(#f9fbfd, #e8eff7);
+    border-bottom-color: #c5d2df;
+}
+html:not([data-theme='minecraft']) .fx-nav:not(.fx-up) {
+    width: 26px;
+    height: 26px;
+    color: #fff;
+    border: 1px solid #36659a;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 28%, #e9f6ff 0, #9fcbee 32%, #3c7cc0 66%, #2a5f99 100%);
+    box-shadow: inset 0 1px 0 #ffffffb3, 0 1px 2px #0d2c4d40;
+    text-shadow: 0 0 2px #0f3a66, 0 1px 1px #0f3a66;
+    font-weight: 700;
+}
+html:not([data-theme='minecraft']) .fx-nav:not(.fx-up):hover:not(:disabled) {
+    background: radial-gradient(circle at 50% 28%, #f4fbff 0, #b5e2ff 32%, #3f98e2 66%, #2a6cb0 100%);
+    box-shadow: inset 0 1px 0 #ffffffcc, 0 0 6px #6cc7ff99;
+}
+html:not([data-theme='minecraft']) .fx-nav:not(.fx-up):active:not(:disabled) {
+    background: radial-gradient(circle at 50% 28%, #cfe7fb 0, #7fb4e0 32%, #2c69a8 66%, #1f4f83 100%);
+}
+html:not([data-theme='minecraft']) .fx-nav:not(.fx-up):disabled {
+    opacity: 1;
+    color: #eef2f5;
+    border-color: #9aa8b6;
+    background: radial-gradient(circle at 50% 28%, #fbfcfd 0, #e3e8ed 32%, #b9c3cd 66%, #a3aeb9 100%);
+    text-shadow: none;
+}
+html:not([data-theme='minecraft']) .fx-address,
+html:not([data-theme='minecraft']) .fx-search {
+    border-color: #a7b5c4 #c9d4df #d5dee7 #c9d4df;
+    border-radius: 2px;
+}
+html:not([data-theme='minecraft']) .fx-tools {
+    background: linear-gradient(#f5f9fd, #e7eff8 50%, #dbe6f4 51%, #e2ebf6);
+    border-bottom-color: #b9c9de;
+}
+
+/* Wallpaper Studio as a light Personalization window: white page, blue
+   heading, framed thumbnails with Explorer selection, push-button apply */
+html:not([data-theme='minecraft']) .wps-app {
+    background: #fff;
+    color: #1e1e1e;
+}
+html:not([data-theme='minecraft']) .wps-toolbar {
+    border-bottom: 1px solid #d5dfe5;
+    background: linear-gradient(#fff, #f3f7fb);
+}
+html:not([data-theme='minecraft']) .wps-brand {
+    color: #1e3287;
+    font: 15px/1.3 'Segoe UI', Tahoma, sans-serif;
+}
+html:not([data-theme='minecraft']) .wps-filters {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+}
+html:not([data-theme='minecraft']) .wps-filters button {
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: #1e3287;
+    font: var(--aero-chrome-font);
+}
+html:not([data-theme='minecraft']) .wps-filters button:hover {
+    background: var(--aero-hover-bg);
+    border-color: var(--aero-hover-line);
+}
+html:not([data-theme='minecraft']) .wps-filters button.is-active {
+    color: #1e1e1e;
+    background: var(--aero-select-bg);
+    border-color: var(--aero-select-line);
+}
+html:not([data-theme='minecraft']) .wps-tile {
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+}
+html:not([data-theme='minecraft']) .wps-tile:hover {
+    background: var(--aero-hover-bg);
+    border-color: var(--aero-hover-line);
+}
+html:not([data-theme='minecraft']) .wps-tile.is-selected {
+    background: var(--aero-select-bg);
+    border-color: var(--aero-select-line);
+    box-shadow: inset 0 0 0 1px #ffffff80;
+}
+html:not([data-theme='minecraft']) .wps-swatch {
+    border: 1px solid #828790;
+    border-radius: 0;
+    box-shadow: 0 1px 3px #00000033;
+}
+html:not([data-theme='minecraft']) .wps-tile-title {
+    color: #1e1e1e;
+    font: var(--aero-chrome-font);
+    text-align: center;
+}
+html:not([data-theme='minecraft']) .wps-badge {
+    top: 11px;
+    right: 11px;
+    padding: 0 6px;
+    border: 1px solid #7da2ce;
+    border-radius: 2px;
+    background: linear-gradient(#fff, #e9f1fb);
+    color: #1e3287;
+    font: 11px/18px 'Segoe UI', Tahoma, sans-serif;
+}
+html:not([data-theme='minecraft']) .wps-empty,
+html:not([data-theme='minecraft']) .wps-note,
+html:not([data-theme='minecraft']) .wps-hint,
+html:not([data-theme='minecraft']) .wps-meta dt {
+    color: #5a6b7d;
+}
+html:not([data-theme='minecraft']) .wps-detail {
+    border-left: 1px solid #d5dfe5;
+    background: linear-gradient(90deg, #f6f9fc, #eef3f9);
+}
+html:not([data-theme='minecraft']) .wps-detail h3 {
+    color: #1e3287;
+    font: 15px/1.3 'Segoe UI', Tahoma, sans-serif;
+}
+html:not([data-theme='minecraft']) .wps-meta {
+    font: var(--aero-chrome-font);
+}
+html:not([data-theme='minecraft']) .wps-preview {
+    border: 1px solid #828790;
+    border-radius: 0;
+    box-shadow: 0 2px 6px #0000002e;
+}
+html:not([data-theme='minecraft']) .wps-apply {
+    align-self: flex-end;
+    min-width: 96px;
+    padding: 4px 16px;
+    color: #1e1e1e;
+    border: 1px solid #3c7fb1;
+    border-radius: 3px;
+    background: linear-gradient(#f2f2f2 0%, #ebebeb 45%, #dddddd 50%, #cfcfcf 100%);
+    box-shadow: inset 0 0 0 1px #c9e7f8;
+    font: var(--aero-chrome-font);
+}
+html:not([data-theme='minecraft']) .wps-apply:hover:not(:disabled) {
+    background: linear-gradient(#eaf6fd 0%, #d9f0fc 45%, #bee6fd 50%, #a7d9f5 100%);
+}
+html:not([data-theme='minecraft']) .wps-apply:active:not(:disabled) {
+    border-color: #2c628b;
+    background: linear-gradient(#e5f4fc 0%, #c4e5f6 45%, #98d1ef 50%, #68b3db 100%);
+}
+html:not([data-theme='minecraft']) .wps-apply:disabled {
+    color: #838383;
+    border-color: #adb2b5;
+    background: #f4f4f4;
+    box-shadow: none;
+}
+
+/* ----------------------------------------------------- Desktop icons */
+
+html:not([data-theme='minecraft']) .dsk-icon span {
+    font: 12px/1.3 'Segoe UI', Tahoma, sans-serif;
+    text-shadow: 0 0 3px #000c, 0 1px 2px #000e;
+}
+html:not([data-theme='minecraft']) .dsk-icon:hover {
+    background: linear-gradient(#ffffff2e, #ffffff14);
+    border-color: #ffffff59;
+    box-shadow: inset 0 0 0 1px #ffffff1f;
+}
+html:not([data-theme='minecraft']) .dsk-icon:focus-visible,
+html:not([data-theme='minecraft']) .dsk-icon:focus {
+    outline: none;
+    background: linear-gradient(#a8d2ff59, #6eaef04d);
+    border-color: #a9d3ffa6;
+    box-shadow: inset 0 0 0 1px #ffffff33;
+}
+
+/* Period grid spacing: lets a full column (down to System Monitor) fit the
+   laptop screen above the taskbar */
+html:not([data-theme='minecraft']) .dsk-root:not(.is-compact) .dsk-icons {
+    gap: 1px;
+    padding: 8px 6px;
+}
+html:not([data-theme='minecraft']) .dsk-root:not(.is-compact) .dsk-icon {
+    padding: 3px 2px 4px;
+    gap: 2px;
+}
+/* An icon being dragged: slightly see-through, like the drag image */
+.dsk-root:not(.is-compact) .dsk-icon[data-dragging='true'] {
+    opacity: .78;
+    cursor: default;
+}
+
+/* ---------------------------------------------------------- Taskbar */
+
+/* Smoked glass: an even translucent tint with a fine top highlight,
+   rather than a two-tone gloss */
+html:not([data-theme='minecraft']) .dsk-taskbar {
+    padding: 0 18px 0 6px;
+    border-top: 1px solid #00000085;
+    background:
+        linear-gradient(#ffffff2e, #ffffff12 48%, #ffffff05 52%, #00000014),
+        #10375b8f;
+    box-shadow: inset 0 1px 0 #ffffff47, inset 0 2px 0 #ffffff12;
+    backdrop-filter: blur(14px) saturate(140%);
+    font: var(--aero-chrome-font);
+}
+html:not([data-theme='minecraft']) .dsk-start {
+    top: -1px;
+    width: 40px;
+    height: 40px;
+}
+html:not([data-theme='minecraft']) .dsk-task {
+    flex-basis: 60px;
+    height: 36px;
+    border-radius: 3px;
+    transition: background-color 150ms, border-color 150ms;
+}
+html:not([data-theme='minecraft']) .dsk-task.is-running {
+    border-color: #ffffff59;
+    background: linear-gradient(#ffffff38, #ffffff14 50%, #ffffff0a 52%, #ffffff1f);
+    box-shadow: inset 0 0 0 1px #ffffff1a, 0 0 0 1px #0000004d;
+}
+html:not([data-theme='minecraft']) .dsk-task.is-active {
+    border-color: #ffffff8c;
+    background: linear-gradient(#ffffff59, #ffffff26 50%, #ffffff14 52%, #ffffff33);
+}
+html:not([data-theme='minecraft']) .dsk-task:hover {
+    border-color: #ffffffa6;
+    background:
+        radial-gradient(ellipse at 50% 115%, #9fe6ffd9, #0000 72%),
+        linear-gradient(#ffffff4d, #ffffff1f 50%, #ffffff0f 52%, #ffffff2e);
+}
+html:not([data-theme='minecraft']) .dsk-clock {
+    padding: 0 9px;
+    font: 12px/1.45 'Segoe UI', Tahoma, sans-serif;
+    text-shadow: 0 0 4px #000a;
+}
+html:not([data-theme='minecraft']) .dsk-clock small {
+    font-size: 12px;
+}
+html:not([data-theme='minecraft']) .dsk-show-desktop {
+    width: 15px;
+    border-left: 1px solid #00000070;
+    box-shadow: inset 1px 0 0 #ffffff59;
+    background: linear-gradient(90deg, #ffffff26, #ffffff0d);
+}
+html:not([data-theme='minecraft']) .dsk-show-desktop:hover {
+    background: linear-gradient(90deg, #ffffff73, #ffffff33);
+}
+
+/* ------------------------------------------------------- Start menu */
+
+html:not([data-theme='minecraft']) .dsk-menu {
+    border-color: #ffffff8c;
+    border-bottom: 0;
+    background:
+        linear-gradient(135deg, #ffffff38, #ffffff0a 42%, #ffffff00 43%),
+        #0f3a5ec7;
+    box-shadow: inset 0 0 0 1px #ffffff33, 0 0 0 1px #0000008c, 2px 0 18px #00000066;
+    animation: aero-menu 120ms ease-out;
+}
+html:not([data-theme='minecraft']) .dsk-menu-main {
+    border-color: #23405d;
+    box-shadow: 0 0 0 1px #ffffff40;
+}
+html:not([data-theme='minecraft']) .dsk-menu-item strong {
+    font: var(--aero-chrome-font);
+    color: #000;
+}
+html:not([data-theme='minecraft']) .dsk-menu-item small {
+    font-size: 11px;
+    color: #6d6d6d;
+}
+html:not([data-theme='minecraft']) .dsk-menu-item:hover,
+html:not([data-theme='minecraft']) .dsk-menu-item:focus-visible {
+    background: var(--aero-select-bg);
+    border-color: var(--aero-select-line);
+    box-shadow: inset 0 0 0 1px #ffffff80;
+}
+html:not([data-theme='minecraft']) .dsk-menu-search {
+    background: linear-gradient(#e9eef3, #dbe3ea);
+    border-top-color: #b9c6d2;
+}
+html:not([data-theme='minecraft']) .dsk-menu-search input {
+    border-color: #abadb3 #dbdfe6 #e3e9ef #e2e3ea;
+    border-radius: 0;
+    box-shadow: none;
+    font: italic 12px 'Segoe UI', Tahoma, sans-serif;
+}
+html:not([data-theme='minecraft']) .dsk-menu-search input:focus {
+    font-style: normal;
+    outline: none;
+    border-color: #3d7bad #a4c9e3 #b7d9ed #b5cfe7;
+}
+html:not([data-theme='minecraft']) .dsk-menu-links button {
+    font: var(--aero-chrome-font);
+    color: #fff;
+}
+html:not([data-theme='minecraft']) .dsk-menu-links button:hover,
+html:not([data-theme='minecraft']) .dsk-menu-links button:focus-visible {
+    border-color: #ffffff59;
+    background: linear-gradient(#ffffff40, #ffffff14 50%, #ffffff0a 52%, #ffffff26);
+    box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-theme='minecraft']) .dsk-window,
+    html:not([data-theme='minecraft']) .dsk-window.is-closing,
+    html:not([data-theme='minecraft']) .dsk-window.is-minimizing,
+    html:not([data-theme='minecraft']) .dsk-menu,
+    html:not([data-theme='minecraft']) .fx-menu {
+        animation: none;
+    }
+}

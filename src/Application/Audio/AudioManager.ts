@@ -1,9 +1,9 @@
 import { SoundCue, SoundVoice, synthesize } from './AudioSources';
 
 const isGesture = (event?: Event) => !!event?.isTrusted &&
-    ['click', 'mousedown', 'pointerdown', 'keydown', 'touchend'].indexOf(event.type) !== -1;
+    ['click', 'dblclick', 'mousedown', 'pointerdown', 'keydown', 'touchend'].indexOf(event.type) !== -1;
 const isCue = (cue: unknown): cue is SoundCue =>
-    ['tap', 'dismiss', 'drawer-open', 'drawer-close'].indexOf(cue as string) !== -1;
+    ['tap', 'dismiss', 'drawer-open', 'drawer-close', 'typewriter', 'flyover', 'wind'].indexOf(cue as string) !== -1;
 
 type SoundWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } };
@@ -116,7 +116,10 @@ export default class AudioManager {
 
     private onSceneSound = (event: Event) => {
         const detail = (event as CustomEvent).detail;
-        if (detail && isCue(detail.cue) && isGesture(detail.input)) this.play(detail.cue);
+        if (!detail || !isCue(detail.cue)) return;
+        // The passing ship may follow a hover rather than a click; it only plays
+        // when sound is already on and the context is running (play() checks).
+        if (isGesture(detail.input) || (detail.cue === 'flyover' && detail.ambient)) this.play(detail.cue);
     };
 
     private onDesktopSound = (event: MessageEvent) => {

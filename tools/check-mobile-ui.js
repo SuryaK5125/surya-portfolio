@@ -45,6 +45,7 @@ const screenModule = load('src/Application/World/MonitorScreen.ts', {
     '../Application': { default: class {} }, '../Camera/Camera': {},
     '../Utils/EventEmitter': { default: class {} },
     'three/examples/jsm/renderers/CSS3DRenderer.js': {},
+    '../../desktop/rendererStats': load('src/desktop/rendererStats.ts'),
 });
 const screen = Object.create(screenModule.default.prototype);
 const frame = { style: {} }; screen.iframe = frame; screen.screenContainer = { classList };

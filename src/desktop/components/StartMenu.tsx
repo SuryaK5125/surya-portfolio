@@ -11,6 +11,7 @@ type StartMenuProps = {
 const descriptions: Record<AppId, string> = {
     explorer: 'Browse files and folders',
     terminal: 'Command-line tour of my work',
+    'system-monitor': 'Live rendering and frame statistics',
     projects: 'Explore selected work',
     experience: 'Roles, teams & milestones',
     about: 'A little about me, in the browser',

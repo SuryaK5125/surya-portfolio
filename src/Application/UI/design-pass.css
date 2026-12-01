@@ -1,0 +1,313 @@
+/* ================================================================== */
+/* Design pass "After class, golden hour" (DESIGN.md). Overrides only, */
+/* loaded after style.css; delete this file to restore the old look.   */
+/* ================================================================== */
+
+:root {
+    --ink: #f3eee6;
+    --ink-muted: #b9b2a6;
+    --scrim: rgba(18, 19, 18, 0.82);
+    --scrim-solid: #161816;
+    --hairline: rgba(243, 238, 230, 0.16);
+    --sun: #ffcf98;
+    --ease: cubic-bezier(.22, .61, .36, 1);
+    --sans: 'Inter Tight', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+/* Loader: a sun-coloured hairline on warm black */
+.loader { background: #0d0c0b; color: var(--ink-muted); font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.loader-bar { background: rgba(243, 238, 230, .1); }
+.loader-bar span { background: var(--sun); }
+.loader-pct { color: #6f6a62 !important; }
+
+/* Name plate: see nameplate.css */
+
+/* Utilities: one quiet hairline bar, bottom right */
+.scene-utilities {
+    right: 32px;
+    bottom: 32px;
+    gap: 0;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.scene-utilities button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font: 500 11px/1.3 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    transition: color .3s var(--ease), background-color .3s var(--ease);
+}
+.scene-utilities > * + * { border-left: 1px solid var(--hairline); }
+.scene-utilities button:hover { color: var(--ink); background: rgba(243, 238, 230, .07); }
+.scene-utilities button:active { background: rgba(243, 238, 230, .12); }
+.scene-utilities button[aria-pressed="true"] { color: var(--sun); background: transparent; }
+.scene-utilities button:focus-visible { outline: 1px solid var(--ink); outline-offset: -4px; }
+.scene-utilities svg { filter: none; }
+.scene-help { background: var(--scrim-solid); border: 1px solid var(--hairline); color: var(--ink); font: 400 12px/1.55 var(--mono); }
+.scene-help dt { color: var(--sun); }
+
+/* Hints and touch actions share the scrim */
+.scene-ui { font: 500 12px/1.4 var(--mono); color: var(--ink); }
+.scene-hint {
+    padding: 8px 14px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    letter-spacing: .02em;
+    transform: translate(-50%, 6px);
+    transition: opacity .45s var(--ease), transform .45s var(--ease);
+}
+.scene-hint.is-visible { transform: translate(-50%, 0); }
+.scene-back,
+.scene-touch-actions button { font-family: var(--mono); border-color: var(--hairline); background: var(--scrim); color: var(--ink); }
+
+/* Drawer controls and cubing records */
+#drawer-controls,
+#cubing-records { font-family: var(--mono); color: var(--ink); }
+#drawer-controls > span,
+#drawer-controls button,
+#cubing-records { background: var(--scrim); border-color: var(--hairline); }
+#drawer-controls button { font: 500 11px/1.4 var(--mono); letter-spacing: .03em; transition: background-color .25s var(--ease), color .25s var(--ease); }
+#drawer-controls button:hover:not(:disabled) { background: var(--ink); color: #151715; }
+#cubing-records dd { color: var(--ink); }
+#cubing-records dd.cubing-records-untimed { color: var(--ink-muted); }
+#cubing-records dt { color: var(--ink-muted); }
+.cubing-records-format,
+.cubing-records-help,
+.cubing-records-header button { font-family: var(--mono); }
+
+/* Hotspots: a breathing ring over each interactive object */
+.scene-hotspots { position: absolute; inset: 0; z-index: 18; pointer-events: none; }
+.scene-hotspot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -16px 0 0 -16px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .7s var(--ease), visibility .7s;
+    -webkit-tap-highlight-color: transparent;
+}
+.scene-hotspots.is-visible .scene-hotspot:not(.is-hidden):not(.is-offscreen) { opacity: 1; visibility: visible; transition-delay: .5s; }
+.scene-hotspot-dot {
+    position: relative;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid rgba(243, 238, 230, .9);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .18), 0 2px 10px rgba(0, 0, 0, .35);
+    transition: transform .45s var(--ease), border-color .45s var(--ease);
+}
+.scene-hotspot-dot::before {
+    content: "";
+    position: absolute;
+    inset: 4.5px;
+    border-radius: 50%;
+    background: var(--ink);
+    transition: background-color .45s var(--ease), inset .45s var(--ease);
+}
+.scene-hotspot-dot::after {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: 50%;
+    border: 1px solid var(--ink);
+    animation: hotspot-breathe 3.2s var(--ease) infinite;
+}
+.scene-hotspot--drawer .scene-hotspot-dot::after { animation-delay: 1.6s; }
+@keyframes hotspot-breathe {
+    0% { transform: scale(1); opacity: .7; }
+    70%, 100% { transform: scale(2.3); opacity: 0; }
+}
+.scene-hotspot-label {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px 9px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    text-align: left;
+    white-space: nowrap;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-6px);
+    transition: clip-path .5s var(--ease), transform .5s var(--ease);
+}
+.scene-hotspot-label strong { font: 600 13px/1.2 var(--sans); letter-spacing: -.01em; }
+.scene-hotspot-label em { font: 500 10px/1.3 var(--mono); font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); }
+.scene-hotspot:hover .scene-hotspot-label,
+.scene-hotspot:focus-visible .scene-hotspot-label { clip-path: inset(0 0 0 0); transform: none; }
+.scene-hotspot:hover .scene-hotspot-dot,
+.scene-hotspot:focus-visible .scene-hotspot-dot { transform: scale(1.12); border-color: var(--sun); }
+.scene-hotspot:hover .scene-hotspot-dot::before,
+.scene-hotspot:focus-visible .scene-hotspot-dot::before { background: var(--sun); inset: 3.5px; }
+.scene-hotspot:active .scene-hotspot-dot { transform: scale(.92); }
+/* Mirrored for markers near the right edge: dot stays on the anchor, label opens leftwards */
+.scene-hotspot.is-flipped { flex-direction: row-reverse; translate: calc(-100% + 32px) 0; }
+.scene-hotspot.is-flipped .scene-hotspot-label { text-align: right; clip-path: inset(0 0 0 100%); transform: translateX(6px); }
+.scene-hotspot.is-flipped:hover .scene-hotspot-label,
+.scene-hotspot.is-flipped:focus-visible .scene-hotspot-label { clip-path: inset(0 0 0 0); transform: none; }
+.scene-hotspot:focus-visible { outline: none; }
+.scene-hotspot:focus-visible .scene-hotspot-dot { box-shadow: 0 0 0 3px rgba(18, 19, 18, .8), 0 0 0 4.5px var(--ink); }
+
+/* The labelled hotspots replace the separate touch buttons, which collided
+   with the name plate on phones. */
+.scene-touch-actions { display: none !important; }
+
+/* Touch: no hover, so the label is always shown in compact form */
+@media (hover: none) {
+    .scene-hotspot-label { clip-path: none; transform: none; padding: 6px 9px; }
+    .scene-hotspot.is-flipped .scene-hotspot-label { clip-path: none; transform: none; }
+    .scene-hotspot-label em { display: none; }
+    .scene-hotspot--drawer { margin-top: -20px; }
+    .scene-hotspot--lower-drawer { margin-top: -8px; }
+}
+
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-utilities { right: 14px; bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene-hotspot-dot::after { animation: none; opacity: 0; }
+    .scene-hotspot,
+    .scene-hotspot-label,
+    .scene-hint { transition-duration: .01s; }
+}
+
+/* Easter-egg captions: a quiet line low over the room, then gone */
+.scene-secret {
+    position: absolute;
+    left: 50%;
+    bottom: 96px;
+    z-index: 22;
+    margin: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    color: var(--ink);
+    font: 500 12px/1.4 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity .6s var(--ease), transform .6s var(--ease);
+}
+.scene-secret.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-secret { transition-duration: .01s; }
+}
+
+/* ? panel: the spoiler list of curiosities */
+.scene-help-secrets {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+}
+.scene-help-secrets summary {
+    color: var(--sun);
+    cursor: pointer;
+    list-style: none;
+}
+.scene-help-secrets summary::-webkit-details-marker { display: none; }
+.scene-help-secrets summary::before {
+    content: '+';
+    display: inline-block;
+    width: 1.2em;
+}
+.scene-help-secrets[open] summary::before { content: '2'; }
+.scene-help-secrets summary:focus-visible { outline: 1px dotted var(--ink); outline-offset: 2px; }
+.scene-help-secrets ul {
+    margin: 8px 0 0;
+    padding: 0 0 0 1.1em;
+}
+.scene-help-secrets li { margin: 5px 0; }
+.scene-help-secrets kbd {
+    padding: 0 4px;
+    border: 1px solid var(--hairline);
+    background: #ffffff12;
+    font: inherit;
+}
+.scene-help-secrets b { font-weight: 600; color: var(--ink); }
+
+/* Bottom-right utilities in the nameplate's own style: separate black
+   boxes, white Courier, normal case. Hover lifts to dark grey; a pressed
+   toggle (free camera) inverts, like a terminal selection. */
+.scene-utilities {
+    right: 32px;
+    bottom: 28px;
+    gap: 4px;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.scene-utilities > * + * { border-left: 0; }
+.scene-utilities button,
+.scene-utilities .scene-help-trigger {
+    min-height: 27px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    color: #fff;
+    font: 400 14px/19px "Courier New", Courier, monospace !important;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.scene-utilities button:hover { color: #fff; background: #262626; }
+.scene-utilities button:active { background: #3a3a3a; }
+.scene-utilities button[aria-pressed="true"] { color: #000; background: #fff; }
+.scene-utilities button:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+.scene-utilities button[aria-pressed="true"]:focus-visible { outline-color: #000; }
+.scene-utilities svg { filter: none; }
+.scene-help {
+    border: 0;
+    background: #000;
+    color: #fff;
+    font: 400 13px/1.5 "Courier New", Courier, monospace;
+}
+.scene-help dt { color: #fff; font-weight: 700; }
+.scene-help dd { color: #d8d8d8; }
+.scene-help-secrets { border-top-color: #ffffff33; }
+.scene-help-secrets summary { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.scene-help-secrets summary::before { content: "+"; }
+.scene-help-secrets[open] summary::before { content: "-"; }
+.scene-help-secrets kbd { border-color: #ffffff4d; background: #1a1a1a; }
+.scene-help-secrets b { color: #fff; }
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-utilities { right: 14px; bottom: 14px; }
+    .scene-utilities button,
+    .scene-utilities .scene-help-trigger { min-width: 44px; min-height: 44px; padding: 7px; }
+}
+
+/* Hints and secret captions in the same black Courier box */
+.scene-hint,
+.scene-secret {
+    border: 0;
+    background: #000;
+    color: #fff;
+    font: 400 13px/1.45 "Courier New", Courier, monospace;
+    letter-spacing: 0;
+}

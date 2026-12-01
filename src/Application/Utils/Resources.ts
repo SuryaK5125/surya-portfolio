@@ -46,7 +46,7 @@ export default class Resources extends EventEmitter {
             const done = (file: LoadedResource) => { this.sourceLoaded(source, file); resolve(); };
             const failed = (error: unknown) => {
                 if (source.optional) {
-                    console.warn(`Optional artwork unavailable: ${source.path}`);
+                    console.warn(`Optional scene asset unavailable: ${source.path}`);
                     this.sourceLoaded(source);
                     resolve();
                 } else reject(error);

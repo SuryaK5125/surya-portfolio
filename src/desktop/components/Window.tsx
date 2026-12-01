@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { AppId } from '../registry';
 import { IconProps } from '../icons';
 import { clamp } from '../util';
@@ -20,6 +20,8 @@ export type Bounds = { width: number; height: number };
 // How much of a window must stay on screen while dragging
 const KEEP_VISIBLE_X = 120;
 const TITLEBAR_HEIGHT = 34;
+// Exit animations (aero.css): the action runs once the window has faded
+const LEAVE_MS = { close: 150, minimize: 210 };
 
 /** Keeps a window's title bar reachable inside the given bounds. */
 export function clampPosition(
@@ -70,6 +72,24 @@ const Window: React.FC<WindowProps> = ({
         null
     );
     const canDrag = !compact && !state.maximized;
+    const [leaving, setLeaving] = useState<null | 'close' | 'minimize'>(null);
+    const leaveTimer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+
+    /** Plays the close/minimize animation, then performs the action. */
+    const leave = (kind: 'close' | 'minimize', action: () => void) => {
+        if (leaving) return;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (compact || reduce) {
+            action();
+            return;
+        }
+        setLeaving(kind);
+        leaveTimer.current = window.setTimeout(() => {
+            setLeaving(null);
+            action();
+        }, LEAVE_MS[kind]);
+    };
 
     // Move keyboard focus into a newly opened window
     useEffect(() => {
@@ -117,6 +137,8 @@ const Window: React.FC<WindowProps> = ({
         'dsk-window',
         active && 'is-active',
         state.maximized && 'is-maximized',
+        leaving === 'close' && 'is-closing',
+        leaving === 'minimize' && 'is-minimizing',
     ]
         .filter(Boolean)
         .join(' ');
@@ -145,7 +167,7 @@ const Window: React.FC<WindowProps> = ({
                     <button
                         aria-label={`Minimize ${title}`}
                         title="Minimize"
-                        onClick={onMinimize}
+                        onClick={() => leave('minimize', onMinimize)}
                     >
                         <span className="dsk-glyph-min" />
                     </button>
@@ -161,7 +183,7 @@ const Window: React.FC<WindowProps> = ({
                     <button
                         aria-label={`Close ${title}`}
                         title="Close"
-                        onClick={onClose}
+                        onClick={() => leave('close', onClose)}
                     >
                         <span className="dsk-glyph-close" />
                     </button>

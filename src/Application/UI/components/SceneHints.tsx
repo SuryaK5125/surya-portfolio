@@ -58,7 +58,7 @@ const SceneHints: React.FC = () => {
         UIEventBus.on('introStart', () => changeMode('intro'));
         UIEventBus.on('introDone', (detail?: { skipped?: boolean }) => {
             changeMode('scene');
-            schedule('desk', touch ? 'Tap screen: laptop / Tap handle: drawer' : 'Click screen: laptop / Click handle: drawer', detail?.skipped ? 900 : 200);
+            schedule('desk', touch ? 'New here? Tap the "?" button at the bottom right for a quick guide.' : 'New here? Click the "?" button at the bottom right for a quick guide.', detail?.skipped ? 900 : 200);
         });
         UIEventBus.on('enterMonitor', () => {
             changeMode('monitor');

@@ -141,6 +141,8 @@ const AboutPage: React.FC = () => {
     const sections = [{ id: 'welcome', title: 'Welcome' }, ...story.map((c) => ({ id: slug(c.title), title: c.title }))];
     const current = useCurrentSection(sections.map((s) => s.id));
     const firstName = name.split(' ')[0];
+    const lastName = name.split(' ').slice(1).join(' ');
+    const shortName = lastName ? `${firstName} ${lastName[0]}` : firstName;
     let figure = 0;
 
     return (
@@ -148,9 +150,8 @@ const AboutPage: React.FC = () => {
             <aside className="ab-sidebar">
                 <div className="ab-sidebar-inner">
                     <a className="ab-sitename" href="#top">
-                        {name.split(' ').map((part) => (
-                            <span key={part}>{part}</span>
-                        ))}
+                        {/* Short form on one line: first name and initial */}
+                        <span>{shortName}</span>
                     </a>
                     <p className="ab-sitelabel">Personal homepage</p>
                     <nav aria-label="On this page">

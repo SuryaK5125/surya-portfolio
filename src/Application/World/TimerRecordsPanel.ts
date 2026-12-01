@@ -34,7 +34,8 @@ export default class TimerRecordsPanel {
         const records = document.createElement('dl');
         cubingPersonalBests.records.forEach(({ event, time }) => {
             const name = document.createElement('dt'); name.textContent = event;
-            const value = document.createElement('dd'); value.textContent = time || 'Not set';
+            const value = document.createElement('dd'); value.textContent = time ?? 'Untimed';
+            if (time === null) value.className = 'cubing-records-untimed';
             records.append(name, value);
         });
         panel.append(header, records); document.body.appendChild(panel);

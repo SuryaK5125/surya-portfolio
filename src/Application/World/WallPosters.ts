@@ -1,50 +1,107 @@
 import * as THREE from 'three';
 import { MOUNT_Z, POSTERS, POSTER_FOLDER, PosterDef } from './PosterLayout';
 
-const PAPER_DEPTH = 0.7;
 // The print floats this far in front of the paper. It must be well above the
 // depth buffer's resolution at viewing distance, or the two surfaces z-fight
 // (white flicker across the poster whenever the camera moves).
 const PRINT_LIFT = 0.6;
-const TACK_COLOR = 0xa9b3bd;
+// Pinned at the top corners, so the bottom corners lift a little off the wall.
+const CURL = { min: 1.1, max: 3.4, reach: 0.34 };
+// Faint paper waviness (mm)
+const WAVE = 0.22;
 
 /**
- * Prints on paper, pressed to the wall with a dab of putty at each corner.
- * Layout and file names live in PosterLayout.ts. Each image is fitted inside
- * its sheet without changing its ratio; the sheet takes the colour of the
- * print's border, so any spare margin reads as part of the print. If an image
- * cannot be loaded, a blank sheet stays on the wall.
+ * Prints on paper, pinned to the wall with brass thumbtacks at the two top
+ * corners. Layout and file names live in PosterLayout.ts.
+ *
+ * Everything is lit like the rest of the room: the sheet and the print are
+ * matte PBR surfaces that receive the sun's (window) shadows, so pane light
+ * and mullion shadows cross wall and artwork as one surface, and a poster in
+ * shade is lit by the cool sky fill alone. The sheet also casts, so its edge
+ * leaves a fine contact shadow on the wall. The unpinned bottom corners curl a
+ * few millimetres; the print is displaced by the same function as its sheet,
+ * so the two stay locked together. Each image is fitted inside its sheet
+ * without changing its ratio; the sheet takes the colour of the print's
+ * border, so any spare margin reads as part of the print.
  */
 export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name: string]: THREE.Texture }) {
     const group = new THREE.Group();
     group.name = 'Wall posters';
     const loader = new THREE.TextureLoader();
-    const tackGeometry = new THREE.CylinderGeometry(4.2, 4.6, 1.6, 16);
-    tackGeometry.rotateX(Math.PI / 2);
-    const tackMaterial = new THREE.MeshStandardMaterial({ color: TACK_COLOR, roughness: 0.85, metalness: 0 });
+
+    const tackGeometry = createThumbtack();
+    const brass = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xb39458).convertSRGBToLinear(),
+        roughness: 0.38,
+        metalness: 1,
+        envMapIntensity: 0.35,
+    });
+    const paperBack = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xe4e0d6).convertSRGBToLinear(),
+        roughness: 0.95,
+        metalness: 0,
+        envMapIntensity: 0.1,
+        side: THREE.BackSide,
+    });
+
+    let seed = 23;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
     const mount = (def: PosterDef) => {
         const { width, height } = def.paper;
         const centreY = def.bottom + height / 2;
-        const sheet = new THREE.Mesh(
-            new THREE.BoxGeometry(width, height, PAPER_DEPTH),
-            new THREE.MeshStandardMaterial({ color: 0xe9e7e0, roughness: 0.96, metalness: 0, envMapIntensity: 0.1 })
-        );
+
+        // This sheet's own lift: each bottom corner curls by a different amount
+        const curlLeft = THREE.MathUtils.lerp(CURL.min, CURL.max, random());
+        const curlRight = THREE.MathUtils.lerp(CURL.min, CURL.max, random());
+        const phase = random() * Math.PI * 2;
+        const reach = CURL.reach * Math.min(width, height);
+        const lift = (x: number, y: number) => {
+            const corner = (cx: number, amount: number) => {
+                const t = Math.max(0, 1 - Math.hypot(x - cx, y + height / 2) / reach);
+                return amount * t * t * (3 - 2 * t);
+            };
+            // Pinned along the top: waviness fades out towards the tacks
+            const free = THREE.MathUtils.smoothstep(height / 2 - y, 0, height * 0.35);
+            const wave = WAVE * free * Math.sin(x * 0.021 + phase) * Math.sin(y * 0.017 + phase * 0.7);
+            return corner(-width / 2, curlLeft) + corner(width / 2, curlRight) + wave;
+        };
+
+        // Sheet: front takes the print's border colour; casts from both faces
+        // (a single-sided plane would otherwise cast nothing towards the sun)
+        const sheetGeometry = displacedPlane(width, height, lift);
+        const paperFront = new THREE.MeshStandardMaterial({
+            color: 0xe9e7e0,
+            roughness: 0.92,
+            metalness: 0,
+            envMapIntensity: 0.1,
+        });
+        paperFront.shadowSide = THREE.DoubleSide;
+        const sheet = new THREE.Mesh(sheetGeometry, paperFront);
         sheet.name = `Poster ${def.id}: paper`;
         sheet.position.set(def.x, centreY, MOUNT_Z);
         sheet.castShadow = true;
         sheet.receiveShadow = true;
         group.add(sheet);
 
-        const frontZ = MOUNT_Z + PAPER_DEPTH / 2;
+        // Slightly whiter back, only seen where a corner lifts
+        const back = new THREE.Mesh(sheetGeometry, paperBack);
+        back.name = `Poster ${def.id}: paper back`;
+        back.position.copy(sheet.position);
+        back.receiveShadow = true;
+        group.add(back);
+
+        // Brass thumbtacks through the two top corners
         for (const sx of [-1, 1]) {
-            for (const sy of [-1, 1]) {
-                const tack = new THREE.Mesh(tackGeometry, tackMaterial);
-                tack.name = `Poster ${def.id}: putty`;
-                tack.position.set(def.x + sx * (width / 2 - 5), centreY + sy * (height / 2 - 5), frontZ + PRINT_LIFT + 0.8);
-                tack.castShadow = true;
-                group.add(tack);
-            }
+            const x = sx * (width / 2 - 9);
+            const y = height / 2 - 9;
+            const tack = new THREE.Mesh(tackGeometry, brass);
+            tack.name = `Poster ${def.id}: pin`;
+            tack.position.set(def.x + x, centreY + y, MOUNT_Z + lift(x, y) + PRINT_LIFT + 0.15);
+            tack.rotation.z = random() * Math.PI;
+            tack.castShadow = true;
+            tack.receiveShadow = true;
+            group.add(tack);
         }
 
         const addPrint = (texture: THREE.Texture) => {
@@ -55,12 +112,13 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
             texture.magFilter = THREE.LinearFilter;
             const scale = Math.min(width / image.width, height / image.height);
             const print = new THREE.Mesh(
-                new THREE.PlaneGeometry(image.width * scale, image.height * scale),
+                displacedPlane(image.width * scale, image.height * scale, lift),
                 new THREE.MeshStandardMaterial({
                     map: texture,
-                    roughness: 0.94,
+                    // Matte, uncoated print: a faint sheen in raking sun, never glossy
+                    roughness: 0.88,
                     metalness: 0,
-                    envMapIntensity: 0.1,
+                    envMapIntensity: 0.12,
                     // Always wins the depth test against the paper behind it
                     polygonOffset: true,
                     polygonOffsetFactor: -2,
@@ -68,11 +126,13 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
                 })
             );
             print.name = `Poster ${def.id}: print`;
-            print.position.set(def.x, centreY, frontZ + PRINT_LIFT);
-            // The paper sits just behind the print, so receiving shadows here only adds acne
-            print.receiveShadow = false;
+            print.position.set(def.x, centreY, MOUNT_Z + PRINT_LIFT);
+            // Receives the window light and its shadows like the wall around it.
+            // It does not cast: the sheet 0.6 mm behind already does.
+            print.receiveShadow = true;
+            print.castShadow = false;
             group.add(print);
-            (sheet.material as THREE.MeshStandardMaterial).color.copy(borderColour(image));
+            paperFront.color.copy(borderColour(image));
         };
         if (preloaded) {
             const texture = preloaded[`poster:${def.id}`];
@@ -85,6 +145,34 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
 
     POSTERS.forEach(mount);
     return group;
+}
+
+/** A plane in the sheet's local XY, pushed off the wall (+Z) by `lift(x, y)`. */
+function displacedPlane(width: number, height: number, lift: (x: number, y: number) => number) {
+    const segments = (size: number) => Math.max(4, Math.round(size / 14));
+    const geometry = new THREE.PlaneGeometry(width, height, segments(width), segments(height));
+    const position = geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i++) {
+        position.setZ(i, lift(position.getX(i), position.getY(i)));
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/** A flat-headed brass thumbtack, head facing +Z, its base on the paper. */
+function createThumbtack() {
+    const profile = [
+        new THREE.Vector2(0.01, 1.85),
+        new THREE.Vector2(2.6, 1.78),
+        new THREE.Vector2(4.4, 1.45),
+        new THREE.Vector2(5.1, 0.95),
+        new THREE.Vector2(5.25, 0.45),
+        new THREE.Vector2(5.0, 0.05),
+        new THREE.Vector2(0.01, 0.0),
+    ];
+    const geometry = new THREE.LatheGeometry(profile, 24);
+    geometry.rotateX(Math.PI / 2); // lathe axis (Y) -> Z, head facing out of the wall
+    return geometry;
 }
 
 /** Average colour of the four corners of an image (linear), for the paper margin. */

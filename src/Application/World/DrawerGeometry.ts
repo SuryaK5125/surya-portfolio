@@ -3,9 +3,8 @@ import * as THREE from 'three';
 type Kind = 'topFront' | 'topHandle' | 'lowerFront' | 'lowerHandle' | 'rest';
 
 /** Measured against Henry's unchanged 304-triangle `desk` mesh, in source units.
- * Each drawer front is 2 triangles and each handle 68. Only the top drawer
- * moves; the lower drawer's front and handle are split out so they can be
- * finished like the top one. No other faces are touched. */
+ * Each drawer front is 2 triangles and each handle 68. Both pairs can be
+ * translated independently. No other faces are touched. */
 export function splitTopDrawer(source: THREE.BufferGeometry) {
     const positions = source.getAttribute('position');
     const index = source.getIndex();

@@ -29,6 +29,7 @@ const prefersReducedMotion = () =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Camera moves run at half length under reduced motion. */
 const motionScale = () => (prefersReducedMotion() ? 0.5 : 1);
+type SceneHit = 'laptop' | 'drawer' | 'lower-drawer' | 'timer';
 
 export enum CameraKey {
     IDLE = 'idle',
@@ -36,6 +37,7 @@ export enum CameraKey {
     LOADING = 'loading',
     DESK = 'desk',
     DRAWER = 'drawer',
+    LOWER_DRAWER = 'lowerDrawer',
     ORBIT_CONTROLS_START = 'orbitControlsStart',
 }
 export default class Camera extends EventEmitter {
@@ -83,6 +85,7 @@ export default class Camera extends EventEmitter {
             loading: new LoadingKeyframe(),
             desk: new DeskKeyframe(),
             drawer: new DetailKeyframe(CAMERA.drawer),
+            lowerDrawer: new DetailKeyframe(CAMERA.lowerDrawer),
             orbitControlsStart: new OrbitControlsStart(),
         };
 
@@ -135,10 +138,10 @@ export default class Camera extends EventEmitter {
         this.setFreeCamListeners();
         this.setFreeCamPicking();
         this.setTouchPicking();
-        UIEventBus.on('requestSceneFocus', (hit: 'laptop' | 'drawer') => {
+        UIEventBus.on('requestSceneFocus', (hit: SceneHit) => {
             const key = this.targetKeyframe || this.currentKeyframe;
-            if (this.introPlaying || ![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER].includes(key as CameraKey)) return;
-            this.activateTouchHit(hit);
+            if (this.introPlaying || ![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER, CameraKey.LOWER_DRAWER].includes(key as CameraKey)) return;
+            this.activateSceneHit(hit);
         });
     }
 
@@ -347,6 +350,7 @@ export default class Camera extends EventEmitter {
         });
         const drawer = world.deskAndChair.drawer;
         if (nearest?.object === drawer.front) return 'drawer';
+        if (nearest && (nearest.object === drawer.lowerFront || nearest.object === drawer.lowerHandle)) return 'lower-drawer';
         for (let p: THREE.Object3D | null = nearest?.object || null; p; p = p.parent) {
             if (p === world.laptop.model || p === world.monitorScreen?.group) return 'laptop';
             if (p === drawer.timer && drawer.open) return 'timer';
@@ -358,7 +362,8 @@ export default class Camera extends EventEmitter {
         let down: { x: number; y: number; moved: boolean } | null = null;
         const isUI = (event: Event) => (event.target as HTMLElement)?.closest?.('#ui, #ui-interactive, #drawer-controls, #cubing-records, iframe');
         document.addEventListener('pointerdown', (event) => {
-            down = event.isPrimary !== false && this.freeCam && event.button === 0 && !isUI(event) ? { x: event.clientX, y: event.clientY, moved: false } : null;
+            down = event.isPrimary !== false && this.freeCam && event.button === 0 && !isUI(event)
+                ? { x: event.clientX, y: event.clientY, moved: false } : null;
         }, true);
         document.addEventListener('pointermove', (event) => {
             if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) down.moved = true;
@@ -372,15 +377,7 @@ export default class Camera extends EventEmitter {
             if (!hit) return;
             event.preventDefault();
             this.leaveFreeCamForFocus();
-            const world = this.application.world, drawer = world.deskAndChair.drawer;
-            if (hit === 'laptop') {
-                if (drawer.open) drawer.setOpen(false, event, false);
-                world.monitorScreen.monitorActive = true;
-                this.trigger('enterMonitor');
-            } else {
-                drawer.setOpen(hit === 'timer' || !drawer.open, event);
-                if (hit === 'timer') drawer.recordsPanel.show('click');
-            }
+            this.activateSceneHit(hit, event);
         });
     }
 
@@ -405,9 +402,9 @@ export default class Camera extends EventEmitter {
             if (!gesture || gesture.id !== event.pointerId || gesture.moved || Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 8 || this.freeCam) return;
             if (this.introPlaying) { this.skipIntro(); return; }
             const key = this.targetKeyframe || this.currentKeyframe;
-            if (![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER].includes(key as CameraKey)) return;
+            if (![CameraKey.DESK, CameraKey.IDLE, CameraKey.DRAWER, CameraKey.LOWER_DRAWER].includes(key as CameraKey)) return;
             const hit = this.freeCamHit(event.clientX, event.clientY);
-            if (hit) this.activateTouchHit(hit, event);
+            if (hit) this.activateSceneHit(hit, event);
         });
         // Block only compatibility mouse events from scene touch gestures.
         // UI buttons, iframe scrolling and native mouse input retain their path.
@@ -416,14 +413,17 @@ export default class Camera extends EventEmitter {
         }, true);
     }
 
-    private activateTouchHit(hit: 'drawer' | 'laptop' | 'timer', input?: Event) {
+    private activateSceneHit(hit: SceneHit, input?: Event) {
         const world = this.application.world;
         if (!world?.deskAndChair || !world.monitorScreen) return;
         const drawer = world.deskAndChair.drawer;
         if (hit === 'laptop') {
             if (drawer.open) drawer.setOpen(false, input, false);
+            if (drawer.lowerOpen) drawer.setLowerOpen(false, input, false);
             world.monitorScreen.monitorActive = true;
             this.trigger('enterMonitor');
+        } else if (hit === 'lower-drawer') {
+            drawer.setLowerOpen(!drawer.lowerOpen, input);
         } else {
             drawer.setOpen(hit === 'timer' || !drawer.open, input);
             if (hit === 'timer') drawer.recordsPanel.show('click');

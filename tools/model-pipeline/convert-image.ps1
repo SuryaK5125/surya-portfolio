@@ -4,11 +4,24 @@
 param(
     [Parameter(Mandatory = $true)][string]$InputPath,
     [Parameter(Mandatory = $true)][string]$OutputPath,
-    [int]$Quality = 92
+    [int]$Quality = 92,
+    [int]$MaxDimension = 0
 )
 Add-Type -AssemblyName System.Drawing
 $image = [System.Drawing.Image]::FromFile((Resolve-Path $InputPath))
 try {
+    $largest = [Math]::Max($image.Width, $image.Height)
+    if ($MaxDimension -gt 0 -and $largest -gt $MaxDimension) {
+        $ratio = $MaxDimension / $largest
+        $resized = [System.Drawing.Bitmap]::new([int]($image.Width * $ratio), [int]($image.Height * $ratio))
+        $graphics = [System.Drawing.Graphics]::FromImage($resized)
+        try {
+            $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $graphics.DrawImage($image, 0, 0, $resized.Width, $resized.Height)
+        } finally { $graphics.Dispose() }
+        $image.Dispose()
+        $image = $resized
+    }
     if ($OutputPath -match '\.jpe?g$') {
         $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
             Where-Object { $_.MimeType -eq 'image/jpeg' }

@@ -41,7 +41,7 @@ for (let row = 0; row < rows; row++) for (let column = 0; column < columns; colu
     if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) <= Math.PI / 2 / STUDIO.curveSegments + .00001, 'hard normal discontinuity along cove');
     if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
     assert(positions.getY(index) >= FLOOR_Y);
-    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .085 && value <= .53, 'surface palette outside the restrained sage/charcoal range');
+    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .018 && value <= .53, 'surface palette outside the smoked sage/charcoal range (DESIGN.md)');
     assert(Math.abs(colors.getX(index)-colors.getZ(index)) < .15, 'material variation has become over-saturated');
 }
 const board = createStudioBaseboard(); board.updateMatrixWorld(true);
