@@ -11,7 +11,6 @@ import Speakers from './Speakers';
 import LegoPorsche from './LegoPorsche';
 import AudioManager from '../Audio/AudioManager';
 import ContactShadows from './ContactShadows';
-import ScreenGlow from './ScreenGlow';
 
 export default class World {
     application: Application;
@@ -29,7 +28,6 @@ export default class World {
     monitorScreen: MonitorScreen;
     audioManager: AudioManager;
     contactShadows: ContactShadows;
-    screenGlow: ScreenGlow;
 
     constructor() {
         this.application = new Application();
@@ -46,7 +44,6 @@ export default class World {
             this.laptop = new Laptop();
             this.monitorScreen = new MonitorScreen(this.laptop.screenFrame);
             this.lighting.addScreenLight(this.laptop.screenFrame);
-            this.screenGlow = new ScreenGlow(this.laptop.model);
             // After every object is placed: footprints are measured from them
             this.contactShadows = new ContactShadows();
             this.lighting.applyEnvironmentIntensity();
