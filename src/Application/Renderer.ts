@@ -8,16 +8,24 @@ import type { RendererStats } from '../desktop/rendererStats';
 // Desktop displays at 1x are drawn at this ratio and scaled down by the browser:
 // supersampling that smooths edges and fine texture detail MSAA alone leaves soft.
 const MIN_DESKTOP_RATIO = 1.5;
-// If the supersampled scene averages slower than this, fall back to native ratio.
-const SLOW_FRAME_MS = 30;
+// Quality ladder: while frames average slower than this (below ~48 fps), step
+// down once per sample window: first drop supersampling, then halve the sun's
+// shadow map. Fast machines keep both; nothing ever steps back up.
+const SLOW_FRAME_MS = 21;
 const QUALITY_SAMPLE_FRAMES = 90;
+
+type ReadyProgram = { isReady?: () => boolean };
 
 export default class Renderer {
     private lastFrame = 0;
     private sampleFrames = 0;
     private sampleTotal = 0;
     private supersampleDisabled = false;
+    /** Nothing left to lower. */
+    private qualityFloor = false;
+    private warmingUp = true;
     private monitorSample?: { at: number; frame: number };
+    private shaders: 'waiting' | 'compiling' | 'ready' = 'waiting';
 
     application: Application;
     sizes: Sizes;
@@ -42,10 +50,15 @@ export default class Renderer {
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance',
+            // The poster niche is cut into the wall with the stencil buffer (off by default since r163)
+            stencil: true,
         });
         // Settings
-        // this.instance.physicallyCorrectLights = true;
-        this.instance.outputEncoding = THREE.sRGBEncoding;
+        // r164 with r137's look: legacy light units (every intensity in the room
+        // was tuned with them) and sRGB output; colour management is off in
+        // Utils/threeSetup.ts.
+        (this.instance as THREE.WebGLRenderer & { useLegacyLights: boolean }).useLegacyLights = true;
+        this.instance.outputColorSpace = THREE.SRGBColorSpace;
         this.instance.toneMapping = THREE.ACESFilmicToneMapping;
         // Lit surfaces only; the baked desk is not tone mapped and keeps its look
         this.instance.toneMappingExposure = 0.9;
@@ -87,15 +100,65 @@ export default class Renderer {
         const now = performance.now();
         const delta = now - this.lastFrame;
         this.lastFrame = now;
-        if (this.supersampleDisabled || delta <= 0 || delta > 250) return;
+        if (this.qualityFloor || delta <= 0 || delta > 250) return;
         this.sampleTotal += delta;
         if (++this.sampleFrames < QUALITY_SAMPLE_FRAMES) return;
-        if (this.sampleTotal / this.sampleFrames > SLOW_FRAME_MS && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2)) {
-            this.supersampleDisabled = true;
-            this.instance.setPixelRatio(this.renderRatio());
+        // The first window covers shader compiles and texture uploads: not representative
+        const judged = !this.warmingUp;
+        this.warmingUp = false;
+        if (judged && this.sampleTotal / this.sampleFrames > SLOW_FRAME_MS) {
+            if (!this.supersampleDisabled && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2)) {
+                this.supersampleDisabled = true;
+                this.instance.setPixelRatio(this.renderRatio());
+            } else if (!this.application.world?.lighting?.reduceShadows()) {
+                this.qualityFloor = true;
+            }
         }
         this.sampleFrames = 0;
         this.sampleTotal = 0;
+    }
+
+    /** The room's shaders are compiled and the first frame can be drawn. */
+    get shadersReady() {
+        return this.shaders === 'ready';
+    }
+
+    /** Share of the room's shader programs compiled, for the loading screen. */
+    get shaderProgress() {
+        if (this.shaders === 'ready') return 1;
+        const programs = this.instance.info.programs as unknown as ReadyProgram[] | null;
+        if (!programs?.length) return 0;
+        return programs.filter(program => program.isReady?.() ?? true).length / programs.length;
+    }
+
+    /**
+     * Before the first frame: hand every material's shader to the driver at
+     * once and draw nothing until all are compiled. On Windows each lit
+     * material takes 0.3-0.9 s through Direct3D; compiled one by one inside
+     * the first render (three's default) that froze the page for ~10 s.
+     * compileAsync keeps the main thread free and lets the driver compile in
+     * parallel where it can.
+     */
+    private compileShaders() {
+        this.shaders = 'compiling';
+        const finish = () => { this.shaders = 'ready'; };
+        // Never hold the room back on a driver that stops reporting progress
+        window.setTimeout(finish, 45000);
+        this.instance.compileAsync(this.scene, this.camera.instance).then(finish, (error) => {
+            console.warn('Shader precompile failed; compiling on first draw instead', error);
+            finish();
+        });
+    }
+
+    /** Where the quality ladder stands, for the ?perf readout. */
+    qualityState() {
+        return {
+            pixelRatio: this.instance.getPixelRatio(),
+            supersampling: !this.supersampleDisabled && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2),
+            supersampleDropped: this.supersampleDisabled,
+            shadowMap: this.application.world?.lighting?.key?.shadow.mapSize.x ?? null,
+            floor: this.qualityFloor,
+        };
     }
 
     resize() {
@@ -134,6 +197,11 @@ export default class Renderer {
         // The mobile desktop covers the scene completely; avoid drawing the
         // hidden WebGL/CSS3D room while visitors read apps. State stays live.
         if (this.roomCovered) return;
+        if (!this.shadersReady) {
+            // The world exists once the first-frame assets are in
+            if (this.shaders === 'waiting' && this.application.world?.weather) this.compileShaders();
+            return;
+        }
         this.instance.render(this.scene, this.camera.instance);
         if (this.sizes) this.watchFramePacing();
         this.cssInstance.render(this.cssScene, this.camera.instance);

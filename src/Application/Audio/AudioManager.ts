@@ -1,9 +1,9 @@
-import { SoundCue, SoundVoice, synthesize } from './AudioSources';
+import { SoundCue, SoundVoice, synthesize, rainLoop } from './AudioSources';
 
 const isGesture = (event?: Event) => !!event?.isTrusted &&
     ['click', 'dblclick', 'mousedown', 'pointerdown', 'keydown', 'touchend'].indexOf(event.type) !== -1;
 const isCue = (cue: unknown): cue is SoundCue =>
-    ['tap', 'dismiss', 'drawer-open', 'drawer-close', 'typewriter', 'flyover', 'wind'].indexOf(cue as string) !== -1;
+    ['tap', 'dismiss', 'drawer-open', 'drawer-close', 'typewriter', 'flyover', 'wind', 'engine', 'brew', 'hum', 'xp', 'drink'].indexOf(cue as string) !== -1;
 
 type SoundWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } };
@@ -11,6 +11,25 @@ type ActivationNavigator = Navigator & { userActivation?: { isActive: boolean } 
 const GESTURES = ['pointerdown', 'keydown', 'touchend'];
 /** Overall level: clearly audible on laptop speakers, still quiet UI feedback. */
 const MASTER_GAIN = 0.55;
+/**
+ * Per-cue trims so every sound lands at a similar loudness. Measured as the
+ * loudest 300 ms window of each cue rendered offline: feature cues aim for
+ * about -26 dBFS, ambience (rain) a little below, UI taps stay quiet clicks.
+ * The recordings themselves are also loudness-normalised (-20 LUFS).
+ */
+const TRIM: Partial<Record<SoundCue | 'rain', number>> = {
+    engine: 0.45,      // Porsche start-up recording (the synth fallback is scaled below)
+    brew: 0.66,
+    xp: 0.78,
+    drink: 0.73,
+    flyover: 0.54,
+    typewriter: 1.6,
+    wind: 1.6,
+    hum: 1.26,
+    rain: 0.75,
+};
+/** The synthesised engine (used only until the recording loads) is far hotter than the rest. */
+const SYNTH_ENGINE_TRIM = 0.26;
 
 /**
  * One shared audio context for the scene and its same-origin desktop.
@@ -26,6 +45,11 @@ export default class AudioManager {
     private lastPlay = -Infinity;
     private voices = new Set<SoundVoice>();
     private drawerVoice?: SoundVoice;
+    /** Recorded cues, decoded once the context exists (synthesis covers them until then). */
+    private samples = new Map<SoundCue, AudioBuffer>();
+    /** Rain from the laptop's Weather app: plays while it rains and sound is on. */
+    private raining = false;
+    private rain?: SoundVoice;
     /** The visitor's choice; on by default, off once they press Sound off. */
     private wanted = true;
     private armed = false;
@@ -36,6 +60,7 @@ export default class AudioManager {
         document.addEventListener('muteToggle', this.onToggle);
         document.addEventListener('sceneSound', this.onSceneSound);
         document.addEventListener('visibilitychange', this.onVisibility);
+        document.addEventListener('weatherChange', this.onWeather);
         window.addEventListener('message', this.onDesktopSound);
         window.addEventListener('pagehide', this.onPageHide);
         // Scene feedback: real button presses, and stepping into/out of the laptop
@@ -93,6 +118,7 @@ export default class AudioManager {
                 const Context = window.AudioContext || (window as SoundWindow).webkitAudioContext;
                 if (!Context) throw new Error('Web Audio unavailable');
                 this.context = new Context();
+                this.loadSamples(this.context);
                 this.master = this.context.createGain();
                 this.master.gain.value = 0;
                 this.master.connect(this.context.destination);
@@ -105,6 +131,7 @@ export default class AudioManager {
                 if (generation !== this.generation || this.muted) return;
                 if (context.state !== 'running') { this.muted = true; this.publish(); return; }
                 this.master!.gain.setValueAtTime(MASTER_GAIN, context.currentTime);
+                this.syncRain();
             }).catch(() => {
                 if (generation !== this.generation) return;
                 this.muted = true; this.silence(); this.publish();
@@ -119,14 +146,15 @@ export default class AudioManager {
         if (!detail || !isCue(detail.cue)) return;
         // The passing ship may follow a hover rather than a click; it only plays
         // when sound is already on and the context is running (play() checks).
-        if (isGesture(detail.input) || (detail.cue === 'flyover' && detail.ambient)) this.play(detail.cue);
+        const ambient = detail.ambient && detail.cue === 'flyover';
+        if (isGesture(detail.input) || ambient) this.play(detail.cue);
     };
 
     private onDesktopSound = (event: MessageEvent) => {
         const screen = document.getElementById('computer-screen') as HTMLIFrameElement | null;
         if (!screen?.contentWindow || event.source !== screen.contentWindow || event.origin !== window.location.origin) return;
         const data = event.data;
-        if (!data || data.type !== 'portfolio-sound' || (data.cue !== 'tap' && data.cue !== 'dismiss')) return;
+        if (!data || data.type !== 'portfolio-sound' || (data.cue !== 'tap' && data.cue !== 'dismiss' && data.cue !== 'xp')) return;
         // Activation propagates from the same-origin iframe to its parent.
         // The sender additionally checks isTrusted on the original native click.
         const activation = (navigator as ActivationNavigator).userActivation;
@@ -140,6 +168,43 @@ export default class AudioManager {
         this.play(data.cue);
     };
 
+    /** Recorded cues (Porsche start-up, coffee brew, Minecraft XP and drink); see ASSETS.md. */
+    private loadSamples(context: AudioContext) {
+        const files: [SoundCue, string][] = [['engine', 'sounds/porsche-start.mp3'], ['brew', 'sounds/coffee-brew.mp3'], ['xp', 'sounds/mc-xp.mp3'], ['drink', 'sounds/mc-drink.mp3']];
+        // A missing fetch (old browser, test sandbox) must never stop sound itself
+        if (typeof fetch !== 'function') return;
+        for (const [cue, file] of files) {
+            fetch(file)
+                .then(response => response.arrayBuffer())
+                .then(data => context.decodeAudioData(data))
+                .then(buffer => { this.samples.set(cue, buffer); })
+                .catch(() => { /* the synthesised cue stays in place */ });
+        }
+    }
+
+    private playSample(context: AudioContext, output: AudioNode, buffer: AudioBuffer, trim: number): SoundVoice {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        const level = context.createGain();
+        level.gain.value = 0.8 * trim;
+        source.connect(level);
+        level.connect(output);
+        let finished = false;
+        const voice: SoundVoice = {
+            stop: () => {
+                if (finished) return;
+                finished = true;
+                source.onended = null;
+                try { source.stop(); } catch (_) { /* ended */ }
+                source.disconnect(); level.disconnect();
+                this.voices.delete(voice);
+            },
+        };
+        source.onended = () => voice.stop();
+        source.start();
+        return voice;
+    }
+
     private play(cue: SoundCue) {
         const context = this.context;
         // Drop cues while suspended; never queue effects to play after a resume.
@@ -149,7 +214,21 @@ export default class AudioManager {
         if (cue === 'drawer-open' || cue === 'drawer-close') this.drawerVoice?.stop();
         if (this.voices.size >= 4) this.voices.values().next().value?.stop();
         try {
-            const voice = synthesize(context, this.master, cue, () => this.voices.delete(voice));
+            const sample = this.samples.get(cue);
+            // Recording-only cues stay silent until their file has loaded
+            if (!sample && (cue === 'brew' || cue === 'xp' || cue === 'drink')) return;
+            const trim = TRIM[cue] ?? 1;
+            let voice: SoundVoice;
+            if (sample) {
+                voice = this.playSample(context, this.master, sample, trim);
+            } else {
+                const level = context.createGain();
+                level.gain.value = cue === 'engine' ? SYNTH_ENGINE_TRIM : trim;
+                level.connect(this.master);
+                const release = () => { this.voices.delete(voice); level.disconnect(); };
+                const inner = synthesize(context, level, cue, release);
+                voice = { stop: () => { inner.stop(); release(); } };
+            }
             this.voices.add(voice);
             if (cue === 'drawer-open' || cue === 'drawer-close') this.drawerVoice = voice;
         } catch (_) {
@@ -158,12 +237,33 @@ export default class AudioManager {
         }
     }
 
+    private onWeather = (event: Event) => {
+        this.raining = (event as CustomEvent).detail === 'rain';
+        this.syncRain();
+    };
+
+    /** Rain plays exactly when it is raining, sound is on and the page is in view. */
+    private syncRain() {
+        const context = this.context;
+        const audible = this.raining && !this.muted && !document.hidden && !!context && context.state === 'running' && !!this.master;
+        if (audible && !this.rain) {
+            const level = (context as AudioContext).createGain();
+            level.gain.value = TRIM.rain ?? 1;
+            level.connect(this.master as GainNode);
+            const loop = rainLoop(context as AudioContext, level);
+            this.rain = { stop: () => { loop.stop(); level.disconnect(); } };
+        }
+        else if (!audible && this.rain) { this.rain.stop(); this.rain = undefined; }
+    }
+
     private silence() {
         if (this.context && this.master) {
             this.master.gain.cancelScheduledValues(this.context.currentTime);
             this.master.gain.setValueAtTime(0, this.context.currentTime);
         }
         this.stopVoices();
+        this.rain?.stop();
+        this.rain = undefined;
     }
 
     private stopVoices() {
@@ -176,6 +276,7 @@ export default class AudioManager {
         // Preserve the visitor's choice across tab switches, without letting
         // an unfinished effect carry over or scheduling anything on return.
         if (document.hidden) this.stopVoices();
+        this.syncRain();
     };
     private onPageHide = () => {
         // Silence on navigation; a restored page waits for a new gesture,
@@ -190,6 +291,7 @@ export default class AudioManager {
         document.removeEventListener('muteToggle', this.onToggle);
         document.removeEventListener('sceneSound', this.onSceneSound);
         document.removeEventListener('visibilitychange', this.onVisibility);
+        document.removeEventListener('weatherChange', this.onWeather);
         window.removeEventListener('message', this.onDesktopSound);
         window.removeEventListener('pagehide', this.onPageHide);
         document.removeEventListener('click', this.onButtonClick, true);

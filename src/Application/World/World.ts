@@ -18,6 +18,14 @@ import Cables from './Cables';
 import SceneSecrets from './SceneSecrets';
 import FallingLeaves from './FallingLeaves';
 import MoonLamp from './MoonLamp';
+import NotepadPages from './NotepadPages';
+import Seasons from './Seasons';
+import Inspector from './Inspector';
+import CameraGallery from './CameraGallery';
+import DrawerCubes from './DrawerCubes';
+import PlantSway from './PlantSway';
+import PosterNiche from './PosterNiche';
+import Weather from './Weather';
 import { createFloorPlants } from './FloorPlants';
 
 export default class World {
@@ -43,6 +51,14 @@ export default class World {
     secrets: SceneSecrets;
     leaves: FallingLeaves;
     lamp: MoonLamp;
+    notepad: NotepadPages;
+    seasons: Seasons;
+    inspector: Inspector;
+    gallery: CameraGallery;
+    cubes: DrawerCubes;
+    plants: PlantSway;
+    niche: PosterNiche;
+    weather: Weather;
 
     constructor() {
         this.application = new Application();
@@ -63,7 +79,12 @@ export default class World {
             this.cables = new Cables();
             this.scene.add(this.lamp.group);
             const plantModel = this.resources.items.gltfModel.floorPlantsModel;
-            if (plantModel) this.scene.add(createFloorPlants(plantModel.scene));
+            if (plantModel) {
+                const plants = createFloorPlants(plantModel.scene);
+                plants.name = 'FloorPlants';
+                this.scene.add(plants);
+                this.plants = new PlantSway(plants);
+            }
             this.monitorScreen = new MonitorScreen(this.laptop.screenFrame, this.lighting);
             this.lighting.addScreenLight(this.laptop.screenFrame);
             // After every object is placed: footprints are measured from them
@@ -74,12 +95,22 @@ export default class World {
             this.hotspots = new SceneHotspots(this.laptop.screenFrame, drawer.front, drawer.lowerHandle);
             this.audioManager = new AudioManager();
             this.leaves = new FallingLeaves();
+            this.notepad = new NotepadPages();
+            this.seasons = new Seasons();
+            this.inspector = new Inspector();
+            this.gallery = new CameraGallery();
+            this.cubes = new DrawerCubes();
             this.secrets = new SceneSecrets();
+            // After the secrets: it adds its roll to the poster materials they set up
+            this.niche = new PosterNiche();
+            this.weather = new Weather();
         });
     }
 
     update() {
         if (this.deskAndChair) this.deskAndChair.drawer.update();
+        // Weather first: the lighting reads it
+        if (this.weather) this.weather.update();
         if (this.lighting) this.lighting.update();
         if (this.monitorScreen) this.monitorScreen.update();
         if (this.dust) this.dust.update();
@@ -88,5 +119,13 @@ export default class World {
         if (this.hotspots) this.hotspots.update();
         if (this.secrets) this.secrets.update();
         if (this.leaves) this.leaves.update();
+        if (this.cables) this.cables.update();
+        if (this.seasons) this.seasons.update();
+        if (this.inspector) this.inspector.update();
+        if (this.cubes) this.cubes.update();
+        if (this.gallery) this.gallery.update();
+        if (this.plants) this.plants.update();
+        if (this.niche) this.niche.update();
+        if (this.porsche) this.porsche.update();
     }
 }

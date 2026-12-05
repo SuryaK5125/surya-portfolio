@@ -1,6 +1,7 @@
 /** Geometry/frustum checks for the actual studio sweep and Free Camera limits. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), Module = require('module');
 const ts = require('typescript'), THREE = require('three');
+THREE.ColorManagement.enabled = false; // as in the app (src/Application/Utils/threeSetup.ts)
 const root = path.resolve(__dirname, '../..'), cache = new Map();
 let application;
 function load(relative) {

@@ -242,6 +242,16 @@
     padding: 0 0 0 1.1em;
 }
 .scene-help-secrets li { margin: 5px 0; }
+.scene-help-try-note { margin: 8px 0 0; color: #bbc7c1; }
+.scene-help .scene-help-try {
+    display: inline-block; min-width: 0; min-height: 22px; margin: 2px 0 0; padding: 1px 8px 1px 10px;
+    border: 0; border-radius: 0; background: #fff; color: #000; box-shadow: inset 3px 0 0 #000;
+    font: 700 11px/18px "Courier New", Courier, monospace; text-transform: uppercase; letter-spacing: .04em;
+    cursor: pointer; vertical-align: baseline;
+}
+.scene-help .scene-help-try:hover { background: #d9d9d9; }
+.scene-help .scene-help-try:focus-visible { outline: 1px dotted #fff; outline-offset: 2px; }
+@media (pointer: coarse) { .scene-help .scene-help-try { min-height: 36px; padding: 6px 12px; } }
 .scene-help-secrets kbd {
     padding: 0 4px;
     border: 1px solid var(--hairline);
@@ -311,3 +321,153 @@
     font: 400 13px/1.45 "Courier New", Courier, monospace;
     letter-spacing: 0;
 }
+
+/* ---- Nameplate: the black Courier boxes, made its own ----------------------
+   A larger name, a golden-hour amber rule down the left edge, a caret that
+   stays after the typing, and (when an email is set) a third line on hover
+   that copies it. */
+.scene-introduction { --plate-amber: #fff; }
+.scene-introduction .scene-type-reveal { box-shadow: inset 3px 0 0 var(--plate-amber); padding-left: 16px; }
+.scene-introduction-name .scene-type-reveal { font-size: 19px; font-weight: 700; letter-spacing: .01em; }
+.scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 30px; }
+.scene-introduction[data-typed="true"] .scene-introduction-detail .scene-type-reveal::after {
+    content: ''; display: inline-block; width: .55em; height: 1em; margin-left: 4px;
+    vertical-align: -2px; background: var(--plate-amber);
+    animation: plate-caret 1.1s steps(1) infinite;
+}
+@keyframes plate-caret { 50% { opacity: 0; } }
+.scene-introduction-plate {
+    display: grid; justify-items: start; row-gap: 4px; padding: 0; margin: 0;
+    border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+    pointer-events: auto;
+}
+.scene-introduction[aria-hidden="true"] .scene-introduction-plate { pointer-events: none; }
+.scene-introduction-action {
+    padding: 3px 12px 3px 16px; background: var(--plate-amber); color: #000;
+    font: 700 12px/16px "Courier New", Courier, monospace; letter-spacing: .04em; text-transform: uppercase;
+    opacity: 0; transform: translateY(-3px); transition: opacity .16s ease, transform .16s ease;
+}
+.scene-introduction-plate:hover .scene-introduction-action,
+.scene-introduction-plate:focus-visible .scene-introduction-action { opacity: 1; transform: none; }
+.scene-introduction-plate:focus-visible { outline: 1px dotted #fff; outline-offset: 4px; }
+@media (hover: none) { .scene-introduction-action { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+    .scene-introduction-name .scene-type-reveal { font-size: 13px; }
+    .scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 24px; }
+    .scene-introduction .scene-type-reveal { padding-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-introduction[data-typed="true"] .scene-introduction-detail .scene-type-reveal::after { animation: none; }
+    .scene-introduction-action { transition: none; }
+}
+
+/* ---- Camera shutter flash (DeskPhoto) --------------------------------------- */
+.scene-flash {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none;
+    background: #fff; opacity: 0; animation: scene-flash .75s ease-out forwards;
+}
+.scene-flash.is-gentle { background: #000; animation-name: scene-flash-gentle; }
+@keyframes scene-flash { 0% { opacity: .95; } 12% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes scene-flash-gentle { 0% { opacity: .35; } 100% { opacity: 0; } }
+
+/* ---- Loading screen: plain black, white Courier, a hairline bar ------------- */
+.loader { background: #000; color: #fff; font: 400 14px/1.4 "Courier New", Courier, monospace; letter-spacing: 0; text-transform: none; }
+.loader-text { color: #fff !important; }
+.loader-pct { color: rgba(255, 255, 255, .55) !important; font-variant-numeric: tabular-nums; }
+.loader-bar { background: rgba(255, 255, 255, .14); height: 1px; }
+.loader-bar span { background: #fff; }
+.loader-box { width: min(260px, 78vw); }
+.loader.is-ready { cursor: pointer; }
+/* ?perf readout (Utils/PerfReport.ts) */
+.perf-report { position: fixed; top: 8px; left: 8px; z-index: 60; pointer-events: auto; max-width: calc(100vw - 16px); padding: 8px 10px; background: rgba(0, 0, 0, .78); color: #fff; font: 11px/1.45 "Courier New", Courier, monospace; }
+.perf-report pre { margin: 0 0 6px; font: inherit; white-space: pre-wrap; }
+.perf-report button { font: inherit; color: #000; background: #fff; border: 0; padding: 2px 10px; cursor: pointer; }
+.loader-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Boot log: finished groups dim back, the current one stays bright */
+.loader-log { list-style: none; margin: 0 0 14px; padding: 0; min-height: calc(6 * 1.6em); display: flex; flex-direction: column; justify-content: flex-end; }
+.loader-log li { display: flex; justify-content: space-between; line-height: 1.6; white-space: pre; animation: loader-line .18s ease-out both; }
+.loader-log li.is-done { color: rgba(255, 255, 255, .5); }
+.loader-log li.is-done .loader-status { color: #fff; }
+.loader-status { font-variant-numeric: tabular-nums; }
+.loader-foot { min-height: 1.6em; margin-top: 10px; }
+.loader-enter { all: unset; cursor: pointer; color: #fff; }
+.loader-enter:focus-visible { outline: 1px solid rgba(255, 255, 255, .6); outline-offset: 4px; }
+.loader-caret { animation: loader-caret 1s steps(1) infinite; }
+@keyframes loader-line { from { opacity: 0; transform: translateY(3px); } }
+@keyframes loader-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .loader-log li, .loader-caret { animation: none; }
+}
+
+/* ---- Bottom-right controls: the same boxes as the name and college ---------- */
+.scene-utilities { bottom: 28px; gap: 4px; align-items: flex-end; }
+.scene-utilities button,
+.scene-utilities .scene-help-trigger {
+    min-height: 27px; padding: 4px 14px 4px 16px;
+    background: #000; color: #fff;
+    box-shadow: inset 3px 0 0 #fff;
+    font: 400 16px/19px "Courier New", Courier, monospace !important;
+    letter-spacing: 0; text-transform: none;
+}
+.scene-utilities svg { display: none; }
+.scene-utilities button span { display: inline !important; }
+.scene-utilities button:hover { background: #1c1c1c; }
+.scene-utilities button[aria-pressed="true"] { color: #000; background: #fff; box-shadow: inset 3px 0 0 #000; }
+@media (max-width: 600px) {
+    .scene-utilities button, .scene-utilities .scene-help-trigger { font-size: 11px !important; line-height: 16px; padding: 4px 10px 4px 12px; min-height: 24px; }
+}
+@media (pointer: coarse) {
+    .scene-utilities button, .scene-utilities .scene-help-trigger { min-height: 44px; }
+}
+
+/* ---- Picked-up objects (Inspector): caption above, actions below ----------- */
+.scene-inspect {
+    position: fixed; inset: auto 0 28px 0; z-index: 40; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    font: 400 16px/19px "Courier New", Courier, monospace; color: #fff;
+}
+.scene-inspect[hidden] { display: none; }
+.scene-inspect-caption {
+    position: fixed; left: 50%; top: 24px; transform: translateX(-50%); margin: 0;
+    width: max-content; max-width: calc(100vw - 32px); padding: 4px 14px 4px 16px;
+    background: #000; box-shadow: inset 3px 0 0 #fff; text-align: center;
+}
+.scene-inspect-caption[hidden] { display: none; }
+.scene-inspect-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: calc(100vw - 32px); pointer-events: auto; }
+.scene-inspect-actions button {
+    min-height: 27px; padding: 4px 14px 4px 16px; border: 0; border-radius: 0;
+    background: #000; color: #fff; box-shadow: inset 3px 0 0 #fff; cursor: pointer;
+    font: inherit;
+}
+.scene-inspect-actions button:hover:not(:disabled) { background: #1c1c1c; }
+.scene-inspect-actions button:disabled { color: #6b6b6b; box-shadow: inset 3px 0 0 #6b6b6b; cursor: default; }
+.scene-inspect-actions button:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+body.scene-inspecting #drawer-controls, body.scene-inspecting .scene-utilities, body.scene-inspecting .scene-introduction, body.scene-inspecting .scene-hotspots { visibility: hidden; }
+@media (max-width: 600px) { .scene-inspect, .scene-inspect-actions button { font-size: 12px; line-height: 16px; } }
+@media (pointer: coarse) { .scene-inspect-actions button { min-height: 44px; } }
+
+/* ---- Faint pick-up markers over the drawer cubes (DrawerCubes) -------------- */
+.drawer-pickups { position: fixed; inset: 0; z-index: 24; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.drawer-pickups.is-visible { opacity: 1; visibility: visible; }
+.drawer-pickup {
+    position: absolute; left: 0; top: 0; margin: -9px 0 0 -9px; padding: 0; border: 0; background: none;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; pointer-events: auto; opacity: .55;
+    transition: opacity .2s ease;
+}
+.drawer-pickup[hidden] { display: none; }
+.drawer-pickup:hover, .drawer-pickup:focus-visible { opacity: 1; }
+.drawer-pickup:focus-visible { outline: 1px dotted #fff; outline-offset: 3px; }
+.drawer-pickup-ring {
+    position: relative; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+    border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+}
+.drawer-pickup-ring::after {
+    content: ''; position: absolute; inset: -1.5px; border-radius: 50%; border: 1px solid #fff;
+    animation: hotspot-breathe 3.2s ease infinite;
+}
+.drawer-pickup + .drawer-pickup .drawer-pickup-ring::after { animation-delay: 1.6s; }
+.drawer-pickup-label {
+    padding: 2px 8px 2px 10px; background: #000; color: #fff; box-shadow: inset 2px 0 0 #fff;
+    font: 400 12px/15px "Courier New", Courier, monospace; white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .drawer-pickup-ring::after { animation: none; opacity: 0; } }

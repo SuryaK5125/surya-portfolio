@@ -2,18 +2,25 @@ import * as THREE from 'three';
 import Application from '../Application';
 import { paneRects } from './WindowLight';
 import type Lighting from './Lighting';
+import UIEventBus from '../UI/EventBus';
+import { prefersReducedMotion } from '../Utils/motion';
 
 const PANE_COUNT = paneRects().length;
-import { prefersReducedMotion } from '../Utils/motion';
+/** Recent pointer rays through the room, oldest replaced first. */
+const TRAIL = 6;
 
 /**
  * Dust drifting in the sunbeams. Each mote traces a ray back to the sun and
  * only shows when that ray passes through a pane of the (unseen) window, so
  * the dust is visible exactly inside the real window light and nowhere else.
  * Tiny additive points with no depth writes: no surfaces to fight with.
+ *
+ * Sweeping the pointer through a beam stirs it: the last few pointer rays
+ * each carry an energy that swirls nearby motes around the ray and pushes
+ * them aside, then fades, so the dust eddies and settles back on its path.
  */
 
-const COUNT = 520;
+const COUNT = 680;
 // Volume the beams cross in front of the wall, over and beside the desk (mm).
 const VOLUME = { minX: -1500, maxX: 1100, minY: 40, maxY: 1500, minZ: -560, maxZ: 900 };
 
@@ -23,8 +30,30 @@ uniform float uPixelRatio;
 uniform vec3 uSun;
 uniform mat4 uWindowInverse;
 uniform vec4 uPanes[${PANE_COUNT}];
+uniform vec3 uRayOrigin[${TRAIL}];
+uniform vec3 uRayDir[${TRAIL}];
+uniform float uStir[${TRAIL}];
 attribute vec4 aSeed;
 varying float vLight;
+
+vec3 stir(vec3 p) {
+    for (int i = 0; i < ${TRAIL}; i++) {
+        float energy = uStir[i];
+        if (energy < 0.002) continue;
+        vec3 axis = uRayDir[i];
+        float along = dot(p - uRayOrigin[i], axis);
+        vec3 centre = uRayOrigin[i] + axis * along;
+        vec3 off = p - centre;
+        float d = length(off);
+        float near = energy * (1.0 - smoothstep(25.0, 210.0, d)) * step(0.0, along);
+        float angle = near * (1.6 + aSeed.y * 1.8);
+        // Rotate about the ray (Rodrigues), then push outward a little
+        off = off * cos(angle) + cross(axis, off) * sin(angle);
+        off *= 1.0 + near * 0.55;
+        p = centre + off + axis * near * (aSeed.w - 0.5) * 60.0;
+    }
+    return p;
+}
 
 float paneMask(vec2 p) {
     float m = 0.0;
@@ -47,6 +76,7 @@ void main() {
     p.x += sin(t * (0.07 + aSeed.y * 0.08) + aSeed.z * 6.28) * (40.0 + aSeed.w * 60.0);
     p.z += cos(t * (0.05 + aSeed.x * 0.06) + aSeed.y * 6.28) * (30.0 + aSeed.z * 40.0);
     float ends = smoothstep(0.0, 0.12, y / range.y) * (1.0 - smoothstep(0.85, 1.0, y / range.y));
+    p = stir(p);
 
     // Through which part of the window does the sun reach this mote?
     vec3 sun = (uWindowInverse * vec4(uSun, 1.0)).xyz;
@@ -56,12 +86,12 @@ void main() {
     float lit = (k > 0.0 && k < 1.0) ? paneMask(hit) : 0.0;
 
     // Glints as motes turn in the light
-    float glint = 0.55 + 0.45 * sin(t * (0.6 + aSeed.w * 1.4) + aSeed.x * 40.0);
+    float glint = 0.5 + 0.5 * sin(t * (0.6 + aSeed.w * 1.4) + aSeed.x * 40.0);
     vLight = lit * ends * glint;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = (1.0 + aSeed.z * 1.6) * uPixelRatio * 2100.0 / -mv.z;
+    gl_PointSize = (1.2 + aSeed.z * 1.9) * uPixelRatio * 2100.0 / -mv.z;
 }
 `;
 
@@ -85,6 +115,13 @@ export default class DustMotes {
     private window: THREE.Object3D;
     private lighting: Lighting;
     private tint = new THREE.Color();
+    private raycaster = new THREE.Raycaster();
+    private pointer = new THREE.Vector2();
+    private last = { x: 0, y: 0, at: 0 };
+    private next = 0;
+    private inLaptop = false;
+    private energy = new Array(TRAIL).fill(0);
+    private lastUpdate = 0;
 
     constructor(lighting: Lighting) {
         this.application = new Application();
@@ -117,8 +154,11 @@ export default class DustMotes {
             uWindowInverse: { value: new THREE.Matrix4() },
             uPanes: { value: paneRects().map(r => new THREE.Vector4(r.x0, r.y0, r.x1, r.y1)) },
             uColour: { value: new THREE.Color(0xffe4bd) },
-            uOpacity: { value: 0.9 },
+            uOpacity: { value: 1.0 },
             uStrength: { value: 1 },
+            uRayOrigin: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3()) },
+            uRayDir: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3(0, 0, -1)) },
+            uStir: { value: new Array(TRAIL).fill(0) },
         };
         this.points = new THREE.Points(
             geometry,
@@ -135,14 +175,46 @@ export default class DustMotes {
         this.points.renderOrder = 5;
         this.points.raycast = () => {};
         this.application.scene.add(this.points);
+        UIEventBus.on('enterMonitor', () => { this.inLaptop = true; });
+        UIEventBus.on('leftMonitor', () => { this.inLaptop = false; });
+        document.addEventListener('mousemove', this.onMove);
         this.update();
     }
+
+    private onMove = (event: MouseEvent) => {
+        if (this.inLaptop || prefersReducedMotion() || (event as MouseEvent & { inComputer?: boolean }).inComputer) return;
+        const now = performance.now();
+        const dx = event.clientX - this.last.x, dy = event.clientY - this.last.y;
+        const moved = Math.hypot(dx, dy);
+        // A new trail point every ~40 px of travel or 70 ms, whichever comes later
+        if (moved < 40 || now - this.last.at < 70) return;
+        const speed = moved / Math.max(16, now - this.last.at); // px per ms
+        this.last = { x: event.clientX, y: event.clientY, at: now };
+        if (speed > 6) return; // a jump (pointer re-entering the window), not a sweep
+        this.pointer.set(event.clientX / window.innerWidth * 2 - 1, 1 - event.clientY / window.innerHeight * 2);
+        this.raycaster.setFromCamera(this.pointer, this.application.camera.instance);
+        const i = this.next;
+        this.next = (this.next + 1) % TRAIL;
+        (this.uniforms.uRayOrigin.value as THREE.Vector3[])[i].copy(this.raycaster.ray.origin);
+        (this.uniforms.uRayDir.value as THREE.Vector3[])[i].copy(this.raycaster.ray.direction);
+        this.energy[i] = Math.min(1, 0.25 + speed * 0.5);
+    };
 
     update() {
         this.window.updateMatrixWorld();
         (this.uniforms.uWindowInverse.value as THREE.Matrix4).copy(this.window.matrixWorld).invert();
         this.uniforms.uPixelRatio.value = this.application.renderer.instance.getPixelRatio();
-        if (!prefersReducedMotion()) this.uniforms.uTime.value = this.application.time.elapsed / 1000;
+        const now = this.application.time.elapsed / 1000;
+        const dt = Math.min(0.1, Math.max(0, now - this.lastUpdate));
+        this.lastUpdate = now;
+        if (!prefersReducedMotion()) this.uniforms.uTime.value = now;
+        // Each stir eases in, then settles over a couple of seconds
+        const stirs = this.uniforms.uStir.value as number[];
+        for (let i = 0; i < TRAIL; i++) {
+            this.energy[i] *= Math.exp(-dt * 0.9);
+            stirs[i] = THREE.MathUtils.lerp(stirs[i], this.energy[i], 1 - Math.exp(-dt * 5));
+            if (stirs[i] < 0.002 && this.energy[i] < 0.002) stirs[i] = this.energy[i] = 0;
+        }
         // Dust follows the sun: its position, its colour and passing cloud
         (this.uniforms.uSun.value as THREE.Vector3).copy(this.lighting.key.position);
         this.uniforms.uStrength.value = this.lighting.sunStrength;

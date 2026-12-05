@@ -10,6 +10,12 @@
 const POINTER_EVENTS = ['mousemove', 'mousedown', 'mouseup'] as const;
 const KEY_EVENTS = ['keydown', 'keyup'] as const;
 
+/** Asks the room to play one of the desktop's recorded cues (needs a live user gesture). */
+export function requestSound(cue: 'xp') {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'portfolio-sound', cue }, window.location.origin);
+}
+
 export function startBridge() {
     // Opened standalone (not framed): nothing to forward to.
     if (window.parent === window) return;

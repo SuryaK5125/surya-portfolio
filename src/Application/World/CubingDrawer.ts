@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import PuzzleCube from './PuzzleCube';
 import Application from '../Application';
 import { CameraKey } from '../Camera/Camera';
 import { HENRY_DESK } from './SceneLayout';
 import { splitTopDrawer } from './DrawerGeometry';
 import { deskMaterials, planarUV } from './DeskFinish';
 import TimerRecordsPanel from './TimerRecordsPanel';
-import createCubingTimer from './CubingTimer';
+import createCubingTimer, { SENSORS, Stopwatch } from './CubingTimer';
 import UIEventBus from '../UI/EventBus';
 
 // Edges and body of the drawer: dark walnut, matching the veneer front
@@ -53,6 +54,9 @@ export default class CubingDrawer {
     private hovered = false;
     private drawerFocused = false;
     private lastPointer: { x: number; y: number } | null = null;
+    /** Whether the last timer hit landed on one of its two sensor pads. */
+    private onSensor = false;
+    private local = new THREE.Vector3();
 
     constructor(desk: THREE.Mesh) {
         this.application = new Application();
@@ -90,10 +94,16 @@ export default class CubingDrawer {
         this.application.resources.on('backgroundReady', () => {
             if (this.contentsReady) return;
             const { gltfModel } = this.application.resources.items;
+            const puzzle = (n: 2 | 3, size: number) => {
+                const cube = new PuzzleCube(n, size);
+                cube.group.userData.puzzle = cube;
+                return cube.group;
+            };
             this.timer = createCubingTimer();
             fillTop([
-                { model: gltfModel.cube2Model.scene, x: -18, setback: 249, yaw: -24, name: 'Solved2x2' },
-                { model: gltfModel.cube3Model.scene, x: -146, setback: 115, yaw: 19, name: 'Solved3x3' },
+                // The 2x2 and 3x3 are built in code so they can turn (see DrawerCubes)
+                { model: puzzle(2, 50), x: -18, setback: 249, yaw: -24, name: 'Solved2x2' },
+                { model: puzzle(3, 56), x: -146, setback: 115, yaw: 19, name: 'Solved3x3' },
                 { model: gltfModel.cube4Model.scene, x: 110, setback: 63, yaw: -9, name: 'Solved4x4' },
                 { model: this.timer, x: 43, setback: 150, yaw: 0, name: 'OriginalCubingTimer' },
                 { model: gltfModel.megaminxModel?.scene, x: -122, setback: 280, yaw: -14, name: 'Megaminx' },
@@ -204,9 +214,14 @@ export default class CubingDrawer {
         });
         if (nearest?.object === this.front) return this.front;
         if (nearest?.object === this.lowerFront || nearest?.object === this.lowerHandle) return this.lowerFront;
-        if (this.open && this.progress === 1) {
-            for (let p: THREE.Object3D | null = nearest?.object || null; p; p = p.parent) {
-                if (p === this.timer) return p;
+        this.onSensor = false;
+        if (this.open && this.progress === 1 && nearest) {
+            let p: THREE.Object3D | null = nearest.object;
+            while (p && p !== this.timer) p = p.parent;
+            if (p) {
+                this.timer.worldToLocal(this.local.copy(nearest.point));
+                this.onSensor = Math.hypot(Math.abs(this.local.x) - SENSORS.x, this.local.z) < SENSORS.radius;
+                return p;
             }
         }
         return null;
@@ -321,7 +336,7 @@ export default class CubingDrawer {
             }
             this.lastPointer = { x: event.clientX, y: event.clientY };
             const hit = this.hit(event.clientX, event.clientY);
-            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer);
+            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer && !this.onSensor);
         });
         document.addEventListener('mousedown', (event) => {
             if (event.button !== 0 || isUI(event)) return;
@@ -330,6 +345,12 @@ export default class CubingDrawer {
             event.preventDefault(); event.stopImmediatePropagation();
             if (hit === this.front) this.setOpen(!(this.open || this.pendingOpen === 'top'), event);
             else if (hit === this.lowerFront) this.setLowerOpen(!(this.lowerOpen || this.pendingOpen === 'lower'), event);
+            else if (this.onSensor) {
+                // The pads run a stopwatch: start, stop, clear
+                (this.timer.userData.stopwatch as Stopwatch).press();
+                this.recordsPanel.hide();
+                UIEventBus.dispatch('sceneSound', { cue: 'tap', input: event });
+            }
             else { this.recordsPanel.setHovered(true); this.recordsPanel.show('click'); }
         }, true);
     }
@@ -353,8 +374,9 @@ export default class CubingDrawer {
         // Refresh hover while the moving handle passes under a stationary pointer.
         if (this.lastPointer) {
             const hit = this.hit(this.lastPointer.x, this.lastPointer.y);
-            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer);
+            this.setHover(!!hit); this.recordsPanel.setHovered(hit === this.timer && !this.onSensor);
         }
+        (this.timer?.userData.stopwatch as Stopwatch | undefined)?.update();
         if (this.timer && !this.recordsPanel.element.hidden) {
             const anchor = new THREE.Box3().setFromObject(this.timer).getCenter(new THREE.Vector3());
             anchor.y += 20;

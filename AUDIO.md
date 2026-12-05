@@ -1,52 +1,54 @@
-# Interaction audio audit
+# Audio
 
-The inherited audio system and all **17 recordings (22,673,453 bytes)** have been removed. Eleven of those files were previously loaded and copied into production (1,105,711 bytes).
+One shared Web Audio context plays every sound in the room and on the laptop's desktop
+(`src/Application/Audio/AudioManager.ts`). Most cues are synthesised in code
+(`src/Application/Audio/AudioSources.ts`); four are short recordings in `static/sounds/`.
 
-## Removed recordings and triggers
+## When sound plays
 
-All paths below were under `static/audio/`; no copies remain in the production source tree.
+- **Default on, after a real gesture.** Nothing is created while the page loads or the camera flies
+  in. The first trusted click, tap or key press creates and resumes the context, silently. The
+  bottom-right **Sound** button turns it off (and back on); that choice holds until the page is left.
+- Every cue needs a trusted input event, except the passing Star Destroyer, which can follow a
+  hover and only plays if sound is already running.
+- Requests while the context is suspended or the tab is hidden are dropped, never queued. Hiding the
+  tab stops current sounds; leaving the page silences everything and waits for a new gesture.
+- The laptop's desktop (a same-origin iframe) asks for its cues by `postMessage`; only its own
+  frame, three cue names (`tap`, `dismiss`, `xp`) and an active user activation are accepted.
+- At most four voices at once, one new cue per 60 ms; reversing a drawer stops its earlier slide.
 
-| Files | Previous use | Replacement |
+## Cues
+
+| Cue | Source | Trigger |
 |---|---|---|
-| `mouse/mouse_down.mp3`, `mouse/mouse_up.mp3` | Every forwarded laptop mouse down/up | Quiet original synthesized tick only on selected desktop control clicks |
-| `keyboard/key_1.mp3` through `key_6.mp3` | Forwarded laptop keydown, random sample | Removed; ordinary typing stays silent |
-| `cc/type.mp3` | Synthetic `_AUTO_` keydown / overlay typing | Removed, including the legacy self-message channel; intro stays silent |
-| `startup/startup.mp3` | Loading completion | Removed; no startup or enable sound |
-| `atmosphere/office.mp3` | Loading completion, continuously looped and filtered with camera distance | Removed; no ambience or camera-linked audio |
-| `atmosphere/office.ogg` | Unused alternative | Deleted |
-| `computer/idle.wav`, `computer/idle_2.wav` | Unused | Deleted |
-| `radio/1.mp3`, `radio/2.mp3`, `radio/3.mp3` | Unused | Deleted |
+| `tap`, `dismiss` | Synth: short sine ticks | Buttons in the room and on the desktop; window close |
+| `drawer-open`, `drawer-close` | Synth: filtered noise slide | A drawer actually opening or closing |
+| `typewriter` | Synth | Resident Evil 4 poster |
+| `flyover` | Synth: low rumble | Star Destroyer poster (click or hover) |
+| `wind` | Synth: soft air and leaf crackle | Ghost of Tsushima poster |
+| `hum` | Synth: low hum | 911 poster / kyber crystal niche |
+| rain loop | Synth | Weather app set to Rain |
+| `engine` | `porsche-start.mp3` (synth fallback until it loads) | LEGO Porsche headlights coming on |
+| `brew` | `coffee-brew.mp3` | Double-click on an empty mug |
+| `xp` | `mc-xp.mp3` | Switching the desktop to its Minecraft theme |
+| `drink` | `mc-drink.mp3` | Clicking the mug while the Minecraft theme is on |
 
-The audio resource entries, Three.js audio loader/listener/positional meshes, per-frame ambience update, file-loader rule and direct `file-loader` dependency were removed. Webpack excludes `**/audio/**` as an additional guard against accidentally reintroducing archived recordings. The preview server's generic MIME mappings are not assets or playback dependencies and remain supported. The currently hidden Music app is an album browser, with no audio element, files or playback code; it was left unchanged.
+Recording-only cues (`brew`, `xp`, `drink`) stay silent until their file has loaded. Sources and
+licences of the recordings are in [ASSETS.md](ASSETS.md). **The two Minecraft sounds are Mojang's and
+not licensed: replace or remove them before any public deploy.**
 
-## Original sound design and provenance
+## Levels
 
-All recipes are newly written project code in `src/Application/Audio/AudioSources.ts`, licensed under the project's MIT license. There are **no external samples, proprietary sounds, copied Windows tones, music or AI-generated audio**; no CC0 download or third-party sound attribution is necessary.
+- The four recordings are loudness-normalised to about −20 LUFS (mono, 96 kbps, metadata
+  stripped); the untouched originals are kept, untracked, in `assets-source/sounds/pre-normalize/`.
+- `TRIM` in `AudioManager.ts` then sets each cue's level so they land close together: each cue was
+  rendered offline and measured by its loudest 300 ms window. Feature cues aim for about −26 dBFS
+  before the master gain (0.55), the rain loop sits a little under that, and UI ticks stay quiet.
+- Listening level is still device-dependent and has not been checked by ear on many speakers.
 
-| Cue | Recipe | Trigger |
-|---|---|---|
-| `tap` | 35 ms sine tick, 620 → 420 Hz, 3 ms attack and exponential decay | Native click / keyboard-activated click on desktop icons, Start, task buttons, Show desktop, window controls or Start menu items |
-| `dismiss` | 35 ms sine tick, 390 → 260 Hz | Desktop window Close control |
-| `drawer-open` | 240 ms seeded noise, bandpass 650 Hz, low 130 → 85 Hz body resonance | Actual top-drawer handle/front activation that changes closed to open |
-| `drawer-close` | Same original short slide, bandpass 480 Hz | Handle, Close drawer or Escape activation that changes open to closed |
+## Checks
 
-Envelope peaks are at most 0.13, followed by a master gain of 0.2. All sources have finite stop times (at most 250 ms), no looping and complete node cleanup. At most four voices coexist; repeated requests are limited to one per 60 ms. Reversing the drawer stops its previous slide sound. These are mechanical cues, not melodies or notification chimes.
-
-## Consent and lifecycle
-
-- Every fresh page starts at **Sound off**, with no persisted opt-in and no AudioContext created during loading, intro typing or initial camera flight.
-- The existing Sound control sends its native trusted activation synchronously; only explicit enable creates/resumes the single shared context. Enabling itself is silent.
-- Muting immediately zeroes the master gain and stops/disconnects all active voices. A pending resume cannot undo a later mute. Resume/unsupported-browser failures revert the control to Sound off without disrupting the scene.
-- Room sound requests require a trusted input event. Desktop effects use a separate same-origin message channel from the screen iframe, restricted to its exact window, two allowed cue names and transient user activation where supported. The sending bridge requires a native trusted click, including touch and keyboard activation, and ignores disabled controls and programmatic clicks.
-- Suspended-context requests are discarded, never queued. If the browser suspends audio, Sound off/on explicitly resumes it. Hiding the page stops current effects and drops hidden-page requests while preserving the toggle choice. Leaving the page resets Sound off, including bfcache return. Becoming visible never starts or resumes audio.
-- Hover, drag, scrolling, text entry, intro typing, loading, records popup, free camera, laptop enter/exit and all camera transitions are silent. Drawer sounds are bound to the physical drawer action, never to the camera transition that accompanies it.
-- The room's sound choice also governs desktop effects; the iframe creates no separate audio context. The standalone desktop stays silent.
-- Application teardown removes listeners, stops voices and closes the context.
-
-## Verification
-
-Run `node tools/check-audio.js` for opt-in/muting/resume-race/source-cleanup/message validation and actual synthesis scheduling checks. After `npm run build`, run `node tools/check-audio.js --production` to confirm no recorded audio is emitted and no original runtime paths/loaders remain. `--browser` additionally writes ignored local QA pages into `public/` to exercise the actual recipes/controller/desktop bridge against the browser's native AudioContext, with visible source/cleanup counters, plus an instrumented copy of the actual built scene for integration checks. Those pages are local verification aids, never committed or deployed.
-
-Also run TypeScript, intro, scene-input, camera and drawer regression checks. Use the production preview to confirm Sound off on refresh, silent camera/hover behavior, drawer and desktop interactions, repeated toggling and no visual changes. Listening level remains device-dependent; the conservative gain is intentional.
-
-Verified against the built scene in the local Chromium preview: opening flight and intro produced zero contexts/sources; Sound on created one context without a cue; opening the real top drawer produced one finite cue; drawer camera switches and records did not increase the count; muting before closing produced no cue. Laptop entry/exit remained silent, Projects open/close produced the selected ticks when enabled, and Projects still opened silently when muted. The original three PB records and drawer/camera behavior were checked visually. Native keyboard activation through the iframe also produced the expected tick, synthetic clicks were silent, re-enabling reused the context, and a fresh load again had zero contexts. No new runtime audio errors or autoplay warnings were reported; build output retains its existing asset/entrypoint size warnings.
+`node tools/check-audio.js` (also part of `npm test`) exercises the real manager and synth recipes
+with a mock audio context: the lazy context, default-on via the first trusted gesture, muting and the
+mute/resume race, suspension, visibility, voice and rate limits, node cleanup and the desktop bridge's
+validation.

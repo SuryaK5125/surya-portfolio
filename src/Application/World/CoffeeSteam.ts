@@ -172,6 +172,14 @@ export default class CoffeeSteam {
         if (new URLSearchParams(window.location.search).has('debug')) (window as unknown as { __scene: Application }).__scene = this.application;
     }
 
+    private strength = 1;
+
+    /** Where the coffee is (height) and how much it steams (0 none .. 1 a full hot mug). */
+    setSource(y: number, strength: number) {
+        this.origin.y = y;
+        this.strength = strength;
+    }
+
     /** Easter egg: clicking the mug sends up a quick puff of steam. */
     puff() {
         this.puffedAt = this.application.time.elapsed / 1000;
@@ -198,6 +206,7 @@ export default class CoffeeSteam {
         const toCamera = Math.atan2(camera.position.x - this.origin.x, camera.position.z - this.origin.z);
         const sunColour = lighting.key.color;
         for (const sheet of this.sheets) {
+            sheet.visible = this.strength > 0.01;
             // Turn to face the camera about the vertical axis only
             sheet.rotation.set(0, toCamera, 0);
             sheet.position.copy(this.origin);
@@ -205,6 +214,7 @@ export default class CoffeeSteam {
             const uniforms = (sheet.material as THREE.ShaderMaterial).uniforms;
             uniforms.uTime.value = time;
             uniforms.uBoost.value = boost;
+            uniforms.uOpacity.value = (sheet.userData.baseOpacity ??= uniforms.uOpacity.value) * this.strength;
             uniforms.uSunStrength.value = lighting.sunStrength;
             (uniforms.uSun.value as THREE.Vector3).copy(lighting.key.position);
             (uniforms.uSunColour.value as THREE.Color).copy(sunColour).lerp(new THREE.Color(0xffffff), 0.45);

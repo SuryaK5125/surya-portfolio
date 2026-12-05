@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APPS, AppId, getApp } from './registry';
 import { DesktopContext } from './context';
+import { requestSound } from './bridge';
 import AppLoadingBoundary from './components/AppLoadingBoundary';
 import Window, { Bounds, WindowState, clampPosition } from './components/Window';
 import Taskbar from './components/Taskbar';
@@ -37,6 +38,8 @@ const Desktop: React.FC = () => {
         setHintVisible(false);
         const next = toggleTheme();
         setToast(next === 'minecraft' ? 'Minecraft theme on.' : 'Back to Aero.');
+        // An experience pickup when the theme comes on (not when it goes off)
+        if (next === 'minecraft') requestSound('xp');
     };
     useKonami(changeTheme);
 

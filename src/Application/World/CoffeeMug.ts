@@ -150,7 +150,7 @@ function createCoffeeMaterial() {
     context.fillStyle = gradient;
     context.fillRect(0, 0, size, size);
     const map = new THREE.CanvasTexture(canvas);
-    map.encoding = THREE.sRGBEncoding;
+    map.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshPhysicalMaterial({
         map,
         roughness: 0.05,
@@ -198,12 +198,25 @@ function weldSeam(geometry: THREE.BufferGeometry, segments: number, rows: number
     }
 }
 
+/** Coffee heights for 0, 1, 2 and 3 thirds (equal volumes: the mug is near-cylindrical). */
+const LEVELS = [0, 1, 2, 3].map(third => 12 + (MUG.coffeeY - 12) * third / 3);
+const BREW_POURS = [0.55, 1.75, 2.95]; // seconds into the brew sound when each third lands
+const POUR_SECONDS = 0.9;
+
 export default class CoffeeMug {
     group: THREE.Group;
     steam: CoffeeSteam;
+    /** Thirds of coffee left: 3 full, 0 empty. */
+    thirds = 3;
+    private surface!: THREE.Mesh;
+    private fullRadius = 1;
+    private shownY = MUG.coffeeY;
+    private brewStartedAt = -1;
+    private application!: Application;
 
     constructor() {
         const application = new Application();
+        this.application = application;
         const stoneware = createStoneware();
 
         // Inner floor -> inner wall -> lip -> outer wall -> foot -> underside to axis
@@ -264,6 +277,8 @@ export default class CoffeeMug {
         surface.position.y = MUG.coffeeY;
         surface.receiveShadow = true;
         this.group.add(surface);
+        this.surface = surface;
+        this.fullRadius = coffeeRadius;
 
         this.group.position.copy(MUG.position);
         this.group.rotation.y = MUG.rotationY;
@@ -275,7 +290,37 @@ export default class CoffeeMug {
         this.steam = new CoffeeSteam(new THREE.Vector3(MUG.position.x, MUG.coffeeY, MUG.position.z), coffeeRadius);
     }
 
+    /** Double-click: a sip (a third down); on an empty mug, a fresh brew. Returns what happened. */
+    drink(): 'sip' | 'brew' | null {
+        if (this.brewStartedAt >= 0) return null;
+        if (this.thirds > 0) {
+            this.thirds -= 1;
+            return 'sip';
+        }
+        this.brewStartedAt = this.application.time.elapsed / 1000;
+        return 'brew';
+    }
+
+    get brewing() { return this.brewStartedAt >= 0; }
+
     update() {
+        // A brew fills it a third at a time, in step with the machine's sound
+        if (this.brewStartedAt >= 0) {
+            const t = this.application.time.elapsed / 1000 - this.brewStartedAt;
+            this.thirds = BREW_POURS.filter(at => t >= at + POUR_SECONDS * 0.5).length;
+            if (t > BREW_POURS[2] + POUR_SECONDS) { this.thirds = 3; this.brewStartedAt = -1; }
+        }
+        // The surface eases to its level, narrowing with the wall towards the floor
+        const goal = LEVELS[this.thirds];
+        const ease = this.brewStartedAt >= 0 ? 2.2 : 4;
+        this.shownY += (goal - this.shownY) * Math.min(1, ease * Math.min(0.1, this.application.time.delta / 1000));
+        if (Math.abs(goal - this.shownY) < 0.05) this.shownY = goal;
+        this.surface.position.y = this.shownY;
+        this.surface.scale.setScalar((innerRadiusAt(Math.max(this.shownY, 9.6)) + 0.9) / this.fullRadius);
+        this.surface.visible = this.shownY > 12.5;
+        // Steam rises from the coffee, thinner as it cools down the mug; none when empty
+        const heat = (this.shownY - 12) / (MUG.coffeeY - 12);
+        this.steam.setSource(this.shownY, THREE.MathUtils.clamp(heat * 1.15, 0, 1));
         this.steam.update();
     }
 }

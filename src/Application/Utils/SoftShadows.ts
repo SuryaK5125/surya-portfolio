@@ -92,12 +92,22 @@ float pcssShadow( sampler2D shadowMap, vec2 shadowMapSize, vec4 coord ) {
 
     let chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
     const signature = 'float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {';
-    const test = 'if ( frustumTest ) {';
-    if (!chunk.includes(signature) || !chunk.includes(test)) {
+    if (!chunk.includes(signature)) {
         console.warn('Soft shadows: unexpected three.js shadow chunk; keeping PCF.');
         return;
     }
-    chunk = chunk.replace(signature, pcss + signature);
-    chunk = chunk.replace(test, `${test}\n\t\t\treturn pcssShadow( shadowMap, shadowMapSize, shadowCoord );`);
+    // A complete getShadow of our own, with three's frustum test; three's
+    // version is renamed and, never called, compiled out. (Returning early from
+    // inside three's function made Direct3D warn about its unset result.)
+    const getShadow = /* glsl */ `
+${signature}
+    shadowCoord.xyz /= shadowCoord.w;
+    shadowCoord.z += shadowBias;
+    bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+    if ( !( inFrustum && shadowCoord.z <= 1.0 ) ) return 1.0;
+    return pcssShadow( shadowMap, shadowMapSize, shadowCoord );
+}
+`;
+    chunk = chunk.replace(signature, pcss + getShadow + signature.replace('getShadow(', 'getShadowStockPCF('));
     THREE.ShaderChunk.shadowmap_pars_fragment = chunk;
 }

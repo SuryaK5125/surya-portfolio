@@ -439,7 +439,6 @@ export default class MonitorScreen extends EventEmitter {
                 vertexShader: LCD_VERTEX,
                 fragmentShader: LCD_FRAGMENT,
                 uniforms: this.lcdUniforms,
-                extensions: { derivatives: true },
                 transparent: true,
                 depthWrite: false,
             })

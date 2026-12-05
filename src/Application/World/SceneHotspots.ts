@@ -53,8 +53,8 @@ export default class SceneHotspots {
             drawerBox.setFromObject(front);
             return drawerBox.getCenter(drawerAnchor).setZ(drawerBox.max.z + 6);
         };
-        this.add('drawer', 'Top drawer', 'Cubes and solve times', atFront(drawerFront));
-        this.add('lower-drawer', 'Lower drawer', 'Camera and notepad', atFront(lowerHandle));
+        this.add('drawer', 'Top drawer', '', atFront(drawerFront));
+        this.add('lower-drawer', 'Lower drawer', '', atFront(lowerHandle));
 
         UIEventBus.on('introDone', () => { this.state.intro = true; this.refresh(); });
         UIEventBus.on('enterMonitor', () => { this.state.monitor = true; this.refresh(); });
@@ -67,9 +67,9 @@ export default class SceneHotspots {
         const element = document.createElement('button');
         element.type = 'button';
         element.className = `scene-hotspot scene-hotspot--${id}`;
-        element.setAttribute('aria-label', `${label}: ${detail}`);
+        element.setAttribute('aria-label', detail ? `${label}: ${detail}` : label);
         element.innerHTML = `<span class="scene-hotspot-dot" aria-hidden="true"></span>`
-            + `<span class="scene-hotspot-label" aria-hidden="true"><strong>${label}</strong><em>${detail}</em></span>`;
+            + `<span class="scene-hotspot-label" aria-hidden="true"><strong>${label}</strong>${detail ? `<em>${detail}</em>` : ''}</span>`;
         element.addEventListener('click', () => UIEventBus.dispatch('requestSceneFocus', id));
         this.container.appendChild(element);
         this.spots.push({ id, element, anchor, x: -1, y: -1 });
@@ -80,6 +80,7 @@ export default class SceneHotspots {
         const visible = intro && !monitor && !free;
         this.container.classList.toggle('is-visible', visible);
         this.container.setAttribute('aria-hidden', String(!visible));
+        this.container.toggleAttribute('inert', !visible);
         for (const spot of this.spots) {
             const hidden = !visible || (spot.id !== 'laptop' && drawer);
             spot.element.classList.toggle('is-hidden', hidden);

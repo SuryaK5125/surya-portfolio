@@ -19,6 +19,7 @@ const descriptions: Record<AppId, string> = {
     contact: 'Get in touch',
     music: 'My favourite albums',
     wallpapers: 'Change the desktop background',
+    weather: 'Morning, night or rain in the room',
     credits: 'What I made, and who I borrowed from',
 };
 

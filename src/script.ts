@@ -1,3 +1,4 @@
+import './Application/Utils/threeSetup';
 import './style.css';
 
 import Application from './Application/Application';

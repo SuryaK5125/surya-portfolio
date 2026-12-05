@@ -1,4 +1,4 @@
-/** Exercise the actual cubing drawer, packaged solved cubes, original timer and
+/** Exercise the actual cubing drawer, its code-built 2x2/3x3, packaged 4x4, original timer and
  * accessible records panel together. Source geometry is not copied into tests. */
 const assert=require('assert'),fs=require('fs'),path=require('path'),Module=require('module');
 const ts=require('typescript'),THREE=require('three');
@@ -22,6 +22,8 @@ class Element {
  matches(){return this.keyboardFocus;}
  closest(){for(let p=this;p;p=p.parent)if(['drawer-controls','cubing-records'].includes(p.id))return p;return null;}
  getBoundingClientRect(){return {width:252,height:180,left:0,top:0};}
+ // Canvas (the timer's LCD digits): a 2D context that accepts any drawing call
+ getContext(){const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(k==='measureText'?()=>({width:0}):()=>{}),set:(t,k,v)=>{t[k]=v;return true;}});return ctx;}
  focus(){const old=document.activeElement;document.activeElement=this;old?.fire('blur',{relatedTarget:this});this.fire('focus');}
 }
 global.document={createElement:tag=>new Element(tag),body:new Element('body'),addEventListener(name,fn,capture=false){const a=handlers.get(name)||[];a.push({fn,capture});handlers.set(name,a);}};
@@ -55,7 +57,7 @@ function model(size){
  for(const{prim,world}of gl.primitives())scene.add(mesh(gl.readAccessor(prim.attributes.POSITION).map(p=>transformPoint(world,p)),gl.readAccessor(prim.indices)));
  return {scene};
 }
-app.resources={on(name,callback){backgroundHandlers[name]=callback;},ensureBackground(){return Promise.resolve();},items:{gltfModel:{cube2Model:model(2),cube3Model:model(3),cube4Model:model(4),megaminxModel:model('megaminx'),mirrorCubeModel:model('mirror-cube'),notepadModel:model('notepad'),digitalCameraModel:model('digital-camera')}}};
+app.resources={on(name,callback){backgroundHandlers[name]=callback;},ensureBackground(){return Promise.resolve();},items:{gltfModel:{cube4Model:model(4),megaminxModel:model('megaminx'),mirrorCubeModel:model('mirror-cube'),notepadModel:model('notepad'),digitalCameraModel:model('digital-camera')}}};
 const gl=readGltf(path.join(root,'static/models/World/environment.glb')),prim=gl.primitives().find(p=>p.node==='desk').prim;
 const desk=mesh(gl.readAccessor(prim.attributes.POSITION),gl.readAccessor(prim.indices));desk.scale.setScalar(scale);desk.position.copy(HENRY_DESK.position);app.scene.add(desk);
 const Drawer=load('src/Application/World/CubingDrawer.ts').default,drawer=new Drawer(desk);
@@ -75,7 +77,8 @@ assert(megaminxPosition.x<closed[0].min.x&&megaminxPosition.z<closed[0].getCente
 let timerTriangles=0,timerDraws=0;
 drawer.timer.traverse(o=>{if(o instanceof THREE.Mesh){timerTriangles+=(o.geometry.index?.count||o.geometry.getAttribute('position').count)/3;timerDraws++;}});
 assert(timerSize.x>260&&timerSize.x<285&&timerSize.z>80&&timerSize.z<100&&timerSize.y<34,'timer dimensions are not handheld scale');
-assert(timerTriangles<8000&&timerDraws<=8,'timer exceeded its geometry/material budget');
+// 8 material meshes plus the stopwatch's LCD digit plane
+ assert(timerTriangles<8000&&timerDraws<=9,'timer exceeded its geometry/material budget');
 console.log(`Original timer: ${timerSize.x.toFixed(1)} x ${timerSize.z.toFixed(1)} x ${timerSize.y.toFixed(1)} mm; ${timerTriangles} triangles / ${timerDraws} material meshes`);
 closed.forEach((b,i)=>{assert(b.max.y<top-8,'prop hits cabinet');assert(Math.abs(b.min.y-(bottom+18+2.7))<.05,'prop floats above the plain liner');for(const other of closed.slice(i+1))assert(!b.intersectsBox(other),'props overlap');});
 const front=new THREE.Vector3((-3.45813-1.76203)/2*scale,-.95*scale+HENRY_DESK.position.y,1.60541*scale+HENRY_DESK.position.z);

@@ -106,7 +106,7 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
 
         const addPrint = (texture: THREE.Texture) => {
             const image = texture.image as HTMLImageElement;
-            texture.encoding = THREE.sRGBEncoding;
+            texture.colorSpace = THREE.SRGBColorSpace;
             texture.anisotropy = maxAnisotropy;
             texture.minFilter = THREE.LinearMipmapLinearFilter;
             texture.magFilter = THREE.LinearFilter;

@@ -89,7 +89,8 @@ export class DeskKeyframe extends CameraKeyframeInstance {
         const ny = this.mouse.y && !still ? (this.mouse.y / this.sizes.height) * 2 - 1 : 0;
 
         // Dolly back on viewports narrower than the reference aspect
-        const aspect = this.sizes.width / this.sizes.height;
+        // A zero-sized viewport (a page loaded hidden) has no aspect yet
+        const aspect = this.sizes.height > 0 && this.sizes.width > 0 ? this.sizes.width / this.sizes.height : desk.referenceAspect;
         const dolly = Math.min(aspect < .8 ? desk.portraitMaxDolly : desk.maxDolly, Math.max(1, desk.referenceAspect / aspect));
         const goalPos = desk.focalPoint
             .clone()
@@ -111,6 +112,9 @@ export class DeskKeyframe extends CameraKeyframeInstance {
                 )
             );
 
+        // Never let one bad frame poison the eased target for good
+        if (!Number.isFinite(this.targetPos.x + this.targetPos.y + this.targetPos.z)) this.targetPos.copy(goalPos);
+        if (!Number.isFinite(this.targetFoc.x + this.targetFoc.y + this.targetFoc.z)) this.targetFoc.copy(goalFoc);
         this.targetPos.lerp(goalPos, 0.04);
         this.targetFoc.lerp(goalFoc, 0.06);
         this.position.copy(this.targetPos);

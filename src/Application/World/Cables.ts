@@ -76,14 +76,46 @@ type Materials = ReturnType<typeof materials>;
 
 // ---------------------------------------------------------------- geometry helpers
 
+/** One shared hook: every lead's material clone compiles to the same program. */
+function addSway(material: THREE.Material) {
+    const sway = { value: 0 };
+    const phase = { value: 0 };
+    const direction = { value: new THREE.Vector3(1, 0, 0) };
+    material.onBeforeCompile = shader => {
+        shader.uniforms.uSway = sway;
+        shader.uniforms.uSwayPhase = phase;
+        shader.uniforms.uSwayDir = direction;
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>
+                uniform float uSway;
+                uniform float uSwayPhase;
+                uniform vec3 uSwayDir;`)
+            // uv.x runs along the lead: both plugged ends stay put
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+                float along = sin(3.14159 * uv.x);
+                transformed += uSwayDir * uSway * along * (0.7 + 0.3 * sin(uv.x * 19.0 - uSwayPhase));`);
+    };
+    return { sway, phase, direction };
+}
+export type Sway = ReturnType<typeof addSway>;
+
 function tube(points: V[], radius: number, material: THREE.Material, radial = 8) {
     const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
     const length = curve.getLength();
     const segments = THREE.MathUtils.clamp(Math.round(length / 5), 24, 420);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, radial, false), material);
+    const own = material.clone();
+    const sway = addSway(own);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, radial, false), own);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.length = length;
+    mesh.userData.sway = sway;
+    // Sideways to the lead's overall run, level with the desk
+    const run = points[points.length - 1].clone().sub(points[0]).setY(0);
+    sway.direction.value.set(-run.z, 0, run.x).normalize();
+    if (sway.direction.value.lengthSq() < .5) sway.direction.value.set(1, 0, 0);
+    // Spaced samples along the lead, for the pointer's hover test
+    mesh.userData.samples = curve.getSpacedPoints(Math.max(16, Math.round(length / 25)));
     return mesh;
 }
 
@@ -162,11 +194,18 @@ function downToFloor(x: number, r: number, socketX: number) {
     ];
 }
 
+type Lead = { mesh: THREE.Mesh; sway: Sway; samples: V[]; radius: number; startedAt: number };
+const SWAY_MM = 8;
+const SWAY_SECONDS = 2.4;
+
 export default class Cables {
     group = new THREE.Group();
+    private leads: Lead[] = [];
+    private application: Application;
 
     constructor() {
         const application = new Application();
+        this.application = application;
         const m = materials();
         this.group.name = 'Cables';
 
@@ -176,8 +215,56 @@ export default class Cables {
         this.buildMoonLamp(m);
         this.buildStrip(m);
 
-        this.group.traverse(object => { object.raycast = () => {}; });
+        this.group.traverse(object => {
+            object.raycast = () => {};
+            const sway = object.userData.sway as Sway | undefined;
+            if (sway) {
+                const mesh = object as THREE.Mesh;
+                const radius = (mesh.geometry as THREE.TubeGeometry).parameters.radius;
+                this.leads.push({ mesh, sway, samples: object.userData.samples, radius, startedAt: -1 });
+            }
+        });
         application.scene.add(this.group);
+    }
+
+    /** The lead passing nearest the ray, within a forgiving reach, and its distance along the ray. */
+    pick(ray: THREE.Ray) {
+        let best: Lead | null = null;
+        let bestDistance = Infinity;
+        const closest = new THREE.Vector3();
+        for (const lead of this.leads) {
+            const reach = lead.radius + 9;
+            for (const point of lead.samples) {
+                if (ray.distanceSqToPoint(point) > reach * reach) continue;
+                ray.closestPointToPoint(point, closest);
+                const distance = closest.distanceTo(ray.origin);
+                if (distance < bestDistance) { bestDistance = distance; best = lead; }
+            }
+        }
+        return best ? { lead: best, distance: bestDistance } : null;
+    }
+
+    /** Hovered: the lead swings a little and settles. Ignored while it is still moving. */
+    nudge(lead: Lead) {
+        const now = this.application.time.elapsed / 1000;
+        if (lead.startedAt >= 0 && now - lead.startedAt < SWAY_SECONDS * 0.6) return;
+        lead.startedAt = now;
+    }
+
+    update() {
+        const now = this.application.time.elapsed / 1000;
+        for (const lead of this.leads) {
+            if (lead.startedAt < 0) continue;
+            const t = now - lead.startedAt;
+            if (t > SWAY_SECONDS) {
+                lead.startedAt = -1;
+                lead.sway.sway.value = 0;
+                continue;
+            }
+            // A damped swing: a quick push, two or three smaller returns
+            lead.sway.sway.value = SWAY_MM * Math.sin(t * 7.5) * Math.exp(-t * 2.2) * Math.min(1, t * 12);
+            lead.sway.phase.value = t * 9;
+        }
     }
 
     private add(...objects: THREE.Object3D[]) { this.group.add(...objects); }

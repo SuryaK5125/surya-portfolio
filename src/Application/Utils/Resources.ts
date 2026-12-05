@@ -5,6 +5,11 @@ import Application from '../Application';
 import UIEventBus from '../UI/EventBus';
 import EventEmitter from './EventEmitter';
 import Loading from './Loading';
+import { LOAD_GROUPS, LoadGroup, loadGroup } from '../sources';
+
+/** Size guesses until a file reports its real length (textures never do). */
+const GUESS_BYTES = { gltfModel: 800_000, texture: 400_000, cubeTexture: 600_000 };
+type Bytes = { loaded: number; total: number; done: boolean };
 
 /** First-frame objects gate entry. Hidden drawer assets never gate the desk. */
 export default class Resources extends EventEmitter {
@@ -20,6 +25,7 @@ export default class Resources extends EventEmitter {
     application: Application;
     loading: Loading;
     private backgroundTask?: Promise<void>;
+    private bytes = new Map<string, Bytes>();
 
     constructor(sources: Resource[]) {
         super();
@@ -51,12 +57,48 @@ export default class Resources extends EventEmitter {
                     resolve();
                 } else reject(error);
             };
-            if (source.type === 'gltfModel') this.loaders.gltfLoader.load(source.path, done, undefined, failed);
+            const progress = (event: ProgressEvent) => this.trackBytes(source, event.loaded, event.lengthComputable ? event.total : 0);
+            if (source.type === 'gltfModel') this.loaders.gltfLoader.load(source.path, done, progress, failed);
             else if (source.type === 'texture') this.loaders.textureLoader.load(source.path, file => {
-                file.encoding = THREE.sRGBEncoding; done(file);
+                file.colorSpace = THREE.SRGBColorSpace; done(file);
             }, undefined, failed);
             else this.loaders.cubeTextureLoader.load(source.path, done, undefined, failed);
         });
+    }
+
+    private trackBytes(source: Resource, loaded: number, total: number, done = false) {
+        const guess = GUESS_BYTES[source.type];
+        const entry = this.bytes.get(source.name) || { loaded: 0, total: guess, done: false };
+        if (total > 0) entry.total = total;
+        entry.loaded = done ? entry.total : Math.min(loaded, entry.total * 0.98);
+        entry.done = entry.done || done;
+        this.bytes.set(source.name, entry);
+    }
+
+    /**
+     * Share of the first-frame bytes in, overall and per boot-log group.
+     * Models stream real byte counts; textures count when they finish.
+     */
+    byteProgress(): { overall: number; groups: Record<LoadGroup, { progress: number; empty: boolean }> } {
+        const sums = {} as Record<LoadGroup, { loaded: number; total: number }>;
+        LOAD_GROUPS.forEach(group => { sums[group] = { loaded: 0, total: 0 }; });
+        let loaded = 0;
+        let total = 0;
+        for (const source of this.sources) {
+            if (source.phase === 'background') continue;
+            const entry = this.bytes.get(source.name);
+            const size = entry ? entry.total : GUESS_BYTES[source.type];
+            const got = entry ? entry.loaded : 0;
+            const sum = sums[loadGroup(source.name)];
+            sum.loaded += got; sum.total += size;
+            loaded += got; total += size;
+        }
+        const groups = {} as Record<LoadGroup, { progress: number; empty: boolean }>;
+        LOAD_GROUPS.forEach(group => {
+            const { loaded: l, total: t } = sums[group];
+            groups[group] = { progress: t ? l / t : 1, empty: t === 0 };
+        });
+        return { overall: total ? loaded / total : 1, groups };
     }
 
     startLoading() {
@@ -111,6 +153,7 @@ export default class Resources extends EventEmitter {
         });
         if (file) this.items[source.type][source.name] = file;
         if (source.phase === 'background') return;
+        this.trackBytes(source, 0, 0, true);
         this.loaded++;
         this.loading.trigger('loadedSource', [source.name, this.loaded, this.toLoad]);
     }

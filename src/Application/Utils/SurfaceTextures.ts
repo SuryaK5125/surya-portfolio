@@ -67,7 +67,7 @@ function toTexture(size: number, value: (i: number) => number, colorSpace: 'srgb
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 4;
-    if (colorSpace === 'srgb') texture.encoding = THREE.sRGBEncoding;
+    if (colorSpace === 'srgb') texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
 }
 
@@ -188,7 +188,7 @@ export function createWalnut(): SurfaceSet {
         const texture = new THREE.CanvasTexture(canvas);
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 8;
-        if (srgb) texture.encoding = THREE.sRGBEncoding;
+        if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
         return texture;
     };
     return { map: make(colour, true), bump: make(relief, false), roughness: make(sheen, false) };

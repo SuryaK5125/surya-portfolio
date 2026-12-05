@@ -3,23 +3,37 @@ import Application from '../Application';
 import UIEventBus from '../UI/EventBus';
 import { showSceneToast } from '../UI/SceneToast';
 import { prefersReducedMotion } from '../Utils/motion';
+import Seasons from './Seasons';
+import { GLOBE_LAYER } from './MoonLamp';
 
 /**
  * Small things in the room, listed (behind a spoiler toggle) in the scene's
  * ? panel:
  *
- * - Three posters answer the pointer from any camera mode or angle (objects
- *   in front of them block it): they lift off the wall, grow a little and
+ * - Six posters answer the pointer from any camera mode or angle (objects in
+ *   front of them block it): they lift off the wall, grow a little and
  *   brighten, so it reads even in full sun.
  * - Resident Evil 4: click it to save your progress at the typewriter.
  * - Star Destroyer: click it, or rest the pointer on it for a moment, and one
  *   passes slowly outside the window; its shadow crosses the room.
  * - Ghost of Tsushima: click it and a gust carries leaves across the sunbeam.
- * - The coffee mug: click it for a puff of steam.
+ * - The two Japanese posters: each toggles the season it portrays.
+ * - The coffee mug: click it for a puff of steam; double-click to drink a
+ *   third, and on an empty mug to brew a fresh one.
+ * - The 911 poster: click it and it rolls up on a hidden kyber crystal.
+ * - The moon lamp: click to switch it on or off; double-click to spin it.
+ * - The cables: they sway when the pointer passes over them.
+ * - The LEGO Porsche: double-click to switch its headlights on or off.
+ * - In the drawers: the camera and the 2x2 and 3x3 can be picked up
+ *   (see Inspector, CameraGallery and DrawerCubes).
+ * - Keyboard and touch: the ? panel's spoiler list has a Try button for each
+ *   (a `sceneSecret` event, handled in onSecret); a quick second tap counts
+ *   as a double-click on touch screens.
  *
- * Pointer work: a cheap test against the three prints and the mug on every
- * move, and a full occlusion raycast at most every 80 ms, only when one of
- * them is under the pointer. Nothing is stored between visits.
+ * Pointer work, at most every 80 ms: a cheap test of the ray against the
+ * prints, the mug, the niche, the cables and the props' bounding boxes; the
+ * full-scene occlusion raycast runs only when one of them is under the
+ * pointer. Nothing is stored between visits.
  */
 
 const ZOOM = 1.045; // grows towards the viewer
@@ -30,7 +44,7 @@ const SHIP_HOVER = 2.5; // seconds resting on the poster
 const SHIP_COOLDOWN = 12; // seconds
 const OCCLUSION_INTERVAL = 80; // ms
 
-type PosterId = 'resident-evil-4' | 'star-destroyer' | 'gos-game';
+type PosterId = 'resident-evil-4' | 'star-destroyer' | 'gos-game' | 'blue-orchid' | 'tsubaki' | 'porsche-911';
 type Poster = {
     id: PosterId;
     print: THREE.Mesh;
@@ -40,7 +54,9 @@ type Poster = {
     level: number;
     hovered: boolean;
 };
-type Target = Poster | 'mug';
+type Prop = 'mug' | 'lamp' | 'camera' | 'cube' | 'porsche';
+type Target = Poster | Prop;
+const LAMP_DOUBLE_CLICK = 260; // ms to wait for a second click before toggling
 
 export default class SceneSecrets {
     application: Application;
@@ -57,11 +73,18 @@ export default class SceneSecrets {
     private lastOcclusion = 0;
     private lastHit: Target | null = null;
     private ownsCursor = false;
+    private lampTimer: number | undefined;
+    private mugTimer: number | undefined;
+    private lastCube: THREE.Object3D | null = null;
+    private lastTap: { target: Target | null; at: number } = { target: null, at: 0 };
+    private touchDouble = -Infinity;
 
     constructor() {
         this.application = new Application();
+        // The moon globe sits on its own layer (see MoonLamp)
+        this.raycaster.layers.enable(GLOBE_LAYER);
         const scene = this.application.scene;
-        for (const id of ['resident-evil-4', 'star-destroyer', 'gos-game'] as const) {
+        for (const id of ['resident-evil-4', 'star-destroyer', 'gos-game', 'blue-orchid', 'tsubaki', 'porsche-911'] as const) {
             const print = scene.getObjectByName(`Poster ${id}: print`) as THREE.Mesh | undefined;
             const sheet = scene.getObjectByName(`Poster ${id}: paper`);
             if (!print || !sheet) continue;
@@ -94,46 +117,128 @@ export default class SceneSecrets {
         UIEventBus.on('leftMonitor', () => { this.inLaptop = false; });
 
         document.addEventListener('mousemove', this.onMove);
+        // Capture: a press on one of these is theirs, not a camera move
+        document.addEventListener('mousedown', this.onPress, true);
         document.addEventListener('click', this.onClick);
+        document.addEventListener('dblclick', this.onDoubleClick);
+        document.addEventListener('sceneSecret', this.onSecret);
+    }
+
+    /** Which of the room's props (if any) a mesh belongs to. */
+    private propOf(object: THREE.Object3D): Prop | null {
+        const world = this.application.world;
+        const drawer = world.deskAndChair?.drawer;
+        const lowerReady = !!drawer && drawer.lowerOpen && drawer.lowerProgress === 1;
+        const topReady = !!drawer && drawer.open && drawer.progress === 1;
+        if (topReady && world.cubes?.cubeOf(object)) return 'cube';
+        for (let p: THREE.Object3D | null = object; p; p = p.parent) {
+            if (p === world.lamp?.group) return 'lamp';
+            if (p === world.porsche?.model) return 'porsche';
+            if (lowerReady && p.name === 'DigitalCamera' && world.gallery?.hasPhotos) return 'camera';
+        }
+        return null;
     }
 
     /** Events re-dispatched from inside the laptop's desktop carry inComputer. */
     private fromDesktop = (event: Event) => !!(event as Event & { inComputer?: boolean }).inComputer;
 
-    /** The poster or mug under the pointer, if nothing in the room is in front of it. */
+    /** The poster or prop under the pointer, if nothing in the room is in front of it. */
     private hit(event: MouseEvent, fresh = false): Target | null {
         if (!this.ready || this.inLaptop || this.fromDesktop(event)) return null;
+        const inspector = this.application.world.inspector;
+        const holding = !!inspector?.busy;
         const target = event.target as HTMLElement | null;
         // Interface elements sit over the room
-        if (target?.closest?.('#ui button, #ui-interactive button, #ui [role="dialog"], .scene-hotspot, #drawer-controls, #cubing-records')) return null;
+        if (target?.closest?.('#ui button, #ui-interactive button, #ui [role="dialog"], .scene-hotspot, #drawer-controls, #cubing-records, .scene-introduction-plate')) return null;
+        const now = performance.now();
+        if (!fresh && now - this.lastOcclusion < OCCLUSION_INTERVAL) return this.lastHit;
+        this.lastOcclusion = now;
         this.pointer.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
         this.raycaster.setFromCamera(this.pointer, this.application.camera.instance);
-        const candidates: THREE.Object3D[] = this.posters.map(p => p.print);
-        if (this.mugProxy) candidates.push(this.mugProxy);
-        const direct = this.raycaster.intersectObjects(candidates, false)[0];
-        if (!direct) {
-            this.lastHit = null;
-            return null;
+        if (!this.nearSomething()) { this.lastHit = null; return null; }
+
+        // The first surface the pointer actually sees
+        const first = this.raycaster.intersectObjects(this.application.scene.children, true).find(h => {
+            if (!(h.object as THREE.Mesh).isMesh) return false;
+            // Look past whatever is in hand
+            if (holding && inspector.holds(h.object)) return false;
+            for (let p: THREE.Object3D | null = h.object; p; p = p.parent) if (!p.visible) return false;
+            return true;
+        });
+        const nearest = first ? first.distance : Infinity;
+        let found: Target | null = first ? this.propOf(first.object) : null;
+        if (found === 'cube') this.lastCube = first ? first.object : null;
+        // While holding something, only the other drawer things can be picked
+        if (holding) {
+            const pickable = found === 'cube' || found === 'camera';
+            this.lastHit = pickable ? found : null;
+            return this.lastHit;
         }
-        const found: Target | null = direct.object === this.mugProxy
-            ? 'mug'
-            : this.posters.find(p => p.print === direct.object) || null;
-        // Occlusion: the first visible surface along the ray must not be well in
-        // front of it (the mug's own meshes take no raycasts, so allow its depth)
-        const now = performance.now();
-        if (!fresh && found === this.lastHit && now - this.lastOcclusion < OCCLUSION_INTERVAL) return found;
-        this.lastOcclusion = now;
-        const first = this.raycaster.intersectObjects(this.application.scene.children, true)
-            .find(h => h.object.visible && (h.object as THREE.Mesh).isMesh);
-        const slack = found === 'mug' ? 45 : 12;
-        const visible = !first || first.distance >= direct.distance - slack;
-        this.lastHit = visible ? found : null;
-        return this.lastHit;
+
+        if (!found) {
+            const candidates: THREE.Object3D[] = this.posters.map(p => p.print);
+            if (this.mugProxy) candidates.push(this.mugProxy);
+            // With the 911 poster rolled away, its open niche brings it back
+            const niche = this.application.world.niche;
+            if (niche?.open) candidates.push(niche.target);
+            const direct = this.raycaster.intersectObjects(candidates, false)[0];
+            if (direct) {
+                const target: Target | null = direct.object === this.mugProxy
+                    ? 'mug'
+                    : direct.object === niche?.target
+                        ? this.posters.find(p => p.id === 'porsche-911') || null
+                        : this.posters.find(p => p.print === direct.object) || null;
+                // Nothing well in front of it (the mug's own meshes take no
+                // raycasts, so allow for its depth)
+                const slack = target === 'mug' ? 45 : 12;
+                if (nearest >= direct.distance - slack) found = target;
+            }
+        }
+
+        // Cables: hovering one sets it swaying (no click of its own)
+        const cables = this.application.world.cables;
+        if (!found && cables && !prefersReducedMotion()) {
+            const cable = cables.pick(this.raycaster.ray);
+            if (cable && cable.distance <= nearest + 10) cables.nudge(cable.lead);
+        }
+        this.lastHit = found;
+        return found;
+    }
+
+    private staticBoxes = new Map<THREE.Object3D, THREE.Box3>();
+    private liveBox = new THREE.Box3();
+    private digitalCamera: THREE.Object3D | null = null;
+
+    /** Cheap pre-test: does the ray pass anything that could answer it? */
+    private nearSomething(): boolean {
+        const ray = this.raycaster.ray;
+        const world = this.application.world;
+        const flat: THREE.Object3D[] = this.posters.map(p => p.print);
+        if (this.mugProxy) flat.push(this.mugProxy);
+        if (world.niche?.open) flat.push(world.niche.target);
+        if (this.raycaster.intersectObjects(flat, false).length) return true;
+        // Props that never move: their boxes are measured once
+        for (const object of [world.lamp?.group, world.porsche?.model]) {
+            if (!object) continue;
+            let box = this.staticBoxes.get(object);
+            if (!box) { box = new THREE.Box3().setFromObject(object); this.staticBoxes.set(object, box); }
+            if (ray.intersectsBox(box)) return true;
+        }
+        // Drawer things move with the drawer or the hand
+        const drawer = world.deskAndChair?.drawer;
+        const live: THREE.Object3D[] = [];
+        if (drawer?.open && world.cubes) live.push(...world.cubes.groups);
+        if (drawer?.lowerOpen && world.gallery?.hasPhotos) {
+            this.digitalCamera ??= this.application.scene.getObjectByName('DigitalCamera') || null;
+            if (this.digitalCamera) live.push(this.digitalCamera);
+        }
+        for (const object of live) if (ray.intersectsBox(this.liveBox.setFromObject(object))) return true;
+        return !!world.cables && !prefersReducedMotion() && !!world.cables.pick(ray);
     }
 
     private setHover(found: Target | null) {
         for (const p of this.posters) p.hovered = p === found;
-        if (!found || found === 'mug' || found.id !== 'star-destroyer') this.hoverSeconds = 0;
+        if (!found || typeof found === 'string' || found.id !== 'star-destroyer') this.hoverSeconds = 0;
         // A hand over the secrets; only ever undo a cursor set here
         if (found && !this.ownsCursor) {
             document.body.style.cursor = 'pointer';
@@ -159,21 +264,127 @@ export default class SceneSecrets {
         UIEventBus.dispatch('sceneSound', { cue: 'flyover', ambient: true });
     }
 
+    private onPress = (event: MouseEvent) => {
+        if (event.button !== 0 || !this.hit(event, true)) return;
+        event.stopImmediatePropagation();
+    };
+
+    /** Is the laptop's desktop in its Minecraft theme? (same-origin frame) */
+    private minecraft() {
+        const screen = document.getElementById('computer-screen') as HTMLIFrameElement | null;
+        try { return screen?.contentDocument?.documentElement.dataset.theme === 'minecraft'; } catch (_) { return false; }
+    }
+
+    private onDoubleClick = (event: MouseEvent) => {
+        // A touch double-tap was already handled as one (see onClick)
+        if (performance.now() - this.touchDouble < 600) return;
+        const found = this.hit(event, true);
+        if (found === 'porsche' || found === 'mug' || found === 'lamp') this.double(found, event);
+    };
+
+    /** The double-click actions: headlights, a drink, a spin. */
+    private double(found: 'porsche' | 'mug' | 'lamp', input?: Event) {
+        if (found === 'porsche') {
+            // The start-up plays each time the lights come on, never when they go off
+            if (this.application.world.porsche.toggleLights()) UIEventBus.dispatch('sceneSound', { cue: 'engine', input });
+            return;
+        }
+        if (found === 'mug') {
+            // The two clicks were a drink, not two puffs
+            window.clearTimeout(this.mugTimer);
+            this.mugTimer = undefined;
+            const mug = this.application.world.mug;
+            if (mug?.drink() === 'brew') UIEventBus.dispatch('sceneSound', { cue: 'brew', input });
+            return;
+        }
+        // The two clicks were a spin, not an off-and-on
+        window.clearTimeout(this.lampTimer);
+        this.lampTimer = undefined;
+        this.application.world.lamp?.spin();
+    }
+
+    /** From the ? panel's Try buttons: the same actions, without a pointer. */
+    private onSecret = (event: Event) => {
+        const { id, input } = ((event as CustomEvent).detail || {}) as { id?: string; input?: Event };
+        if (!this.ready || this.inLaptop || !id) return;
+        const world = this.application.world;
+        if (id === 'mug') { world.mug?.steam.puff(); if (this.minecraft()) UIEventBus.dispatch('sceneSound', { cue: 'drink', input }); return; }
+        if (id === 'lamp') { world.lamp?.toggle(); UIEventBus.dispatch('sceneSound', { cue: 'tap', input }); return; }
+        if (id === 'mug-drink') { this.double('mug', input); return; }
+        if (id === 'lamp-spin') { this.double('lamp', input); return; }
+        if (id === 'porsche') { this.double('porsche', input); return; }
+        const poster = this.posters.find(p => p.id === id);
+        if (poster) this.press(poster, input);
+    };
+
     private onClick = (event: MouseEvent) => {
+        if (this.application.world.inspector?.consumeDrag()) return;
         const found = this.hit(event, true);
         if (!found) return;
         const world = this.application.world;
+        // A touch's second tap comes a little later than a mouse's second click
+        const wait = (event as PointerEvent).pointerType === 'touch' ? 360 : LAMP_DOUBLE_CLICK;
+        // Touch screens: a quick second tap on the same thing is its double-click
+        if ((event as PointerEvent).pointerType === 'touch') {
+            const now = performance.now();
+            const again = found === this.lastTap.target && now - this.lastTap.at < 360;
+            this.lastTap = again ? { target: null, at: 0 } : { target: found, at: now };
+            if (again && (found === 'mug' || found === 'lamp' || found === 'porsche')) {
+                this.touchDouble = now;
+                this.double(found, event);
+                return;
+            }
+        }
         if (found === 'mug') {
-            world.mug?.steam.puff();
-        } else if (found.id === 'star-destroyer') {
-            this.launch();
-        } else if (found.id === 'gos-game') {
-            if (world.leaves?.gust()) UIEventBus.dispatch('sceneSound', { cue: 'wind', input: event });
+            // Wait a moment: a second click makes it a drink instead
+            if (event.detail > 1) return;
+            window.clearTimeout(this.mugTimer);
+            this.mugTimer = window.setTimeout(() => {
+                this.mugTimer = undefined;
+                world.mug?.steam.puff();
+                // With the laptop in its Minecraft theme, the mug is a potion
+                if (this.minecraft()) UIEventBus.dispatch('sceneSound', { cue: 'drink', input: event });
+            }, wait);
+        } else if (found === 'lamp') {
+            if (event.detail > 1) return;
+            window.clearTimeout(this.lampTimer);
+            this.lampTimer = window.setTimeout(() => {
+                this.lampTimer = undefined;
+                world.lamp?.toggle();
+            }, wait);
+            UIEventBus.dispatch('sceneSound', { cue: 'tap', input: event });
+        } else if (found === 'camera') {
+            // Holding something else: it goes back first
+            world.inspector?.swap(() => world.gallery?.pick());
+            this.setHover(null);
+        } else if (found === 'cube') {
+            const cube = this.lastCube;
+            if (cube) world.inspector?.swap(() => world.cubes?.pick(cube));
+            this.setHover(null);
+        } else if (found === 'porsche') {
+            // Its own thing is the double-click
         } else {
-            UIEventBus.dispatch('sceneSound', { cue: 'typewriter', input: event });
-            window.setTimeout(() => showSceneToast('Your progress has been saved.'), 780);
+            this.press(found, event);
         }
     };
+
+    /** A poster's click. */
+    private press(found: Poster, input?: Event) {
+        const world = this.application.world;
+        if (found.id === 'star-destroyer') {
+            this.launch();
+        } else if (found.id === 'porsche-911') {
+            if (world.niche?.toggle()) UIEventBus.dispatch('sceneSound', { cue: 'hum', input });
+        } else if (Seasons.owns(found.id)) {
+            world.seasons?.toggle(found.id);
+            UIEventBus.dispatch('sceneSound', { cue: 'tap', input });
+        } else if (found.id === 'gos-game') {
+            if (world.leaves?.gust()) UIEventBus.dispatch('sceneSound', { cue: 'wind', input });
+        } else {
+            UIEventBus.dispatch('sceneSound', { cue: 'typewriter', input });
+            window.setTimeout(() => showSceneToast('Your progress has been saved.'), 780);
+        }
+    }
 
     update() {
         const now = this.application.time.elapsed / 1000;

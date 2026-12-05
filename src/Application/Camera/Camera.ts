@@ -341,9 +341,15 @@ export default class Camera extends EventEmitter {
     private freeCamHit(x: number, y: number) {
         const world = this.application.world;
         if (!world?.laptop || !world.deskAndChair) return null;
-        this.scene.updateMatrixWorld(true); this.instance.updateMatrixWorld(true);
+        // World matrices are current from the last render; only the camera may have moved since
+        this.instance.updateMatrixWorld();
         this.interactionPointer.set(x / this.sizes.width * 2 - 1, 1 - y / this.sizes.height * 2);
         this.interactionRay.setFromCamera(this.interactionPointer, this.instance);
+        // Cheap first: unless the ray meets one of the few targets, skip the full-scene test
+        const drawerParts = world.deskAndChair.drawer;
+        const targets = ([drawerParts.front, drawerParts.lowerFront, drawerParts.lowerHandle, world.laptop.model, world.monitorScreen?.group, drawerParts.open ? drawerParts.timer : null] as (THREE.Object3D | null | undefined)[])
+            .filter((object): object is THREE.Object3D => !!object);
+        if (!this.interactionRay.intersectObjects(targets, true).length) return null;
         const nearest = this.interactionRay.intersectObjects(this.scene.children, true).find(({ object }) => {
             for (let p: THREE.Object3D | null = object; p; p = p.parent) if (!p.visible) return false;
             return object instanceof THREE.Mesh && object !== world.deskAndChair.shadowCatcher;
@@ -365,9 +371,16 @@ export default class Camera extends EventEmitter {
             down = event.isPrimary !== false && this.freeCam && event.button === 0 && !isUI(event)
                 ? { x: event.clientX, y: event.clientY, moved: false } : null;
         }, true);
+        // Hover cursor: tested at most every 80 ms, never while dragging
+        let lastHover = 0;
         document.addEventListener('pointermove', (event) => {
             if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) down.moved = true;
-            if (this.freeCam && !isUI(event)) document.body.style.cursor = down?.moved ? 'grabbing' : this.freeCamHit(event.clientX, event.clientY) ? 'pointer' : '';
+            if (!this.freeCam || isUI(event)) return;
+            if (down?.moved) { document.body.style.cursor = 'grabbing'; return; }
+            const now = performance.now();
+            if (now - lastHover < 80) return;
+            lastHover = now;
+            document.body.style.cursor = this.freeCamHit(event.clientX, event.clientY) ? 'pointer' : '';
         });
         document.addEventListener('pointercancel', () => { down = null; });
         document.addEventListener('click', (event) => {

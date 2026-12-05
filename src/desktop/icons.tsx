@@ -149,6 +149,12 @@ export const SystemMonitorIcon = objectIcon((id) => <>
     <path d="M10 26h6l4-10 4 13 5-9h8" stroke="#a7f37e" strokeWidth="2.4" />
 </>);
 
+export const WeatherIcon = objectIcon((id) => <>
+    <circle cx="17" cy="16" r="9" fill={`url(#${id}-gold)`} stroke="#c4882a" />
+    <path d="M14 38a8 8 0 0 1 1.5-15.8A11 11 0 0 1 36 22a8 8 0 0 1 1 16z" fill={`url(#${id}-paper)`} stroke="#7d93a6" />
+    <path d="M17 42l-1.5 3M25 42l-1.5 3M33 42l-1.5 3" stroke="#3f86c9" strokeWidth="2" strokeLinecap="round" />
+</>);
+
 export const InfoIcon = icon(
     <>
         <circle cx="12" cy="12" r="10" />

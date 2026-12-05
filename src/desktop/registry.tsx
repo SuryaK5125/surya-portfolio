@@ -12,6 +12,7 @@ import {
     ExplorerIcon,
     TerminalIcon,
     WallpaperIcon,
+    WeatherIcon,
 } from './icons';
 const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects" */ './apps/ProjectsApp'));
 const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience" */ './apps/ExperienceApp'));
@@ -23,6 +24,7 @@ const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music" */ './
 const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio" */ './apps/WallpaperStudioApp'));
 const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer" */ './apps/ExplorerApp'));
 const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal" */ './apps/TerminalApp'));
+const WeatherApp = React.lazy(() => import(/* webpackChunkName: "app-weather" */ './apps/WeatherApp'));
 const SystemMonitorApp = React.lazy(() => import(/* webpackChunkName: "app-system-monitor" */ './apps/SystemMonitorApp'));
 
 export type AppId =
@@ -36,6 +38,7 @@ export type AppId =
     | 'contact'
     | 'music'
     | 'wallpapers'
+    | 'weather'
     | 'credits';
 
 export type AppDef = {
@@ -130,6 +133,15 @@ const ALL_APPS: AppDef[] = [
         locationBar: false,
         // Hidden for now; delete this line to bring Music back.
         hidden: true,
+    },
+    {
+        id: 'weather',
+        title: 'Weather',
+        Icon: WeatherIcon,
+        size: { w: 560, h: 420 },
+        Component: WeatherApp,
+        onDesktop: true,
+        locationBar: false,
     },
     {
         id: 'wallpapers',

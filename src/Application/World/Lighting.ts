@@ -6,6 +6,7 @@ import { STUDIO } from './StudioEnvironment';
 import { createWindowCaster } from './WindowLight';
 import { prefersReducedMotion } from '../Utils/motion';
 import { installSoftShadows } from '../Utils/SoftShadows';
+import { setRoomEnvironment } from '../Utils/threeSetup';
 
 // Softer reflections: the room is lit by one warm window, not a softbox.
 const ENV_INTENSITY = 0.32;
@@ -74,11 +75,29 @@ export default class Lighting {
     screenLight: THREE.PointLight | null = null;
     /** Current sun strength relative to its nominal intensity (clouds, visit). */
     sunStrength = 1;
+    hemisphere!: THREE.HemisphereLight;
+    private skyBase!: THREE.Color;
+    /** Fill lights the weather turns up or down. */
+    fill!: THREE.DirectionalLight;
+    rim!: THREE.DirectionalLight;
+    /**
+     * Set by Weather each frame: how the sun and sky depart from golden hour
+     * (identity values = golden hour as art-directed).
+     */
+    weather = {
+        sun: 1,
+        colour: new THREE.Color(1, 1, 1),
+        colourMix: 0,
+        elevation: 0,
+        sky: new THREE.Color(1, 1, 1),
+        skyIntensity: 0.34,
+    };
     private visit = { azimuth: 0, elevation: 0, warmth: 0.5, intensity: 1, seed: 0 };
     private offset = new THREE.Vector3();
     private axis = new THREE.Vector3();
     private ship: { mesh: THREE.Mesh; start: number } | null = null;
 
+    private shadowFrame = false;
     constructor() {
         this.application = new Application();
         this.scene = this.application.scene;
@@ -91,12 +110,15 @@ export default class Lighting {
 
         const renderer = this.application.renderer.instance;
         const pmrem = new THREE.PMREMGenerator(renderer);
-        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        // Not scene.environment: see setRoomEnvironment (keeps per-material reflection levels)
+        setRoomEnvironment(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
         pmrem.dispose();
 
         // Sky (cool, from above) and bounce (warm, from the floor and wood)
         const hemisphere = new THREE.HemisphereLight(0xb6c6d4, 0x6b5240, 0.34);
         this.scene.add(hemisphere);
+        this.hemisphere = hemisphere;
+        this.skyBase = hemisphere.color.clone();
 
         // Every visit arrives at a slightly different moment of the same hour
         const random = Math.random;
@@ -120,6 +142,10 @@ export default class Lighting {
         this.key.shadow.camera.far = SHADOW_FAR;
         this.key.shadow.bias = -0.00012;
         this.key.shadow.normalBias = 1.2;
+        // Redrawn on alternate frames (see update): the sun drifts slowly and
+        // the moving casters (leaves, drops, the passing ship) read the same at 30 Hz
+        this.key.shadow.autoUpdate = false;
+        this.key.shadow.needsUpdate = true;
         this.scene.add(this.key, this.key.target);
 
         // The window is fixed in the room, placed on the nominal sun's ray
@@ -140,11 +166,13 @@ export default class Lighting {
         const sky = new THREE.DirectionalLight(0xa9bccd, 0.26);
         sky.position.set(1600, 1200, 1900);
         this.scene.add(sky);
+        this.fill = sky;
 
         // Faint warm rim from behind: separates dark objects from the wall.
         const rim = new THREE.DirectionalLight(0xffe2c2, 0.16);
         rim.position.set(900, 1100, -900);
         this.scene.add(rim);
+        this.rim = rim;
 
         this.update();
     }
@@ -161,7 +189,20 @@ export default class Lighting {
      * The sun's slow life: a per-visit position plus an organic wander with no
      * loop, and the odd thin cloud. Held still for reduced motion.
      */
+    /** Lower the sun's shadow resolution (the renderer's quality fallback). */
+    reduceShadows() {
+        const shadow = this.key.shadow;
+        if (shadow.mapSize.x <= 2048) return false;
+        shadow.mapSize.set(2048, 2048);
+        shadow.map?.dispose();
+        (shadow as { map: THREE.WebGLRenderTarget | null }).map = null;
+        shadow.needsUpdate = true;
+        return true;
+    }
+
     update() {
+        this.shadowFrame = !this.shadowFrame;
+        if (this.shadowFrame) this.key.shadow.needsUpdate = true;
         const still = prefersReducedMotion();
         const t = still ? 0 : this.application.time.elapsed / 1000;
         const { seed } = this.visit;
@@ -169,7 +210,7 @@ export default class Lighting {
 
         const now = this.application.time.elapsed / 1000;
         const azimuth = this.visit.azimuth + organic(t / RANGE.driftAzimuth[1], seed) * RANGE.driftAzimuth[0];
-        const elevation = this.visit.elevation + organic(t / RANGE.driftElevation[1], seed + 41) * RANGE.driftElevation[0];
+        const elevation = this.visit.elevation + organic(t / RANGE.driftElevation[1], seed + 41) * RANGE.driftElevation[0] + this.weather.elevation;
         const warmth = THREE.MathUtils.clamp(this.visit.warmth + organic(t / RANGE.driftWarmth[1], seed + 83) * RANGE.driftWarmth[0], 0, 1);
 
         // Thin cloud: mostly clear, occasionally a soft dip lasting tens of seconds
@@ -184,8 +225,21 @@ export default class Lighting {
         this.key.position.copy(SUN_TARGET).add(this.offset);
 
         this.key.color.copy(WARM).lerp(SOFT, warmth).lerp(HAZE, cloud * 0.28);
+        // The season (Japanese posters) leans the light, still golden hour
+        const seasons = this.application.world?.seasons;
+        this.hemisphere.color.copy(this.skyBase);
+        if (seasons) {
+            this.key.color.multiply(seasons.sun);
+            this.hemisphere.color.multiply(seasons.sky);
+        }
+        // The weather (laptop's Weather app): morning, night, rain
+        const weather = this.weather;
+        this.key.color.lerp(weather.colour, weather.colourMix);
+        this.hemisphere.color.multiply(weather.sky);
+        this.hemisphere.intensity = weather.skyIntensity;
         this.sunStrength = this.visit.intensity * (1 - RANGE.cloudDepth * cloud);
         this.sunStrength *= 1 - FLYOVER.dim * this.updateShip(now);
+        this.sunStrength *= weather.sun;
         this.key.intensity = SUN_INTENSITY * this.sunStrength;
     }
 

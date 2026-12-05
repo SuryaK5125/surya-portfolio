@@ -11,3 +11,6 @@ assets-source/**
 !assets-source/**/license.txt
 
 portfolio posters/
+
+# Local performance runs (npm run perf)
+perf-results/
