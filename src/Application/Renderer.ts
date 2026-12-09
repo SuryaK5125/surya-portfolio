@@ -8,10 +8,17 @@ import type { RendererStats } from '../desktop/rendererStats';
 // Desktop displays at 1x are drawn at this ratio and scaled down by the browser:
 // supersampling that smooths edges and fine texture detail MSAA alone leaves soft.
 const MIN_DESKTOP_RATIO = 1.5;
+// ...within a pixel budget: a large or high-DPI window would otherwise ask for
+// 5-8 million pixels a frame, where the extra sharpness is no longer visible.
+// Never below the screen's own resolution.
+const SUPERSAMPLE_PIXEL_BUDGET = 3.4e6;
 // Quality ladder: while frames average slower than this (below ~48 fps), step
 // down once per sample window: first drop supersampling, then halve the sun's
 // shadow map. Fast machines keep both; nothing ever steps back up.
 const SLOW_FRAME_MS = 21;
+// On fast (120-165 Hz) displays, supersampling also goes when it holds the
+// room well below the display's own rate. Shadows only step down at SLOW_FRAME_MS.
+const REFRESH_HEADROOM = 1.4;
 const QUALITY_SAMPLE_FRAMES = 90;
 
 type ReadyProgram = { isReady?: () => boolean };
@@ -28,6 +35,12 @@ export default class Renderer {
     private preparing = false;
     private monitorSample?: { at: number; frame: number };
     private shaders: 'waiting' | 'compiling' | 'ready' = 'waiting';
+    /** The display's frame interval, measured on the light frames before the room draws. */
+    private refreshMs = 0;
+    private refreshSamples: number[] = [];
+    private lastTick = 0;
+    /** Inside the laptop the room is only a frame round the desktop: drawn every other frame. */
+    private skipNext = false;
 
     application: Application;
     sizes: Sizes;
@@ -137,7 +150,24 @@ export default class Renderer {
     renderRatio() {
         const native = Math.min(this.sizes.pixelRatio, 2);
         const phone = this.sizes.width <= 700;
-        return this.supersampleDisabled || phone ? native : Math.max(native, MIN_DESKTOP_RATIO);
+        if (this.supersampleDisabled || phone) return native;
+        const area = Math.max(1, this.sizes.width * this.sizes.height);
+        const budget = Math.sqrt(SUPERSAMPLE_PIXEL_BUDGET / area);
+        return Math.max(native, Math.min(MIN_DESKTOP_RATIO, Math.floor(budget * 20) / 20));
+    }
+
+    /** Light frames before the first draw show how often the display refreshes. */
+    private sampleRefresh() {
+        const now = performance.now();
+        const delta = now - this.lastTick;
+        this.lastTick = now;
+        if (this.refreshMs || delta <= 2 || delta > 50) return;
+        this.refreshSamples.push(delta);
+        if (this.refreshSamples.length < 20) return;
+        const sorted = this.refreshSamples.sort((a, b) => a - b);
+        // The quicker frames are the display's interval; slow ones are loading work
+        this.refreshMs = THREE.MathUtils.clamp(sorted[Math.floor(sorted.length * 0.25)], 4, 20);
+        this.refreshSamples = [];
     }
 
     /** Drops supersampling once, if the first seconds of frames show the GPU can't keep up. */
@@ -156,13 +186,14 @@ export default class Renderer {
         // The first window covers shader compiles and texture uploads: not representative
         const judged = !this.warmingUp;
         this.warmingUp = false;
-        if (judged && this.sampleTotal / this.sampleFrames > SLOW_FRAME_MS) {
-            if (!this.supersampleDisabled && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2)) {
-                this.supersampleDisabled = true;
-                this.instance.setPixelRatio(this.renderRatio());
-            } else if (!this.application.world?.lighting?.reduceShadows()) {
-                this.qualityFloor = true;
-            }
+        const average = this.sampleTotal / this.sampleFrames;
+        const supersampling = !this.supersampleDisabled && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2);
+        const fastDisplay = this.refreshMs > 0 && this.refreshMs < 12;
+        if (judged && supersampling && (average > SLOW_FRAME_MS || (fastDisplay && average > this.refreshMs * REFRESH_HEADROOM))) {
+            this.supersampleDisabled = true;
+            this.instance.setPixelRatio(this.renderRatio());
+        } else if (judged && average > SLOW_FRAME_MS && !this.application.world?.lighting?.reduceShadows()) {
+            this.qualityFloor = true;
         }
         this.sampleFrames = 0;
         this.sampleTotal = 0;
@@ -204,6 +235,7 @@ export default class Renderer {
     qualityState() {
         return {
             pixelRatio: this.instance.getPixelRatio(),
+            refreshMs: this.refreshMs ? +this.refreshMs.toFixed(1) : null,
             supersampling: !this.supersampleDisabled && this.renderRatio() > Math.min(this.sizes.pixelRatio, 2),
             supersampleDropped: this.supersampleDisabled,
             shadowMap: this.application.world?.lighting?.key?.shadow.mapSize.x ?? null,
@@ -248,12 +280,28 @@ export default class Renderer {
         // hidden WebGL/CSS3D room while visitors read apps. State stays live.
         if (this.roomCovered) return;
         if (!this.shadersReady) {
+            this.sampleRefresh();
             // The world exists once the first-frame assets are in
             if (this.shaders === 'waiting' && this.application.world?.weather) this.compileShaders();
             return;
         }
-        this.instance.render(this.scene, this.camera.instance);
-        if (this.sizes) this.watchFramePacing();
-        this.cssInstance.render(this.cssScene, this.camera.instance);
+        // Settled on the laptop screen: the desktop (HTML) keeps every frame,
+        // the room round its bezel is drawn at half rate, freeing the GPU for it
+        const camera = this.camera;
+        // (CameraKey.MONITOR, compared by value so this module needs no camera import at runtime)
+        const inLaptop = String(camera.currentKeyframe) === 'monitor' && !camera.targetKeyframe && !camera.freeCam;
+        if (inLaptop) {
+            this.skipNext = !this.skipNext;
+            // Half-rate frames say nothing about the GPU: not judged
+            this.sampleFrames = 0;
+            this.sampleTotal = 0;
+            this.lastFrame = 0;
+            if (!this.skipNext) this.instance.render(this.scene, camera.instance);
+        } else {
+            this.skipNext = false;
+            this.instance.render(this.scene, camera.instance);
+            if (this.sizes) this.watchFramePacing();
+        }
+        this.cssInstance.render(this.cssScene, camera.instance);
     }
 }

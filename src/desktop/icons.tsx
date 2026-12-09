@@ -1,4 +1,6 @@
 import React from 'react';
+import { DesktopContext } from './context';
+import { PixelIcon, PixelArtId } from './pixelIcons';
 
 /**
  * Hand-authored line icons on a 24×24 grid (original work, no external
@@ -7,8 +9,14 @@ import React from 'react';
 
 export type IconProps = { size?: number };
 
-const icon = (paths: React.ReactNode): React.FC<IconProps> => {
-    const Icon: React.FC<IconProps> = ({ size = 24 }) => (
+/** In the Minecraft theme, app icons become pixel-art items (see pixelIcons.tsx). */
+const usePixel = (pixel?: PixelArtId) => React.useContext(DesktopContext).theme === 'minecraft' ? pixel : undefined;
+
+const icon = (paths: React.ReactNode, pixel?: PixelArtId): React.FC<IconProps> => {
+    const Icon: React.FC<IconProps> = ({ size = 24 }) => {
+        const art = usePixel(pixel);
+        if (art) return <PixelIcon art={art} size={size} />;
+        return (
         <svg
             className="dsk-svg"
             viewBox="0 0 24 24"
@@ -19,15 +27,18 @@ const icon = (paths: React.ReactNode): React.FC<IconProps> => {
         >
             {paths}
         </svg>
-    );
+        );
+    };
     return Icon;
 };
 
 let instance = 0;
 
-const objectIcon = (drawing: (id: string) => React.ReactNode): React.FC<IconProps> => {
+const objectIcon = (drawing: (id: string) => React.ReactNode, pixel?: PixelArtId): React.FC<IconProps> => {
     const Icon: React.FC<IconProps> = ({ size = 24 }) => {
         const [id] = React.useState(() => `desktop-object-${++instance}`);
+        const art = usePixel(pixel);
+        if (art) return <PixelIcon art={art} size={size} />;
         return (
             <svg className="dsk-svg dsk-app-icon" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
                 <defs>
@@ -57,7 +68,7 @@ export const FolderIcon = objectIcon((id) => <>
     <path stroke="#c0cbd2" d="M17 17l14-1M17 21l14-1" />
     <path fill={`url(#${id}-gold)`} stroke="#b2812c" d="M4 20q0-2 3-2h34q3 0 2 3l-3 17q0 2-3 2H8q-3 0-3-3z" />
     <path stroke="#fff3b3" d="M7 21h32M8 37h28" />
-</>);
+</>, 'chest');
 
 export const BriefcaseIcon = objectIcon((id) => <>
     <path fill="#b9d7e7" stroke="#527589" strokeWidth="2" d="M17 15V9q0-3 3-3h9q3 0 3 3v6h-4V10h-7v5z" />
@@ -65,7 +76,7 @@ export const BriefcaseIcon = objectIcon((id) => <>
     <path fill="#3b7caa" stroke="#a9dcf1" d="M6 15h36v11q-17 7-36 0z" />
     <path stroke="#d8f1ff" d="M9 16h29M9 37h29" />
     <rect x="21" y="25" width="7" height="7" rx="1" fill={`url(#${id}-paper)`} stroke="#456b83" />
-</>);
+</>, 'table');
 
 export const PersonIcon = objectIcon((id) => <>
     <path fill={`url(#${id}-paper)`} stroke="#6b8c9f" d="M9 5l30 3-2 36-30-3z" />
@@ -73,7 +84,7 @@ export const PersonIcon = objectIcon((id) => <>
     <circle cx="24" cy="20" r="6" fill="#f7f9ea" stroke="#47795d" />
     <path fill="#eff4de" stroke="#47795d" d="M14 34q1-10 10-10t9 12z" />
     <path stroke="#fff9" d="M15 12l18 2" />
-</>);
+</>, 'tag');
 
 export const DocumentIcon = objectIcon((id) => <>
     <path fill={`url(#${id}-paper)`} stroke="#7e9aaf" d="M10 4h21l9 9v31H10z" />
@@ -81,7 +92,7 @@ export const DocumentIcon = objectIcon((id) => <>
     <rect x="15" y="18" width="19" height="5" fill={`url(#${id}-blue)`} stroke="#729cb4" />
     <path stroke="#829dae" strokeWidth="1.5" d="M15 28h19M15 32h19M15 36h14" />
     <path stroke="#fff" d="M12 7v34" />
-</>);
+</>, 'book');
 
 export const EnvelopeIcon = objectIcon((id) => <>
     <path fill={`url(#${id}-blue)`} stroke="#32638b" d="M11 5h28v28H11z" />
@@ -90,7 +101,7 @@ export const EnvelopeIcon = objectIcon((id) => <>
     <path fill="#d3e2e9" stroke="#90a9b8" d="M3 43l19-16 20 16z" />
     <path fill={`url(#${id}-paper)`} stroke="#90a9b8" d="M3 17l19 17 20-17z" />
     <path stroke="#fff" d="M5 19l17 15 18-15" />
-</>);
+</>, 'paper');
 
 /** Vinyl record in a sleeve with a note: Music. */
 export const MusicIcon = objectIcon((id) => <>
@@ -104,7 +115,7 @@ export const MusicIcon = objectIcon((id) => <>
     <path fill="#fff" stroke="#24506f" d="M12 33V18l9-2v13" />
     <ellipse cx="10" cy="33.5" rx="3.2" ry="2.4" fill="#fff" stroke="#24506f" />
     <ellipse cx="19" cy="29.5" rx="3.2" ry="2.4" fill="#fff" stroke="#24506f" />
-</>);
+</>, 'disc');
 
 /** Framed landscape picture: Wallpaper Studio. */
 export const WallpaperIcon = objectIcon((id) => <>
@@ -113,7 +124,7 @@ export const WallpaperIcon = objectIcon((id) => <>
     <circle cx="32" cy="19" r="3" fill="#fff6c7" stroke="#d9a63c" />
     <path fill={`url(#${id}-green)`} stroke="#3f7a52" d="M8 35l9-11 6 6 5-4 12 9z" />
     <path stroke="#fff" d="M6 11h36" />
-</>);
+</>, 'painting');
 
 /** Globe with a browser frame: About Me browser. */
 export const BrowserIcon = objectIcon((id) => <>
@@ -124,14 +135,14 @@ export const BrowserIcon = objectIcon((id) => <>
     <circle cx="18" cy="11.5" r="1.4" fill="#6fb35b" />
     <circle cx="24" cy="27.5" r="9.5" fill={`url(#${id}-blue)`} stroke="#2a5f88" />
     <path fill="none" stroke="#e9f8ff" d="M14.5 27.5h19M24 18q-6 9.5 0 19M24 18q6 9.5 0 19M16.5 22h15M16.5 33h15" />
-</>);
+</>, 'tag');
 
 export const ExplorerIcon = objectIcon((id) => <>
     <path fill={`url(#${id}-blue)`} stroke="#25629d" d="M4 12q0-3 3-3h11l3 4h20q3 0 3 3v19q0 3-3 3H7q-3 0-3-3z" />
     <path fill={`url(#${id}-paper)`} stroke="#8ca5b5" d="M9 16h30v18H9z" />
     <path fill={`url(#${id}-gold)`} stroke="#b2812c" d="M4 22q0-2 3-2h34q3 0 2 3l-3 16q0 2-3 2H8q-3 0-3-3z" />
     <path stroke="#fff3b3" d="M8 23h32" />
-</>);
+</>, 'map');
 
 export const TerminalIcon = objectIcon((id) => <>
     <rect x="4" y="7" width="40" height="34" rx="4" fill={`url(#${id}-blue)`} stroke="#25629d" />
@@ -139,7 +150,7 @@ export const TerminalIcon = objectIcon((id) => <>
     <path fill="none" stroke="#e8f3fa" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M13 20l7 5-7 5" />
     <path stroke="#8fd0f2" strokeWidth="2.4" strokeLinecap="round" d="M24 31h10" />
     <circle cx="10" cy="10.5" r="1.4" fill="#fff" /><circle cx="15" cy="10.5" r="1.4" fill="#fff" />
-</>);
+</>, 'command');
 
 export const SystemMonitorIcon = objectIcon((id) => <>
     <path d="M20 35h8l2 6h6v3H12v-3h6z" fill={`url(#${id}-paper)`} stroke="#607b90" />
@@ -147,19 +158,20 @@ export const SystemMonitorIcon = objectIcon((id) => <>
     <rect x="7" y="9" width="34" height="24" rx="1" fill="#101e22" stroke="#16303a" />
     <path d="M9 17h30M9 25h30M17 11v20m7-20v20m7-20v20" stroke="#345444" />
     <path d="M10 26h6l4-10 4 13 5-9h8" stroke="#a7f37e" strokeWidth="2.4" />
-</>);
+</>, 'clock');
 
 export const WeatherIcon = objectIcon((id) => <>
     <circle cx="17" cy="16" r="9" fill={`url(#${id}-gold)`} stroke="#c4882a" />
     <path d="M14 38a8 8 0 0 1 1.5-15.8A11 11 0 0 1 36 22a8 8 0 0 1 1 16z" fill={`url(#${id}-paper)`} stroke="#7d93a6" />
     <path d="M17 42l-1.5 3M25 42l-1.5 3M33 42l-1.5 3" stroke="#3f86c9" strokeWidth="2" strokeLinecap="round" />
-</>);
+</>, 'weather');
 
 export const InfoIcon = icon(
     <>
         <circle cx="12" cy="12" r="10" />
         <path d="M12 11v6M12 7v1" />
-    </>
+    </>,
+    'sign'
 );
 
 export const LinkIcon = icon(

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { MOUNT_Z, POSTERS, POSTER_FOLDER, PosterDef } from './PosterLayout';
+import { WALL_Z } from './SceneLayout';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // The print floats this far in front of the paper. It must be well above the
 // depth buffer's resolution at viewing distance, or the two surfaces z-fight
@@ -47,9 +49,19 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
     let seed = 23;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
+    const frameMaterial = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x151515).convertSRGBToLinear(),
+        roughness: 0.5,
+        metalness: 0,
+        envMapIntensity: 0.3,
+    });
+
     const mount = (def: PosterDef) => {
         const { width, height } = def.paper;
         const centreY = def.bottom + height / 2;
+        const frame = def.frame;
+        // A framed print lies flat, a few mm behind the moulding's front face
+        const mountZ = frame ? WALL_Z + frame.depth - 6 : MOUNT_Z;
 
         // This sheet's own lift: each bottom corner curls by a different amount
         const curlLeft = THREE.MathUtils.lerp(CURL.min, CURL.max, random());
@@ -57,6 +69,7 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
         const phase = random() * Math.PI * 2;
         const reach = CURL.reach * Math.min(width, height);
         const lift = (x: number, y: number) => {
+            if (frame) return 0;
             const corner = (cx: number, amount: number) => {
                 const t = Math.max(0, 1 - Math.hypot(x - cx, y + height / 2) / reach);
                 return amount * t * t * (3 - 2 * t);
@@ -79,7 +92,7 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
         paperFront.shadowSide = THREE.DoubleSide;
         const sheet = new THREE.Mesh(sheetGeometry, paperFront);
         sheet.name = `Poster ${def.id}: paper`;
-        sheet.position.set(def.x, centreY, MOUNT_Z);
+        sheet.position.set(def.x, centreY, mountZ);
         sheet.castShadow = true;
         sheet.receiveShadow = true;
         group.add(sheet);
@@ -91,8 +104,29 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
         back.receiveShadow = true;
         group.add(back);
 
+        if (frame) {
+            // Four mitred-looking bars: their lip overlaps the sheet's edge by 4 mm
+            const lip = 4;
+            const outerW = width + 2 * (frame.width - lip), outerH = height + 2 * (frame.width - lip);
+            const bars: [number, number, number, number][] = [
+                [outerW, frame.width, 0, (outerH - frame.width) / 2],
+                [outerW, frame.width, 0, -(outerH - frame.width) / 2],
+                [frame.width, outerH - 2 * frame.width, -(outerW - frame.width) / 2, 0],
+                [frame.width, outerH - 2 * frame.width, (outerW - frame.width) / 2, 0],
+            ];
+            // One mesh (one draw, one shadow draw) for the four bars
+            const pieces = bars.map(([w, h, x, y]) => new THREE.BoxGeometry(w, h, frame.depth).translate(x, y, 0));
+            const moulding = new THREE.Mesh(mergeGeometries(pieces), frameMaterial);
+            pieces.forEach(piece => piece.dispose());
+            moulding.name = `Poster ${def.id}: frame`;
+            moulding.position.set(def.x, centreY, WALL_Z + frame.depth / 2);
+            moulding.castShadow = true;
+            moulding.receiveShadow = true;
+            group.add(moulding);
+        }
+
         // Brass thumbtacks through the two top corners
-        for (const sx of [-1, 1]) {
+        for (const sx of frame ? [] : [-1, 1]) {
             const x = sx * (width / 2 - 9);
             const y = height / 2 - 9;
             const tack = new THREE.Mesh(tackGeometry, brass);
@@ -126,7 +160,7 @@ export default function createWallPosters(maxAnisotropy = 4, preloaded?: { [name
                 })
             );
             print.name = `Poster ${def.id}: print`;
-            print.position.set(def.x, centreY, MOUNT_Z + PRINT_LIFT);
+            print.position.set(def.x, centreY, mountZ + PRINT_LIFT);
             // Receives the window light and its shadows like the wall around it.
             // It does not cast: the sheet 0.6 mm behind already does.
             print.receiveShadow = true;

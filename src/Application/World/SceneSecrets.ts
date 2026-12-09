@@ -65,7 +65,7 @@ type Poster = {
     hovered: boolean;
     glow: ReturnType<typeof createPosterGlow> | null;
 };
-type Prop = 'mug' | 'lamp' | 'camera' | 'cube' | 'porsche';
+type Prop = 'mug' | 'lamp' | 'camera' | 'cube' | 'porsche' | 'notepad';
 type Target = Poster | Prop;
 const LAMP_DOUBLE_CLICK = 260; // ms to wait for a second click before toggling
 
@@ -164,6 +164,7 @@ export default class SceneSecrets {
             if (p === world.lamp?.group) return 'lamp';
             if (p === world.porsche?.model) return 'porsche';
             if (lowerReady && p.name === 'DigitalCamera' && world.gallery?.hasPhotos) return 'camera';
+            if (lowerReady && p.name === 'Notepad' && !world.notepad?.flying) return 'notepad';
         }
         return null;
     }
@@ -237,6 +238,7 @@ export default class SceneSecrets {
     private staticBoxes = new Map<THREE.Object3D, THREE.Box3>();
     private liveBox = new THREE.Box3();
     private digitalCamera: THREE.Object3D | null = null;
+    private notepadModel: THREE.Object3D | null = null;
 
     /** Cheap pre-test: does the ray pass anything that could answer it? */
     private nearSomething(): boolean {
@@ -260,6 +262,10 @@ export default class SceneSecrets {
         if (drawer?.lowerOpen && world.gallery?.hasPhotos) {
             this.digitalCamera ??= this.application.scene.getObjectByName('DigitalCamera') || null;
             if (this.digitalCamera) live.push(this.digitalCamera);
+        }
+        if (drawer?.lowerOpen) {
+            this.notepadModel ??= this.application.scene.getObjectByName('Notepad') || null;
+            if (this.notepadModel) live.push(this.notepadModel);
         }
         for (const object of live) if (ray.intersectsBox(this.liveBox.setFromObject(object))) return true;
         return !!world.cables && !prefersReducedMotion() && !!world.cables.pick(ray);
@@ -341,7 +347,13 @@ export default class SceneSecrets {
         if (performance.now() - this.touchDouble < 600) return;
         const found = this.hit(event, true);
         if (found === 'porsche' || found === 'mug' || found === 'lamp') this.double(found, event);
+        else if (found === 'notepad') this.paperPlane(event);
     };
+
+    /** The notepad's double-click: its top page folds into a dart and flies out. */
+    private paperPlane(input?: Event) {
+        if (this.application.world.notepad?.fly(input)) this.setHover(null);
+    }
 
     /** The double-click actions: headlights, a drink, a spin. */
     private double(found: 'porsche' | 'mug' | 'lamp', input?: Event) {
@@ -355,7 +367,14 @@ export default class SceneSecrets {
             window.clearTimeout(this.mugTimer);
             this.mugTimer = undefined;
             const mug = this.application.world.mug;
-            if (mug?.drink() === 'brew') UIEventBus.dispatch('sceneSound', { cue: 'brew', input });
+            const result = mug?.drink();
+            if (result === 'brew') UIEventBus.dispatch('sceneSound', { cue: 'brew', input });
+            // With the laptop in its Minecraft theme, the mug is a potion: a sip
+            // is a swig, with the drinking sound and a swirl of potion-pink steam
+            else if (result === 'sip' && this.minecraft()) {
+                mug?.steam.potionPuff();
+                UIEventBus.dispatch('sceneSound', { cue: 'drink', input });
+            }
             return;
         }
         // The two clicks were a spin, not an off-and-on
@@ -369,11 +388,25 @@ export default class SceneSecrets {
         const { id, input } = ((event as CustomEvent).detail || {}) as { id?: string; input?: Event };
         if (!this.ready || this.inLaptop || !id) return;
         const world = this.application.world;
-        if (id === 'mug') { world.mug?.steam.puff(); if (this.minecraft()) UIEventBus.dispatch('sceneSound', { cue: 'drink', input }); return; }
+        if (id === 'mug') { world.mug?.steam.puff(); return; }
         if (id === 'lamp') { world.lamp?.toggle(); UIEventBus.dispatch('sceneSound', { cue: 'tap', input }); return; }
         if (id === 'mug-drink') { this.double('mug', input); return; }
         if (id === 'lamp-spin') { this.double('lamp', input); return; }
         if (id === 'porsche') { this.double('porsche', input); return; }
+        if (id === 'notepad') {
+            // Opens the lower drawer first if needed, then sends the page off
+            const drawer = world.deskAndChair?.drawer;
+            if (drawer && !(drawer.lowerOpen && drawer.lowerProgress === 1)) {
+                drawer.setLowerOpen(true, input);
+                const started = performance.now();
+                const wait = () => {
+                    if (drawer.lowerOpen && drawer.lowerProgress === 1) { window.setTimeout(() => this.paperPlane(input), 350); return; }
+                    if (performance.now() - started < 8000) requestAnimationFrame(wait);
+                };
+                requestAnimationFrame(wait);
+            } else this.paperPlane(input);
+            return;
+        }
         const poster = this.posters.find(p => p.id === id);
         if (poster) this.press(poster, input);
     };
@@ -395,6 +428,11 @@ export default class SceneSecrets {
                 this.double(found, event);
                 return;
             }
+            if (again && found === 'notepad') {
+                this.touchDouble = now;
+                this.paperPlane(event);
+                return;
+            }
         }
         if (found === 'mug') {
             // Wait a moment: a second click makes it a drink instead
@@ -403,8 +441,6 @@ export default class SceneSecrets {
             this.mugTimer = window.setTimeout(() => {
                 this.mugTimer = undefined;
                 world.mug?.steam.puff();
-                // With the laptop in its Minecraft theme, the mug is a potion
-                if (this.minecraft()) UIEventBus.dispatch('sceneSound', { cue: 'drink', input: event });
             }, wait);
         } else if (found === 'lamp') {
             if (event.detail > 1) return;
@@ -422,8 +458,8 @@ export default class SceneSecrets {
             const cube = this.lastCube;
             if (cube) world.inspector?.swap(() => world.cubes?.pick(cube));
             this.setHover(null);
-        } else if (found === 'porsche') {
-            // Its own thing is the double-click
+        } else if (found === 'porsche' || found === 'notepad') {
+            // Their own thing is the double-click
         } else {
             this.press(found, event);
         }
@@ -440,7 +476,10 @@ export default class SceneSecrets {
             world.seasons?.toggle(found.id);
             UIEventBus.dispatch('sceneSound', { cue: 'tap', input });
         } else if (found.id === 'gos-game') {
-            if (world.leaves?.gust()) UIEventBus.dispatch('sceneSound', { cue: 'wind', input });
+            if (world.leaves?.gust()) {
+                world.curtain?.gust();
+                UIEventBus.dispatch('sceneSound', { cue: 'wind', input });
+            }
         } else {
             UIEventBus.dispatch('sceneSound', { cue: 'typewriter', input });
             window.setTimeout(() => showSceneToast('Your progress has been saved.'), 780);

@@ -521,3 +521,8 @@ body.scene-inspecting #drawer-controls, body.scene-inspecting .scene-utilities, 
     .loader { transition: opacity .2s linear; }
     .loader.is-leaving .loader-box { transform: none; }
 }
+
+/* ---- The room is a scene, not a document: double-clicking a prop must never
+   select (and highlight) the name plate or other overlay text ---------------- */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }

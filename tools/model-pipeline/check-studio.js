@@ -91,7 +91,9 @@ for (const def of POSTERS) {
     assert(sheet && sheet.position.x === def.x && sheet.position.y === def.bottom + def.paper.height/2, 'authored poster layout changed');
 }
 posterGroup.children.forEach(p => {
-    assert(p.position.z > WALL_Z && p.position.z < WALL_Z + 5, 'poster floats away from studio display plane');
+    // A framed print stands off the wall by its moulding's depth; pinned ones sit within 5 mm
+    const framed = POSTERS.find(def => def.frame && p.name.startsWith(`Poster ${def.id}:`));
+    assert(p.position.z > WALL_Z && p.position.z < WALL_Z + (framed ? framed.frame.depth : 5), 'poster floats away from studio display plane');
     if (p.name.endsWith(': print')) assert(p.material.polygonOffset && p.material.polygonOffsetUnits < 0, 'thin poster print risks z-fighting at studio distances');
 });
 const inertHits = []; sweep.raycast(new THREE.Raycaster(), inertHits); assert.equal(inertHits.length, 0, 'scenery must not intercept object interactions');

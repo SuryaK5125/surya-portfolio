@@ -26,6 +26,7 @@ import DrawerCubes from './DrawerCubes';
 import PlantSway from './PlantSway';
 import PosterNiche from './PosterNiche';
 import Weather from './Weather';
+import Curtain from './Curtain';
 import { createFloorPlants } from './FloorPlants';
 
 export default class World {
@@ -59,6 +60,7 @@ export default class World {
     plants: PlantSway;
     niche: PosterNiche;
     weather: Weather;
+    curtain: Curtain;
 
     constructor() {
         this.application = new Application();
@@ -67,6 +69,7 @@ export default class World {
         // Wait for resources
         this.resources.on('ready', () => {
             this.lighting = new Lighting();
+            this.curtain = new Curtain(this.lighting.window);
             this.stage = new Stage();
             this.deskAndChair = new DeskAndChair();
             this.speakers = new Speakers();
@@ -108,10 +111,11 @@ export default class World {
     }
 
     update() {
-        if (this.deskAndChair) this.deskAndChair.drawer.update();
+        if (this.deskAndChair) { this.deskAndChair.drawer.update(); this.deskAndChair.swivel(); }
         // Weather first: the lighting reads it
         if (this.weather) this.weather.update();
         if (this.lighting) this.lighting.update();
+        if (this.curtain) this.curtain.update();
         if (this.monitorScreen) this.monitorScreen.update();
         if (this.dust) this.dust.update();
         if (this.mug) this.mug.update();
@@ -119,6 +123,7 @@ export default class World {
         if (this.hotspots) this.hotspots.update();
         if (this.secrets) this.secrets.update();
         if (this.leaves) this.leaves.update();
+        if (this.notepad) this.notepad.update();
         if (this.cables) this.cables.update();
         if (this.seasons) this.seasons.update();
         if (this.inspector) this.inspector.update();

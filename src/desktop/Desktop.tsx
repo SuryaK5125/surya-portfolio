@@ -15,6 +15,29 @@ import { useKonami } from './hooks/useKonami';
 import { useIconDrag } from './hooks/useIconDrag';
 import ThemeDiscovery from './components/ThemeDiscovery';
 import { safeUrl } from './util';
+import { PixelIcon, PixelArtId } from './pixelIcons';
+
+type Toast = { text: string; title?: string; art?: PixelArtId };
+
+/**
+ * Minecraft theme: the first time each app is opened is an advancement (a
+ * toast and an experience pickup), and the XP bar over the taskbar fills
+ * one step per app. Session only. Original titles.
+ */
+const ADVANCEMENTS: Record<AppId, { title: string; art: PixelArtId }> = {
+    explorer: { title: 'Cartographer', art: 'map' },
+    terminal: { title: "I'm In", art: 'command' },
+    'system-monitor': { title: 'Behind the Scenes', art: 'clock' },
+    projects: { title: 'Show Me What You Built', art: 'chest' },
+    experience: { title: 'Time Well Spent', art: 'table' },
+    about: { title: 'Nice to Meet You', art: 'tag' },
+    resume: { title: 'Paper Trail', art: 'book' },
+    contact: { title: 'Say Hello', art: 'paper' },
+    music: { title: 'Now Playing', art: 'disc' },
+    wallpapers: { title: 'Interior Decorator', art: 'painting' },
+    weather: { title: 'Under the Weather', art: 'weather' },
+    credits: { title: 'Thank You', art: 'sign' },
+};
 
 const MARGIN = 8;
 const CASCADE = { x: 168, y: 28, step: 30, count: 6 };
@@ -29,7 +52,11 @@ const Desktop: React.FC = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [wallpaperId, setWallpaper] = useWallpaper();
     const [theme, toggleTheme] = useTheme();
-    const [toast, setToast] = useState<string | null>(null);
+    const [toast, setToast] = useState<Toast | null>(null);
+    const earned = useRef(new Set<AppId>());
+    const [xp, setXp] = useState(0);
+    const themeRef = useRef(theme);
+    themeRef.current = theme;
     const zCounter = useRef(0);
 
     // Konami code toggles the Minecraft-inspired theme
@@ -37,7 +64,9 @@ const Desktop: React.FC = () => {
     const changeTheme = () => {
         setHintVisible(false);
         const next = toggleTheme();
-        setToast(next === 'minecraft' ? 'Minecraft theme on.' : 'Back to Aero.');
+        setToast(next === 'minecraft'
+            ? { title: 'Advancement made!', text: 'Minecraft theme on', art: 'table' }
+            : { text: 'Back to Aero.' });
         // An experience pickup when the theme comes on (not when it goes off)
         if (next === 'minecraft') requestSound('xp');
     };
@@ -78,6 +107,12 @@ const Desktop: React.FC = () => {
     const openApp = useCallback(
         (id: AppId) => {
             setMenuOpen(false);
+            if (themeRef.current === 'minecraft' && !earned.current.has(id)) {
+                earned.current.add(id);
+                setXp(earned.current.size);
+                setToast({ title: 'Advancement made!', text: ADVANCEMENTS[id].title, art: ADVANCEMENTS[id].art });
+                requestSound('xp');
+            }
             setWindows((current) => {
                 const z = nextZ();
                 if (current.some((w) => w.id === id)) {
@@ -236,8 +271,19 @@ const Desktop: React.FC = () => {
                 </main>
 
                 {toast && (
-                    <div className="dsk-toast" role="status" aria-live="polite">
-                        {toast}
+                    <div className={`dsk-toast${toast.title ? ' is-advancement' : ''}`} role="status" aria-live="polite">
+                        {toast.art && theme === 'minecraft' && <PixelIcon art={toast.art} size={32} />}
+                        <span className="dsk-toast-text">
+                            {toast.title && <strong>{toast.title}</strong>}
+                            {toast.text}
+                        </span>
+                    </div>
+                )}
+
+                {theme === 'minecraft' && !compact && (
+                    <div className="mc-xp" aria-hidden="true">
+                        {xp > 0 && <span className="mc-xp-level">{xp}</span>}
+                        <span className="mc-xp-bar"><span style={{ transform: `scaleX(${xp / APPS.length})` }} /></span>
                     </div>
                 )}
 

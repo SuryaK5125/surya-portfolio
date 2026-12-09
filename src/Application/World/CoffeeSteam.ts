@@ -14,6 +14,10 @@ import { prefersReducedMotion } from '../Utils/motion';
  */
 
 const PANE_COUNT = paneRects().length;
+const WHITE = new THREE.Color(0xffffff);
+// A healing-potion swirl (Minecraft theme only), lit and in shade
+const POTION = new THREE.Color(0xff5fd2);
+const POTION_SHADE = new THREE.Color(0x9b4fa6);
 const WIDTH = 120; // mm
 const HEIGHT = 250;
 
@@ -124,6 +128,7 @@ export default class CoffeeSteam {
     private origin: THREE.Vector3;
     /** Seconds when the mug was clicked (a quick puff), or -1. */
     private puffedAt = -1;
+    private potion = false;
 
     constructor(origin: THREE.Vector3, radius: number) {
         this.application = new Application();
@@ -183,6 +188,13 @@ export default class CoffeeSteam {
     /** Easter egg: clicking the mug sends up a quick puff of steam. */
     puff() {
         this.puffedAt = this.application.time.elapsed / 1000;
+        this.potion = false;
+    }
+
+    /** In the laptop's Minecraft theme a sip is a potion: the puff swirls potion-pink. */
+    potionPuff() {
+        this.puff();
+        this.potion = true;
     }
 
     /** 0..1: the quick puff after a click on the mug. */
@@ -205,6 +217,7 @@ export default class CoffeeSteam {
         const time = still ? 37 : 37 + this.application.time.elapsed / 1000;
         const toCamera = Math.atan2(camera.position.x - this.origin.x, camera.position.z - this.origin.z);
         const sunColour = lighting.key.color;
+        const potion = this.potion ? Math.min(1, boost * 1.25) : 0;
         for (const sheet of this.sheets) {
             sheet.visible = this.strength > 0.01;
             // Turn to face the camera about the vertical axis only
@@ -214,10 +227,13 @@ export default class CoffeeSteam {
             const uniforms = (sheet.material as THREE.ShaderMaterial).uniforms;
             uniforms.uTime.value = time;
             uniforms.uBoost.value = boost;
-            uniforms.uOpacity.value = (sheet.userData.baseOpacity ??= uniforms.uOpacity.value) * this.strength;
+            // A potion swirl is thicker than steam, so its colour reads
+            uniforms.uOpacity.value = (sheet.userData.baseOpacity ??= uniforms.uOpacity.value) * this.strength * (1 + 1.6 * potion);
             uniforms.uSunStrength.value = lighting.sunStrength;
             (uniforms.uSun.value as THREE.Vector3).copy(lighting.key.position);
-            (uniforms.uSunColour.value as THREE.Color).copy(sunColour).lerp(new THREE.Color(0xffffff), 0.45);
+            (uniforms.uSunColour.value as THREE.Color).copy(sunColour).lerp(WHITE, 0.45).lerp(POTION, potion * 0.85);
+            const shade = (sheet.userData.baseShade ??= (uniforms.uShadeColour.value as THREE.Color).clone()) as THREE.Color;
+            (uniforms.uShadeColour.value as THREE.Color).copy(shade).lerp(POTION_SHADE, potion * 0.85);
         }
     }
 }

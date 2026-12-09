@@ -63,6 +63,7 @@ const SceneHelp: React.FC<{ available: boolean }> = ({ available }) => {
                     <li>Click the <b>moon lamp</b>; double-click it too. <Try id="lamp" label="Switch" close={close} /> <Try id="lamp-spin" label="Spin" close={close} /></li>
                     <li>Open the top drawer and tap the timer&rsquo;s round pads.</li>
                     <li>In the top drawer, pick up the <b>2x2</b> or <b>3x3</b>. <Try focus="drawer" label="Open" close={close} /></li>
+                    <li>Open the lower drawer and double-click the <b>notepad</b>. <Try id="notepad" label="Fold" close={close} /></li>
                     {photos.length > 0 && <li>Open the lower drawer and pick up the <b>camera</b>. <Try focus="lower-drawer" label="Open" close={close} /></li>}
                 </ul>
             </details>
