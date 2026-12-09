@@ -24,6 +24,8 @@ export default class Renderer {
     /** Nothing left to lower. */
     private qualityFloor = false;
     private warmingUp = true;
+    /** Hidden objects' textures are uploading: those frames are not judged. */
+    private preparing = false;
     private monitorSample?: { at: number; frame: number };
     private shaders: 'waiting' | 'compiling' | 'ready' = 'waiting';
 
@@ -43,6 +45,49 @@ export default class Renderer {
         this.camera = this.application.camera;
 
         this.setInstance();
+        // Drawer props, notepad pages and gallery photos arrive after the first
+        // frame and stay hidden until opened. Without this, their shaders and
+        // textures were prepared on the first click: a 0.3-1.1 s freeze.
+        // The timeout lets the world attach them first.
+        this.application.resources.on('backgroundReady', () => window.setTimeout(() => this.prepareHidden(), 0));
+    }
+
+    /** Compiles shaders and uploads textures for everything in the scene, hidden objects included. */
+    private prepareHidden() {
+        if (!this.shadersReady) {
+            // The first compile covers them; try again once it is done
+            window.setTimeout(() => this.prepareHidden(), 500);
+            return;
+        }
+        const textures = new Set<THREE.Texture>();
+        this.scene.traverse((object) => {
+            const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+            if (!material) return;
+            for (const entry of Array.isArray(material) ? material : [material]) {
+                for (const value of Object.values(entry)) if ((value as THREE.Texture)?.isTexture) textures.add(value as THREE.Texture);
+            }
+        });
+        // Neither the compile nor the uploads count against the quality
+        // ladder; once both are done the next full window settles, like the first
+        this.preparing = true;
+        let pending = 2;
+        const done = () => {
+            if (--pending) return;
+            this.preparing = false;
+            this.warmingUp = true;
+        };
+        this.instance.compileAsync(this.scene, this.camera.instance).then(done, done);
+        // A driver that never reports the compile done must not switch the ladder off for good
+        window.setTimeout(() => { if (this.preparing) { pending = 1; done(); } }, 20000);
+        // One texture upload per frame, so no single frame carries all of them
+        const queue = [...textures].filter(texture => !(texture as THREE.CubeTexture).isCubeTexture);
+        const next = () => {
+            const texture = queue.shift();
+            if (!texture) { done(); return; }
+            this.instance.initTexture(texture);
+            requestAnimationFrame(next);
+        };
+        requestAnimationFrame(next);
     }
 
     setInstance() {
@@ -101,6 +146,11 @@ export default class Renderer {
         const delta = now - this.lastFrame;
         this.lastFrame = now;
         if (this.qualityFloor || delta <= 0 || delta > 250) return;
+        if (this.preparing) {
+            this.sampleFrames = 0;
+            this.sampleTotal = 0;
+            return;
+        }
         this.sampleTotal += delta;
         if (++this.sampleFrames < QUALITY_SAMPLE_FRAMES) return;
         // The first window covers shader compiles and texture uploads: not representative

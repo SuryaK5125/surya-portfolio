@@ -518,3 +518,123 @@ export function rainLoop(context: BaseAudioContext, output: AudioNode): SoundVoi
         },
     };
 }
+
+/**
+ * The room's own quiet sound, made here rather than recorded: a low hum of
+ * a building at rest, a faint hiss of air at the window, and now and then a
+ * bird some way off outside. Very soft; it sits under every other cue.
+ * `setBirds(false)` lets the rain take over the outside.
+ */
+export function roomTone(context: BaseAudioContext, output: AudioNode): SoundVoice & { setBirds: (on: boolean) => void } {
+    const now = context.currentTime;
+    const length = Math.ceil(context.sampleRate * 4.3);
+    const bed = context.createBuffer(1, length, context.sampleRate);
+    const samples = bed.getChannelData(0);
+    let seed = 4093;
+    let brown = 0;
+    for (let i = 0; i < length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const white = (seed / 4294967296) * 2 - 1;
+        brown = (brown + white * 0.03) * 0.997;
+        samples[i] = white * 0.35 + brown * 3;
+    }
+    // A slow fade in, so the room arrives rather than switches on
+    const level = context.createGain();
+    level.gain.setValueAtTime(0.0001, now);
+    level.gain.exponentialRampToValueAtTime(1, now + 3.5);
+    level.connect(output);
+    const nodes: AudioNode[] = [level];
+    const sources: (AudioBufferSourceNode | OscillatorNode)[] = [];
+    const layer = (rate: number, type: BiquadFilterType, frequency: number, q: number, gain: number) => {
+        const source = context.createBufferSource();
+        source.buffer = bed;
+        source.loop = true;
+        source.playbackRate.value = rate;
+        const filter = context.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.value = frequency;
+        filter.Q.value = q;
+        const g = context.createGain();
+        g.gain.value = gain;
+        source.connect(filter); filter.connect(g); g.connect(level);
+        source.start(now, Math.random() * 4);
+        nodes.push(filter, g); sources.push(source);
+        return g;
+    };
+    layer(0.9, 'lowpass', 170, 0.6, 0.012); // the building's low hum
+    const air = layer(1.07, 'bandpass', 950, 0.35, 0.006); // air at the window
+    // The air rises and falls over half a minute, as a draught does
+    const sway = context.createOscillator();
+    sway.frequency.value = 0.035;
+    const depth = context.createGain();
+    depth.gain.value = 0.003;
+    sway.connect(depth); depth.connect(air.gain);
+    sway.start(now);
+    nodes.push(depth); sources.push(sway);
+
+    // Distant birds: a short phrase of chirps every so often, off to one side
+    const outside = context.createBiquadFilter();
+    outside.type = 'lowpass';
+    outside.frequency.value = 5200;
+    outside.connect(level);
+    nodes.push(outside);
+    let birds = true;
+    let alive = true;
+    const chirp = (at: number, pitch: number, length: number, gain: number, pan: number) => {
+        const osc = context.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch * 0.82, at);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.18, at + length * 0.45);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.9, at + length);
+        const g = context.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        let tail: AudioNode = g;
+        osc.connect(g);
+        if (typeof (context as AudioContext).createStereoPanner === 'function') {
+            const panner = (context as AudioContext).createStereoPanner();
+            panner.pan.value = pan;
+            g.connect(panner);
+            tail = panner;
+        }
+        tail.connect(outside);
+        osc.start(at);
+        osc.stop(at + length + 0.02);
+        osc.onended = () => { osc.disconnect(); g.disconnect(); if (tail !== g) tail.disconnect(); };
+    };
+    const phrase = () => {
+        if (!alive) return;
+        if (birds) {
+            const at = context.currentTime + 0.05;
+            const pitch = 2600 + Math.random() * 1500;
+            const pan = (Math.random() * 2 - 1) * 0.7;
+            const gain = 0.006 + Math.random() * 0.008;
+            const count = 2 + Math.floor(Math.random() * 4);
+            let t = at;
+            for (let i = 0; i < count; i++) {
+                const length = 0.06 + Math.random() * 0.09;
+                chirp(t, pitch * (1 + (Math.random() - 0.5) * 0.12), length, gain * (0.7 + Math.random() * 0.3), pan);
+                t += length + 0.05 + Math.random() * 0.12;
+            }
+        }
+        timer = window.setTimeout(phrase, 7000 + Math.random() * 14000);
+    };
+    let timer = window.setTimeout(phrase, 4000 + Math.random() * 4000);
+    return {
+        setBirds: (on: boolean) => { birds = on; },
+        stop: () => {
+            if (!alive) return;
+            alive = false;
+            window.clearTimeout(timer);
+            const at = context.currentTime;
+            level.gain.cancelScheduledValues(at);
+            level.gain.setValueAtTime(Math.max(0.0001, level.gain.value), at);
+            level.gain.exponentialRampToValueAtTime(0.0001, at + 0.8);
+            window.setTimeout(() => {
+                sources.forEach(source => { try { source.stop(); } catch (_) { /* ended */ } source.disconnect(); });
+                nodes.forEach(node => node.disconnect());
+            }, 900);
+        },
+    };
+}

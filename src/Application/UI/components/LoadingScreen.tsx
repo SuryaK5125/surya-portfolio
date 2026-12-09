@@ -51,7 +51,7 @@ const LoadingScreen: React.FC = () => {
         if (ui) ui.style.pointerEvents = 'none';
         // The camera's opening move starts underneath the fade.
         eventBus.dispatch('loadingScreenDone', { skipIntro: new Application().resources.criticalFromCache() });
-        window.setTimeout(() => setStage('gone'), prefersReducedMotion() ? 200 : 600);
+        window.setTimeout(() => setStage('gone'), prefersReducedMotion() ? 250 : 1250);
     };
 
     useEffect(() => {

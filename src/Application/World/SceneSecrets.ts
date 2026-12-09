@@ -5,6 +5,8 @@ import { showSceneToast } from '../UI/SceneToast';
 import { prefersReducedMotion } from '../Utils/motion';
 import Seasons from './Seasons';
 import { GLOBE_LAYER } from './MoonLamp';
+import { createPosterGlow } from './PosterGlow';
+import { CAMERA } from './SceneLayout';
 
 /**
  * Small things in the room, listed (behind a spoiler toggle) in the scene's
@@ -30,6 +32,9 @@ import { GLOBE_LAYER } from './MoonLamp';
  *   (a `sceneSecret` event, handled in onSecret); a quick second tap counts
  *   as a double-click on touch screens.
  *
+ * - When the room opens, the six posters glow round their edges for about
+ *   three seconds, left to right, so visitors see that they can be clicked.
+ *
  * Pointer work, at most every 80 ms: a cheap test of the ray against the
  * prints, the mug, the niche, the cables and the props' bounding boxes; the
  * full-scene occlusion raycast runs only when one of them is under the
@@ -43,6 +48,11 @@ const EASE = 10; // per second
 const SHIP_HOVER = 2.5; // seconds resting on the poster
 const SHIP_COOLDOWN = 12; // seconds
 const OCCLUSION_INTERVAL = 80; // ms
+// The opening glow: each poster in turn, a short fade in, a hold and a fade out
+const INTRO_GLOW = { delay: 0.35, stagger: 0.12, fadeIn: 0.5, length: 3, fadeOut: 0.9 };
+// Props warm up a little under the pointer, so they read as clickable
+const PROP_GLOW = { colour: new THREE.Color(0xffcf98).convertSRGBToLinear(), intensity: 0.035 };
+type PropGlow = { materials: THREE.MeshStandardMaterial[]; level: number };
 
 type PosterId = 'resident-evil-4' | 'star-destroyer' | 'gos-game' | 'blue-orchid' | 'tsubaki' | 'porsche-911';
 type Poster = {
@@ -53,6 +63,7 @@ type Poster = {
     centre: THREE.Vector3;
     level: number;
     hovered: boolean;
+    glow: ReturnType<typeof createPosterGlow> | null;
 };
 type Prop = 'mug' | 'lamp' | 'camera' | 'cube' | 'porsche';
 type Target = Poster | Prop;
@@ -78,6 +89,11 @@ export default class SceneSecrets {
     private lastCube: THREE.Object3D | null = null;
     private lastTap: { target: Target | null; at: number } = { target: null, at: 0 };
     private touchDouble = -Infinity;
+    /** Seconds since the opening glow started; null before it, and once it is over. */
+    private glowClock: number | null = null;
+    private glowDone = false;
+    private hoveredProp: Prop | null = null;
+    private propGlows = new Map<Prop, PropGlow>();
 
     constructor() {
         this.application = new Application();
@@ -98,7 +114,17 @@ export default class SceneSecrets {
             sheet.parent?.children.forEach(child => {
                 if (child.name.startsWith(`Poster ${id}:`)) parts.push({ mesh: child, position: child.position.clone(), scale: child.scale.clone() });
             });
-            this.posters.push({ id, print, material, parts, centre: sheet.position.clone(), level: 0, hovered: false });
+            // Its opening glow sits between the wall and the sheet and moves with it
+            const size = (sheet as THREE.Mesh).geometry as THREE.PlaneGeometry;
+            let glow: Poster['glow'] = null;
+            if (size.parameters?.width && sheet.parent) {
+                glow = createPosterGlow(size.parameters.width, size.parameters.height);
+                glow.mesh.name = `Poster ${id}: glow`;
+                glow.mesh.position.copy(sheet.position).setZ(sheet.position.z - 1);
+                sheet.parent.add(glow.mesh);
+                parts.push({ mesh: glow.mesh, position: glow.mesh.position.clone(), scale: glow.mesh.scale.clone() });
+            }
+            this.posters.push({ id, print, material, parts, centre: sheet.position.clone(), level: 0, hovered: false, glow });
         }
 
         const mug = scene.getObjectByName('CoffeeMug');
@@ -113,6 +139,9 @@ export default class SceneSecrets {
 
         // Everywhere except inside the laptop (the pointer belongs to its desktop)
         UIEventBus.on('introDone', () => { this.ready = true; });
+        // Starts as the camera settles, so the glow is seen from the desk view
+        UIEventBus.on('introStart', () => this.startGlow(1.6));
+        UIEventBus.on('introDone', () => this.startGlow(0));
         UIEventBus.on('enterMonitor', () => { this.inLaptop = true; this.setHover(null); });
         UIEventBus.on('leftMonitor', () => { this.inLaptop = false; });
 
@@ -236,8 +265,40 @@ export default class SceneSecrets {
         return !!world.cables && !prefersReducedMotion() && !!world.cables.pick(ray);
     }
 
+    /** The lit materials of a desk prop (its own glows and lamps left alone), gathered on first hover. */
+    private propGlow(prop: Prop): PropGlow | null {
+        const known = this.propGlows.get(prop);
+        if (known) return known;
+        const world = this.application.world;
+        const root = prop === 'mug' ? this.application.scene.getObjectByName('CoffeeMug')
+            : prop === 'lamp' ? world.lamp?.group
+            : prop === 'porsche' ? world.porsche?.model
+            : null;
+        if (!root) return null;
+        const materials: PropGlow['materials'] = [];
+        const seen = new Set<THREE.Material>();
+        root.traverse((object) => {
+            const material = (object as THREE.Mesh).material;
+            for (const entry of Array.isArray(material) ? material : material ? [material] : []) {
+                const standard = entry as THREE.MeshStandardMaterial;
+                if (seen.has(entry) || !standard.isMeshStandardMaterial) continue;
+                seen.add(entry);
+                // Headlights, the moon's face and the like keep their own light
+                if (standard.emissiveMap || standard.emissive.getHex() !== 0) continue;
+                standard.emissive.copy(PROP_GLOW.colour);
+                materials.push(standard);
+                standard.emissiveIntensity = 0;
+            }
+        });
+        const glow = { materials, level: 0 };
+        this.propGlows.set(prop, glow);
+        return glow;
+    }
+
     private setHover(found: Target | null) {
         for (const p of this.posters) p.hovered = p === found;
+        this.hoveredProp = typeof found === 'string' && found !== 'camera' && found !== 'cube' ? found : null;
+        if (this.hoveredProp) this.propGlow(this.hoveredProp);
         if (!found || typeof found === 'string' || found.id !== 'star-destroyer') this.hoverSeconds = 0;
         // A hand over the secrets; only ever undo a cursor set here
         if (found && !this.ownsCursor) {
@@ -386,11 +447,62 @@ export default class SceneSecrets {
         }
     }
 
+    /** Starts the opening glow `lead` seconds before the camera lands (once per visit). */
+    private startGlow(lead: number) {
+        if (this.glowDone) return;
+        if (lead) {
+            if (this.glowClock === null) this.glowClock = -(CAMERA.intro.duration / 1000 - lead);
+        } else if (this.glowClock === null || this.glowClock < 0) {
+            // Landed (or skipped the flight): start now if it hasn't yet
+            this.glowClock = 0;
+        }
+    }
+
+    private updateGlow(dt: number, still: boolean) {
+        if (this.glowClock === null) return;
+        this.glowClock += dt;
+        const order = [...this.posters].sort((a, b) => a.centre.x - b.centre.x);
+        const { delay, stagger, fadeIn, length, fadeOut } = INTRO_GLOW;
+        let running = false;
+        order.forEach((poster, i) => {
+            if (!poster.glow) return;
+            const t = (this.glowClock as number) - delay - (still ? 0 : i * stagger);
+            if (t < length) running = true;
+            const rise = THREE.MathUtils.smoothstep(t, 0, fadeIn);
+            const fall = 1 - THREE.MathUtils.smoothstep(t, length - fadeOut, length);
+            // A slow breath while it holds
+            const breath = still ? 1 : 0.82 + 0.18 * Math.cos(Math.max(0, t - fadeIn) * 3.2);
+            // A hovered poster has its own light; the glow steps aside
+            // The rolled-up 911 has its own light in the niche
+            const rolled = poster.id === 'porsche-911' && this.application.world.niche?.open;
+            poster.glow.level = t <= 0 || rolled ? 0 : rise * fall * breath * (1 - poster.level);
+        });
+        if (!running) {
+            this.glowClock = null;
+            this.glowDone = true;
+            for (const poster of this.posters) {
+                if (!poster.glow) continue;
+                const glowMesh = poster.glow.mesh;
+                poster.parts = poster.parts.filter(part => part.mesh !== glowMesh);
+                poster.glow.dispose();
+                poster.glow = null;
+            }
+        }
+    }
+
     update() {
         const now = this.application.time.elapsed / 1000;
         const dt = Math.min(0.1, Math.max(0, now - this.lastTime));
         this.lastTime = now;
         const still = prefersReducedMotion();
+        this.updateGlow(dt, still);
+        for (const [prop, glow] of this.propGlows) {
+            const target = prop === this.hoveredProp ? 1 : 0;
+            if (glow.level === target) continue;
+            const level = still ? target : THREE.MathUtils.lerp(glow.level, target, 1 - Math.exp(-EASE * dt));
+            glow.level = Math.abs(level - target) < 1e-3 ? target : level;
+            for (const material of glow.materials) material.emissiveIntensity = PROP_GLOW.intensity * glow.level;
+        }
 
         for (const poster of this.posters) {
             const target = poster.hovered ? 1 : 0;

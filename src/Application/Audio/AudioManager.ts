@@ -1,4 +1,4 @@
-import { SoundCue, SoundVoice, synthesize, rainLoop } from './AudioSources';
+import { SoundCue, SoundVoice, synthesize, rainLoop, roomTone } from './AudioSources';
 
 const isGesture = (event?: Event) => !!event?.isTrusted &&
     ['click', 'dblclick', 'mousedown', 'pointerdown', 'keydown', 'touchend'].indexOf(event.type) !== -1;
@@ -17,7 +17,7 @@ const MASTER_GAIN = 0.55;
  * about -26 dBFS, ambience (rain) a little below, UI taps stay quiet clicks.
  * The recordings themselves are also loudness-normalised (-20 LUFS).
  */
-const TRIM: Partial<Record<SoundCue | 'rain', number>> = {
+const TRIM: Partial<Record<SoundCue | 'rain' | 'room', number>> = {
     engine: 0.45,      // Porsche start-up recording (the synth fallback is scaled below)
     brew: 0.66,
     xp: 0.78,
@@ -27,6 +27,7 @@ const TRIM: Partial<Record<SoundCue | 'rain', number>> = {
     wind: 1.6,
     hum: 1.26,
     rain: 0.75,
+    room: 1,
 };
 /** The synthesised engine (used only until the recording loads) is far hotter than the rest. */
 const SYNTH_ENGINE_TRIM = 0.26;
@@ -50,6 +51,8 @@ export default class AudioManager {
     /** Rain from the laptop's Weather app: plays while it rains and sound is on. */
     private raining = false;
     private rain?: SoundVoice;
+    /** The room's own quiet ambience, while sound is on and the page is in view. */
+    private room?: ReturnType<typeof roomTone>;
     /** The visitor's choice; on by default, off once they press Sound off. */
     private wanted = true;
     private armed = false;
@@ -242,8 +245,9 @@ export default class AudioManager {
         this.syncRain();
     };
 
-    /** Rain plays exactly when it is raining, sound is on and the page is in view. */
+    /** Rain plays exactly when it is raining, sound is on and the page is in view; the room tone whenever sound is on. */
     private syncRain() {
+        this.syncRoom();
         const context = this.context;
         const audible = this.raining && !this.muted && !document.hidden && !!context && context.state === 'running' && !!this.master;
         if (audible && !this.rain) {
@@ -256,6 +260,22 @@ export default class AudioManager {
         else if (!audible && this.rain) { this.rain.stop(); this.rain = undefined; }
     }
 
+    private syncRoom() {
+        const context = this.context;
+        const audible = !this.muted && !document.hidden && !!context && context.state === 'running' && !!this.master;
+        if (audible && !this.room) {
+            const level = (context as AudioContext).createGain();
+            level.gain.value = TRIM.room ?? 1;
+            level.connect(this.master as GainNode);
+            const tone = roomTone(context as AudioContext, level);
+            // Stopped only when sound goes off or the tab is hidden: no tail to keep
+            this.room = { setBirds: tone.setBirds, stop: () => { tone.stop(); level.disconnect(); } };
+        }
+        else if (!audible && this.room) { this.room.stop(); this.room = undefined; }
+        // Rain covers the outside: the birds wait for it to stop
+        this.room?.setBirds(!this.raining);
+    }
+
     private silence() {
         if (this.context && this.master) {
             this.master.gain.cancelScheduledValues(this.context.currentTime);
@@ -264,6 +284,8 @@ export default class AudioManager {
         this.stopVoices();
         this.rain?.stop();
         this.rain = undefined;
+        this.room?.stop();
+        this.room = undefined;
     }
 
     private stopVoices() {

@@ -81,8 +81,21 @@ export const MOON_LAMP = {
 // Square to the desk in front of the laptop, pulled out just enough for its
 // arms to clear the desk front (front edge z ≈ 260), with a slight turn.
 export const CHAIR = {
-    position: v(170, -743, 640),
-    rotationY: deg(-7),
+    // Centred on the laptop, so the straight-on desk view stays symmetrical
+    position: v(30, -743, 640),
+    rotationY: deg(-3),
+};
+
+// A flat-woven rug under the desk and chair (mm). Thin, so
+// casters and legs sink into its pile; floor contact shadows sit on its top.
+export const RUG = {
+    // Under the whole desk and chair (about 1.9 x 1.8 m), close to the wall
+    // behind the desk; both plant pots stand on the bare floor beside it
+    minX: -1120,
+    maxX: 770,
+    minZ: -600,
+    maxZ: 1180,
+    thickness: 3,
 };
 
 // Camera framing
@@ -91,14 +104,18 @@ export const CAMERA = {
     near: 5,
     far: 120000,
     desk: {
-        position: v(215, 840, 2440),
-        focalPoint: v(-245, 95, -95),
+        // Square to the desk: its front edge level, the laptop centred between
+        // the speakers, the plants framing both sides and every poster in view
+        position: v(-40, 860, 2480),
+        focalPoint: v(-78, 105, -120),
         // Parallax (mm) at the edges of the viewport
         parallax: { position: v(90, 45, 0), focalPoint: v(45, 25, 0) },
         // Dolly back on viewports narrower than the reference aspect
         referenceAspect: 16 / 9,
         maxDolly: 2,
-        portraitMaxDolly: 2.8,
+        // Portrait phones: close enough that the laptop and posters read,
+        // letting the desk's far ends fall just outside the frame
+        portraitMaxDolly: 2.4,
     },
     drawer: {
         position: v(-670, 930, 1240),

@@ -14,18 +14,18 @@ import {
     WallpaperIcon,
     WeatherIcon,
 } from './icons';
-const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects" */ './apps/ProjectsApp'));
-const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience" */ './apps/ExperienceApp'));
-const BrowserApp = React.lazy(() => import(/* webpackChunkName: "app-browser" */ './apps/BrowserApp'));
-const ResumeApp = React.lazy(() => import(/* webpackChunkName: "app-resume" */ './apps/ResumeApp'));
-const ContactApp = React.lazy(() => import(/* webpackChunkName: "app-contact" */ './apps/ContactApp'));
-const CreditsApp = React.lazy(() => import(/* webpackChunkName: "app-credits" */ './apps/CreditsApp'));
-const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music" */ './apps/MusicApp'));
-const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio" */ './apps/WallpaperStudioApp'));
-const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer" */ './apps/ExplorerApp'));
-const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal" */ './apps/TerminalApp'));
-const WeatherApp = React.lazy(() => import(/* webpackChunkName: "app-weather" */ './apps/WeatherApp'));
-const SystemMonitorApp = React.lazy(() => import(/* webpackChunkName: "app-system-monitor" */ './apps/SystemMonitorApp'));
+const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects", webpackPrefetch: true */ './apps/ProjectsApp'));
+const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience", webpackPrefetch: true */ './apps/ExperienceApp'));
+const BrowserApp = React.lazy(() => import(/* webpackChunkName: "app-browser", webpackPrefetch: true */ './apps/BrowserApp'));
+const ResumeApp = React.lazy(() => import(/* webpackChunkName: "app-resume", webpackPrefetch: true */ './apps/ResumeApp'));
+const ContactApp = React.lazy(() => import(/* webpackChunkName: "app-contact", webpackPrefetch: true */ './apps/ContactApp'));
+const CreditsApp = React.lazy(() => import(/* webpackChunkName: "app-credits", webpackPrefetch: true */ './apps/CreditsApp'));
+const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music", webpackPrefetch: true */ './apps/MusicApp'));
+const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio", webpackPrefetch: true */ './apps/WallpaperStudioApp'));
+const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer", webpackPrefetch: true */ './apps/ExplorerApp'));
+const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal", webpackPrefetch: true */ './apps/TerminalApp'));
+const WeatherApp = React.lazy(() => import(/* webpackChunkName: "app-weather", webpackPrefetch: true */ './apps/WeatherApp'));
+const SystemMonitorApp = React.lazy(() => import(/* webpackChunkName: "app-system-monitor", webpackPrefetch: true */ './apps/SystemMonitorApp'));
 
 export type AppId =
     | 'explorer'

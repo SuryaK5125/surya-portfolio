@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { FLOOR_PLANTS, FLOOR_Y, HENRY_DESK, WALL_Z } from './SceneLayout';
+import { FLOOR_PLANTS, FLOOR_Y as FLOOR, HENRY_DESK, RUG, WALL_Z } from './SceneLayout';
+
+// Floor contacts sit on the rug's top (a few mm above the bare floor elsewhere: unseen)
+const FLOOR_Y = FLOOR + RUG.thickness;
 import { STUDIO } from './StudioEnvironment';
 
 /**
@@ -192,7 +195,7 @@ export default class ContactShadows {
                 const vertices = child.geometry.getAttribute('position');
                 for (let i = 0; i < vertices.count; i++) {
                     const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(child.matrixWorld);
-                    if (point.y > low + 14 || point.y < FLOOR_Y - 2 || point.y > FLOOR_Y + 30) continue;
+                    if (point.y > low + 14 || point.y < FLOOR - 2 || point.y > FLOOR + 30) continue;
                     const patch = local.find(bounds => bounds.getCenter(new THREE.Vector3()).distanceToSquared(point) < 70 * 70);
                     if (patch) patch.expandByPoint(point);
                     else if (local.length < 10) local.push(new THREE.Box3(point.clone(), point.clone()));

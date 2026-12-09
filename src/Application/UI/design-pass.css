@@ -111,31 +111,40 @@
     height: 20px;
     box-sizing: border-box;
     border-radius: 50%;
-    border: 1.5px solid rgba(243, 238, 230, .9);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .18), 0 2px 10px rgba(0, 0, 0, .35);
-    transition: transform .45s var(--ease), border-color .45s var(--ease);
+    /* Warm like the window light, not a white UI icon. Smaller than its
+       20 px hit area; it pulses a few times when the room opens, then rests
+       faint until the pointer finds it. */
+    border: 1.25px solid rgba(255, 207, 152, .85);
+    box-shadow: 0 0 6px rgba(255, 190, 120, .35), 0 1px 6px rgba(0, 0, 0, .3);
+    transform: scale(.78);
+    transition: transform .45s var(--ease), border-color .45s var(--ease), opacity .45s var(--ease);
 }
 .scene-hotspot-dot::before {
     content: "";
     position: absolute;
-    inset: 4.5px;
+    inset: 5.5px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--sun);
     transition: background-color .45s var(--ease), inset .45s var(--ease);
 }
 .scene-hotspot-dot::after {
     content: "";
     position: absolute;
-    inset: -1.5px;
+    inset: -1.25px;
     border-radius: 50%;
-    border: 1px solid var(--ink);
-    animation: hotspot-breathe 3.2s var(--ease) infinite;
+    border: 1px solid var(--sun);
+    opacity: 0;
 }
-.scene-hotspot--drawer .scene-hotspot-dot::after { animation-delay: 1.6s; }
+/* The pulses run each time the markers appear (arrival, or back from the laptop) */
+.scene-hotspots.is-visible .scene-hotspot-dot { animation: hotspot-rest .9s var(--ease) 7s forwards; }
+.scene-hotspots.is-visible .scene-hotspot-dot::after { animation: hotspot-breathe 2.8s var(--ease) .6s 2; }
+.scene-hotspots.is-visible .scene-hotspot--drawer .scene-hotspot-dot::after { animation-delay: .9s; }
+.scene-hotspots.is-visible .scene-hotspot--lower-drawer .scene-hotspot-dot::after { animation-delay: 1.2s; }
 @keyframes hotspot-breathe {
-    0% { transform: scale(1); opacity: .7; }
-    70%, 100% { transform: scale(2.3); opacity: 0; }
+    0% { transform: scale(1); opacity: .75; }
+    70%, 100% { transform: scale(2.1); opacity: 0; }
 }
+@keyframes hotspot-rest { to { opacity: .5; } }
 .scene-hotspot-label {
     display: grid;
     gap: 2px;
@@ -155,10 +164,11 @@
 .scene-hotspot:hover .scene-hotspot-label,
 .scene-hotspot:focus-visible .scene-hotspot-label { clip-path: inset(0 0 0 0); transform: none; }
 .scene-hotspot:hover .scene-hotspot-dot,
-.scene-hotspot:focus-visible .scene-hotspot-dot { transform: scale(1.12); border-color: var(--sun); }
+.scene-hotspots.is-visible .scene-hotspot:hover .scene-hotspot-dot,
+.scene-hotspots.is-visible .scene-hotspot:focus-visible .scene-hotspot-dot { transform: scale(1); border-color: var(--sun); animation: none; opacity: 1; }
 .scene-hotspot:hover .scene-hotspot-dot::before,
-.scene-hotspot:focus-visible .scene-hotspot-dot::before { background: var(--sun); inset: 3.5px; }
-.scene-hotspot:active .scene-hotspot-dot { transform: scale(.92); }
+.scene-hotspot:focus-visible .scene-hotspot-dot::before { background: #fff3e2; inset: 4px; }
+.scene-hotspots.is-visible .scene-hotspot:active .scene-hotspot-dot { transform: scale(.7); }
 /* Mirrored for markers near the right edge: dot stays on the anchor, label opens leftwards */
 .scene-hotspot.is-flipped { flex-direction: row-reverse; translate: calc(-100% + 32px) 0; }
 .scene-hotspot.is-flipped .scene-hotspot-label { text-align: right; clip-path: inset(0 0 0 100%); transform: translateX(6px); }
@@ -185,7 +195,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .scene-hotspot-dot::after { animation: none; opacity: 0; }
+    .scene-hotspots.is-visible .scene-hotspot-dot::after { animation: none; opacity: 0; }
+    .scene-hotspots.is-visible .scene-hotspot-dot { animation: none; opacity: .75; }
     .scene-hotspot,
     .scene-hotspot-label,
     .scene-hint { transition-duration: .01s; }
@@ -328,8 +339,10 @@
    that copies it. */
 .scene-introduction { --plate-amber: #fff; }
 .scene-introduction .scene-type-reveal { box-shadow: inset 3px 0 0 var(--plate-amber); padding-left: 16px; }
-.scene-introduction-name .scene-type-reveal { font-size: 19px; font-weight: 700; letter-spacing: .01em; }
-.scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 30px; }
+/* Each line is exactly as tall as its box, so the two boxes sit an even
+   4 px apart and share one left edge and bar */
+.scene-introduction-name .scene-type-reveal { font-size: 19px; line-height: 22px; padding-top: 5px; padding-bottom: 5px; font-weight: 700; letter-spacing: .01em; }
+.scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 32px; }
 .scene-introduction[data-typed="true"] .scene-introduction-detail .scene-type-reveal::after {
     content: ''; display: inline-block; width: .55em; height: 1em; margin-left: 4px;
     vertical-align: -2px; background: var(--plate-amber);
@@ -352,7 +365,7 @@
 .scene-introduction-plate:focus-visible { outline: 1px dotted #fff; outline-offset: 4px; }
 @media (hover: none) { .scene-introduction-action { opacity: 1; transform: none; } }
 @media (max-width: 600px) {
-    .scene-introduction-name .scene-type-reveal { font-size: 13px; }
+    .scene-introduction-name .scene-type-reveal { font-size: 13px; line-height: 16px; padding-top: 4px; padding-bottom: 4px; }
     .scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 24px; }
     .scene-introduction .scene-type-reveal { padding-left: 12px; }
 }
@@ -471,3 +484,40 @@ body.scene-inspecting #drawer-controls, body.scene-inspecting .scene-utilities, 
     font: 400 12px/15px "Courier New", Courier, monospace; white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) { .drawer-pickup-ring::after { animation: none; opacity: 0; } }
+
+/* ---- "New here?" pointer: sits just above the "?" button it names ---------- */
+.scene-hint.scene-hint--guide {
+    left: auto;
+    right: 32px;
+    bottom: 66px;
+    transform: translateY(6px);
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+}
+.scene-hint.scene-hint--guide.is-visible { transform: none; }
+/* A small notch down towards the "?" (the right-most button) */
+.scene-hint.scene-hint--guide::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    bottom: -6px;
+    border: 6px solid transparent;
+    border-bottom: 0;
+    border-top-color: #000;
+}
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-hint.scene-hint--guide { right: 14px; bottom: 68px; max-width: calc(100vw - 28px); }
+    .scene-hint.scene-hint--guide::after { right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-hint.scene-hint--guide, .scene-hint.scene-hint--guide.is-visible { transform: none; }
+}
+
+/* ---- Loader exit: the boot text lifts away first, then the black dissolves
+   slowly into the camera's opening move, one continuous shot ----------------- */
+.loader { transition: opacity 1.05s cubic-bezier(.45, 0, .2, 1) .12s; }
+.loader .loader-box { transition: opacity .3s var(--ease), transform .4s var(--ease); }
+.loader.is-leaving .loader-box { opacity: 0; transform: translateY(-8px); }
+@media (prefers-reduced-motion: reduce) {
+    .loader { transition: opacity .2s linear; }
+    .loader.is-leaving .loader-box { transform: none; }
+}

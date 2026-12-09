@@ -243,6 +243,9 @@ export default class CubingDrawer {
                 this.pendingOpen = null;
                 // A laptop/orbit selection while loading supersedes this request.
                 if (!this.canInteract()) { this.refreshControls(); return; }
+                // Never call back in while still empty: the task is already
+                // resolved, so that would loop forever and freeze the page
+                if (!this.contentsReady) throw new Error('drawer contents were not placed');
                 this.setOpen(true, input, focusCamera, drawer);
             }).catch(error => {
                 if (this.pendingOpen !== drawer) return;

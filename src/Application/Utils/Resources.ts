@@ -41,8 +41,12 @@ export default class Resources extends EventEmitter {
         this.startLoading();
         // After the complete scene has rendered, use the existing intro flight
         // to prepare the closed drawer. Clicking early promotes the same task.
+        const prepare = () => void this.ensureBackground().catch(error => console.warn('Drawer assets can be retried on open', error));
         document.addEventListener('loadingScreenDone', () => {
-            void this.ensureBackground().catch(error => console.warn('Drawer assets can be retried on open', error));
+            // The drawers fill themselves on backgroundReady, so the room must
+            // exist first: with ?debug the loader can finish before it does
+            if (this.application.world?.weather) prepare();
+            else this.on('ready', () => window.setTimeout(prepare, 0));
         }, { once: true });
     }
 

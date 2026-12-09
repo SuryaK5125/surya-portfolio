@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import { paneRects } from './WindowLight';
+import { WALL_Z } from './SceneLayout';
 import type Lighting from './Lighting';
 import UIEventBus from '../UI/EventBus';
 import { prefersReducedMotion } from '../Utils/motion';
@@ -20,9 +21,11 @@ const TRAIL = 6;
  * them aside, then fades, so the dust eddies and settles back on its path.
  */
 
-const COUNT = 680;
+const COUNT = 420;
 // Volume the beams cross in front of the wall, over and beside the desk (mm).
-const VOLUME = { minX: -1500, maxX: 1100, minY: 40, maxY: 1500, minZ: -560, maxZ: 900 };
+// Kept close to the wall and desk, where the beams land: motes lit far out
+// in the room show against shaded wall and read as stray white specks.
+const VOLUME = { minX: -1500, maxX: 1100, minY: 40, maxY: 1500, minZ: -560, maxZ: 250 };
 
 const VERTEX = /* glsl */ `
 uniform float uTime;
@@ -85,13 +88,25 @@ void main() {
     vec2 hit = mix(sun.xy, mote.xy, k);
     float lit = (k > 0.0 && k < 1.0) ? paneMask(hit) : 0.0;
 
+    // Seen from the camera, only dust in front of its own pool of light on
+    // the wall reads as "dust in the sun"; a lit mote against shaded wall
+    // reads as a stray white speck. Compare where this mote's sunbeam lands
+    // on the wall with the wall point behind it, and fade the mismatches.
+    vec3 beam = normalize(p - uSun);
+    vec3 view = normalize(p - cameraPosition);
+    float wall = ${WALL_Z.toFixed(1)};
+    vec3 lands = p + beam * ((wall - p.z) / min(beam.z, -1e-3));
+    vec3 behind = p + view * ((wall - p.z) / min(view.z, -1e-3));
+    float inPool = beam.z < 0.0 ? 1.0 - smoothstep(140.0, 420.0, length(lands.xy - behind.xy)) : 0.0;
+
     // Glints as motes turn in the light
     float glint = 0.5 + 0.5 * sin(t * (0.6 + aSeed.w * 1.4) + aSeed.x * 40.0);
-    vLight = lit * ends * glint;
+    vLight = lit * ends * glint * inPool;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = (1.2 + aSeed.z * 1.9) * uPixelRatio * 2100.0 / -mv.z;
+    // Soft, slightly larger points: a glint of dust, never a hard pixel
+    gl_PointSize = (1.9 + aSeed.z * 2.6) * uPixelRatio * 2100.0 / -mv.z;
 }
 `;
 
@@ -103,7 +118,8 @@ varying float vLight;
 void main() {
     if (vLight < 0.01) discard;
     float d = length(gl_PointCoord - 0.5);
-    float a = 1.0 - smoothstep(0.05, 0.5, d);
+    float a = 1.0 - smoothstep(0.0, 0.5, d);
+    a *= a;
     gl_FragColor = vec4(uColour, a * vLight * uOpacity * uStrength);
 }
 `;
@@ -154,7 +170,7 @@ export default class DustMotes {
             uWindowInverse: { value: new THREE.Matrix4() },
             uPanes: { value: paneRects().map(r => new THREE.Vector4(r.x0, r.y0, r.x1, r.y1)) },
             uColour: { value: new THREE.Color(0xffe4bd) },
-            uOpacity: { value: 1.0 },
+            uOpacity: { value: 0.85 },
             uStrength: { value: 1 },
             uRayOrigin: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3()) },
             uRayDir: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3(0, 0, -1)) },

@@ -26,7 +26,7 @@ function load(relative) {
     cache.set(filename, mod.exports); return mod.exports;
 }
 const { STUDIO, createStudioSweep, studioCoveAt, createStudioBaseboard } = load('src/Application/World/StudioEnvironment.ts');
-const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK, CHAIR } = load('src/Application/World/SceneLayout.ts');
+const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK, CHAIR, RUG } = load('src/Application/World/SceneLayout.ts');
 const Camera = load('src/Application/Camera/Camera.ts').default;
 const sweep = createStudioSweep(), geometry = sweep.geometry;
 assert(sweep.receiveShadow && !sweep.castShadow);
@@ -179,7 +179,7 @@ assert(feet.material.map && !feet.material.depthWrite && feet.material.opacity<.
 for(let i=0;i<feet.count;i++) {
     const m=new THREE.Matrix4();feet.getMatrixAt(i,m);
     const p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();m.decompose(p,q,scale);
-    assert(Math.abs(p.y-(FLOOR_Y+1.2))<.01,'contact shadow floats');
+    assert(Math.abs(p.y-(FLOOR_Y+RUG.thickness+1.2))<.01,'contact shadow floats off the rug');
     assert(p.z-scale.y/2>=WALL_Z+STUDIO.radius-.1,'foot contact intersects backdrop fillet');
 }
 delete global.document;
