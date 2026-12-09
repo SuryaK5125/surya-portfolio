@@ -309,7 +309,7 @@ br {
     opacity: 1;
     transition: opacity .18s ease, visibility .18s;
 }
-.scene-introduction p {
+.scene-introduction .scene-introduction-line {
     display: flex;
     position: relative;
     min-height: 27px;
@@ -358,7 +358,7 @@ br {
     #drawer-controls[data-view="desk"] { bottom: 72px; }
     #drawer-controls button { min-height: 36px; }
     .scene-introduction { left: 18px; bottom: 19px; max-width: calc(100vw - 36px); }
-    .scene-introduction p { min-height: 24px; font-size: 11px; line-height: 16px; }
+    .scene-introduction .scene-introduction-line { min-height: 24px; font-size: 11px; line-height: 16px; }
     .scene-type-reveal { padding: 4px 10px; }
     .scene-utilities { right: 14px; bottom: 14px; }
     .scene-utilities button { min-width: 34px; min-height: 34px; padding: 7px; }

@@ -12,10 +12,12 @@ export const STUDIO = {
     blendWidth: 2800,
     acrossSegments: 64,
     curveSegments: 8,
-    color: 0xa8bdb0,
-    background: 0x899d94,
-    floor: 0x555957,
-    baseboard: 0xe5e3dc,
+    // "After class, golden hour" (DESIGN.md): smoked sage wall, deeper room
+    // falloff and a charcoal floor, so the window light carries the scene.
+    color: 0x7d8a84,
+    background: 0x3f4744,
+    floor: 0x2b2d2c,
+    baseboard: 0xa8a397,
 };
 
 /** A small floor fillet beneath the baseboard keeps the backdrop continuous.

@@ -74,6 +74,10 @@ export default class Application {
             });
         }
 
+        if (urlParams.has('perf')) {
+            void import(/* webpackChunkName: "perf-report" */ './Utils/PerfReport').then(({ default: PerfReport }) => new PerfReport());
+        }
+
         // Resize event
         this.sizes.on('resize', () => {
             this.resize();

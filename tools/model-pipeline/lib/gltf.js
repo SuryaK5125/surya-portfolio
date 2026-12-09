@@ -157,7 +157,7 @@ function readGltf(file) {
  * meshes: [{ name, material, positions: number[][], normals?, uvs?, indices: number[] }]
  * materials: glTF material objects; textures reference `images` by index.
  */
-function writeGlb(file, { asset, materials, images, samplers, textures, meshes, nodes, rootName, quantize = 0 }) {
+function writeGlb(file, { asset, materials, images, samplers, textures, meshes, nodes, rootName, extensionsUsed = [], quantize = 0 }) {
     const chunks = [];
     let byteLength = 0;
     const bufferViews = [];
@@ -271,6 +271,7 @@ function writeGlb(file, { asset, materials, images, samplers, textures, meshes, 
         };
         if (m.normals) attributes.NORMAL = q ? quantizedNormalAccessor(m.normals) : floatAccessor(m.normals, 'VEC3');
         if (m.uvs) attributes.TEXCOORD_0 = floatAccessor(m.uvs, 'VEC2');
+        if (m.tangents) attributes.TANGENT = floatAccessor(m.tangents, 'VEC4');
         if (m.colors) attributes.COLOR_0 = floatAccessor(m.colors, 'VEC3');
         return {
             name: m.name,
@@ -286,11 +287,12 @@ function writeGlb(file, { asset, materials, images, samplers, textures, meshes, 
         gltfNodes.push(node);
         rootChildren.push(gltfNodes.length - 1);
     });
+    const parented = new Set((nodes || []).flatMap(node => node.children || []));
     for (const extra of nodes || []) {
         gltfNodes.push(extra);
         rootChildren.push(gltfNodes.length - 1);
     }
-    gltfNodes.push({ name: rootName, children: rootChildren });
+    gltfNodes.push({ name: rootName, children: rootChildren.filter(index => !parented.has(index)) });
 
     const json = {
         asset,
@@ -303,8 +305,9 @@ function writeGlb(file, { asset, materials, images, samplers, textures, meshes, 
         bufferViews,
         buffers: [{ byteLength }],
     };
+    if (extensionsUsed.length) json.extensionsUsed = [...extensionsUsed];
     if (q) {
-        json.extensionsUsed = ['KHR_mesh_quantization'];
+        json.extensionsUsed = [...extensionsUsed, 'KHR_mesh_quantization'];
         json.extensionsRequired = ['KHR_mesh_quantization'];
     }
     if (gltfImages.length) {

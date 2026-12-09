@@ -8,11 +8,15 @@ const filename = path.resolve(__dirname,'../../src/Application/World/MonitorScre
 const mod = new Module(filename,module);
 mod.filename=filename;mod.paths=module.paths;
 const keys={IDLE:'idle',DESK:'desk',LOADING:'loading',MONITOR:'monitor',DRAWER:'drawer'};
+const statsFile=path.resolve(__dirname,'../../src/desktop/rendererStats.ts');
+const statsModule=new Module(statsFile,module);
+statsModule._compile(ts.transpileModule(fs.readFileSync(statsFile,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,statsFile);
 mod.require = name => {
     if(name === '../Application')return {default:class {}};
     if(name === '../Camera/Camera')return {default:class {},CameraKey:keys};
     if(name === '../Utils/EventEmitter')return {default:class {}};
     if(name.includes('CSS3DRenderer'))return {CSS3DObject:class {}};
+    if(name === '../../desktop/rendererStats')return statsModule.exports;
     return require(name);
 };
 mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2018}}).outputText,filename);

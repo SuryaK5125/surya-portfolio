@@ -45,6 +45,7 @@ const screenModule = load('src/Application/World/MonitorScreen.ts', {
     '../Application': { default: class {} }, '../Camera/Camera': {},
     '../Utils/EventEmitter': { default: class {} },
     'three/examples/jsm/renderers/CSS3DRenderer.js': {},
+    '../../desktop/rendererStats': load('src/desktop/rendererStats.ts'),
 });
 const screen = Object.create(screenModule.default.prototype);
 const frame = { style: {} }; screen.iframe = frame; screen.screenContainer = { classList };
@@ -62,7 +63,7 @@ const Renderer = load('src/Application/Renderer.ts', {
     './Application': { default: class {} }, 'three/examples/jsm/renderers/CSS3DRenderer.js': {},
 }).default;
 const renderer = Object.create(Renderer.prototype); let gl = 0, css = 0;
-renderer.instance = { render() { gl++; } }; renderer.cssInstance = { render() { css++; } }; renderer.camera = {};
+renderer.instance = { render() { gl++; } }; renderer.cssInstance = { render() { css++; } }; renderer.camera = {}; renderer.shaders = 'ready';
 renderer.update(); classList.toggle('mobile-desktop-active', true); renderer.update();
 assert.equal(gl, 1); assert.equal(css, 1, 'hidden mobile room was redrawn');
 classList.toggle('mobile-desktop-active', false); renderer.update(); assert.equal(gl, 2); assert.equal(css, 2);

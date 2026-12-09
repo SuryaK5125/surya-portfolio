@@ -1,0 +1,528 @@
+/* ================================================================== */
+/* Design pass "After class, golden hour" (DESIGN.md). Overrides only, */
+/* loaded after style.css; delete this file to restore the old look.   */
+/* ================================================================== */
+
+:root {
+    --ink: #f3eee6;
+    --ink-muted: #b9b2a6;
+    --scrim: rgba(18, 19, 18, 0.82);
+    --scrim-solid: #161816;
+    --hairline: rgba(243, 238, 230, 0.16);
+    --sun: #ffcf98;
+    --ease: cubic-bezier(.22, .61, .36, 1);
+    --sans: 'Inter Tight', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+/* Loader: a sun-coloured hairline on warm black */
+.loader { background: #0d0c0b; color: var(--ink-muted); font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.loader-bar { background: rgba(243, 238, 230, .1); }
+.loader-bar span { background: var(--sun); }
+.loader-pct { color: #6f6a62 !important; }
+
+/* Name plate: see nameplate.css */
+
+/* Utilities: one quiet hairline bar, bottom right */
+.scene-utilities {
+    right: 32px;
+    bottom: 32px;
+    gap: 0;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.scene-utilities button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font: 500 11px/1.3 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    transition: color .3s var(--ease), background-color .3s var(--ease);
+}
+.scene-utilities > * + * { border-left: 1px solid var(--hairline); }
+.scene-utilities button:hover { color: var(--ink); background: rgba(243, 238, 230, .07); }
+.scene-utilities button:active { background: rgba(243, 238, 230, .12); }
+.scene-utilities button[aria-pressed="true"] { color: var(--sun); background: transparent; }
+.scene-utilities button:focus-visible { outline: 1px solid var(--ink); outline-offset: -4px; }
+.scene-utilities svg { filter: none; }
+.scene-help { background: var(--scrim-solid); border: 1px solid var(--hairline); color: var(--ink); font: 400 12px/1.55 var(--mono); }
+.scene-help dt { color: var(--sun); }
+
+/* Hints and touch actions share the scrim */
+.scene-ui { font: 500 12px/1.4 var(--mono); color: var(--ink); }
+.scene-hint {
+    padding: 8px 14px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    letter-spacing: .02em;
+    transform: translate(-50%, 6px);
+    transition: opacity .45s var(--ease), transform .45s var(--ease);
+}
+.scene-hint.is-visible { transform: translate(-50%, 0); }
+.scene-back,
+.scene-touch-actions button { font-family: var(--mono); border-color: var(--hairline); background: var(--scrim); color: var(--ink); }
+
+/* Drawer controls and cubing records */
+#drawer-controls,
+#cubing-records { font-family: var(--mono); color: var(--ink); }
+#drawer-controls > span,
+#drawer-controls button,
+#cubing-records { background: var(--scrim); border-color: var(--hairline); }
+#drawer-controls button { font: 500 11px/1.4 var(--mono); letter-spacing: .03em; transition: background-color .25s var(--ease), color .25s var(--ease); }
+#drawer-controls button:hover:not(:disabled) { background: var(--ink); color: #151715; }
+#cubing-records dd { color: var(--ink); }
+#cubing-records dd.cubing-records-untimed { color: var(--ink-muted); }
+#cubing-records dt { color: var(--ink-muted); }
+.cubing-records-format,
+.cubing-records-help,
+.cubing-records-header button { font-family: var(--mono); }
+
+/* Hotspots: a breathing ring over each interactive object */
+.scene-hotspots { position: absolute; inset: 0; z-index: 18; pointer-events: none; }
+.scene-hotspot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -16px 0 0 -16px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .7s var(--ease), visibility .7s;
+    -webkit-tap-highlight-color: transparent;
+}
+.scene-hotspots.is-visible .scene-hotspot:not(.is-hidden):not(.is-offscreen) { opacity: 1; visibility: visible; transition-delay: .5s; }
+.scene-hotspot-dot {
+    position: relative;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    /* Warm like the window light, not a white UI icon. Smaller than its
+       20 px hit area; it pulses a few times when the room opens, then rests
+       faint until the pointer finds it. */
+    border: 1.25px solid rgba(255, 207, 152, .85);
+    box-shadow: 0 0 6px rgba(255, 190, 120, .35), 0 1px 6px rgba(0, 0, 0, .3);
+    transform: scale(.78);
+    transition: transform .45s var(--ease), border-color .45s var(--ease), opacity .45s var(--ease);
+}
+.scene-hotspot-dot::before {
+    content: "";
+    position: absolute;
+    inset: 5.5px;
+    border-radius: 50%;
+    background: var(--sun);
+    transition: background-color .45s var(--ease), inset .45s var(--ease);
+}
+.scene-hotspot-dot::after {
+    content: "";
+    position: absolute;
+    inset: -1.25px;
+    border-radius: 50%;
+    border: 1px solid var(--sun);
+    opacity: 0;
+}
+/* The pulses run each time the markers appear (arrival, or back from the laptop) */
+.scene-hotspots.is-visible .scene-hotspot-dot { animation: hotspot-rest .9s var(--ease) 7s forwards; }
+.scene-hotspots.is-visible .scene-hotspot-dot::after { animation: hotspot-breathe 2.8s var(--ease) .6s 2; }
+.scene-hotspots.is-visible .scene-hotspot--drawer .scene-hotspot-dot::after { animation-delay: .9s; }
+.scene-hotspots.is-visible .scene-hotspot--lower-drawer .scene-hotspot-dot::after { animation-delay: 1.2s; }
+@keyframes hotspot-breathe {
+    0% { transform: scale(1); opacity: .75; }
+    70%, 100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes hotspot-rest { to { opacity: .5; } }
+.scene-hotspot-label {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px 9px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    text-align: left;
+    white-space: nowrap;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-6px);
+    transition: clip-path .5s var(--ease), transform .5s var(--ease);
+}
+.scene-hotspot-label strong { font: 600 13px/1.2 var(--sans); letter-spacing: -.01em; }
+.scene-hotspot-label em { font: 500 10px/1.3 var(--mono); font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); }
+.scene-hotspot:hover .scene-hotspot-label,
+.scene-hotspot:focus-visible .scene-hotspot-label { clip-path: inset(0 0 0 0); transform: none; }
+.scene-hotspot:hover .scene-hotspot-dot,
+.scene-hotspots.is-visible .scene-hotspot:hover .scene-hotspot-dot,
+.scene-hotspots.is-visible .scene-hotspot:focus-visible .scene-hotspot-dot { transform: scale(1); border-color: var(--sun); animation: none; opacity: 1; }
+.scene-hotspot:hover .scene-hotspot-dot::before,
+.scene-hotspot:focus-visible .scene-hotspot-dot::before { background: #fff3e2; inset: 4px; }
+.scene-hotspots.is-visible .scene-hotspot:active .scene-hotspot-dot { transform: scale(.7); }
+/* Mirrored for markers near the right edge: dot stays on the anchor, label opens leftwards */
+.scene-hotspot.is-flipped { flex-direction: row-reverse; translate: calc(-100% + 32px) 0; }
+.scene-hotspot.is-flipped .scene-hotspot-label { text-align: right; clip-path: inset(0 0 0 100%); transform: translateX(6px); }
+.scene-hotspot.is-flipped:hover .scene-hotspot-label,
+.scene-hotspot.is-flipped:focus-visible .scene-hotspot-label { clip-path: inset(0 0 0 0); transform: none; }
+.scene-hotspot:focus-visible { outline: none; }
+.scene-hotspot:focus-visible .scene-hotspot-dot { box-shadow: 0 0 0 3px rgba(18, 19, 18, .8), 0 0 0 4.5px var(--ink); }
+
+/* The labelled hotspots replace the separate touch buttons, which collided
+   with the name plate on phones. */
+.scene-touch-actions { display: none !important; }
+
+/* Touch: no hover, so the label is always shown in compact form */
+@media (hover: none) {
+    .scene-hotspot-label { clip-path: none; transform: none; padding: 6px 9px; }
+    .scene-hotspot.is-flipped .scene-hotspot-label { clip-path: none; transform: none; }
+    .scene-hotspot-label em { display: none; }
+    .scene-hotspot--drawer { margin-top: -20px; }
+    .scene-hotspot--lower-drawer { margin-top: -8px; }
+}
+
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-utilities { right: 14px; bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene-hotspots.is-visible .scene-hotspot-dot::after { animation: none; opacity: 0; }
+    .scene-hotspots.is-visible .scene-hotspot-dot { animation: none; opacity: .75; }
+    .scene-hotspot,
+    .scene-hotspot-label,
+    .scene-hint { transition-duration: .01s; }
+}
+
+/* Easter-egg captions: a quiet line low over the room, then gone */
+.scene-secret {
+    position: absolute;
+    left: 50%;
+    bottom: 96px;
+    z-index: 22;
+    margin: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--hairline);
+    background: var(--scrim);
+    color: var(--ink);
+    font: 500 12px/1.4 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity .6s var(--ease), transform .6s var(--ease);
+}
+.scene-secret.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-secret { transition-duration: .01s; }
+}
+
+/* ? panel: the spoiler list of curiosities */
+.scene-help-secrets {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+}
+.scene-help-secrets summary {
+    color: var(--sun);
+    cursor: pointer;
+    list-style: none;
+}
+.scene-help-secrets summary::-webkit-details-marker { display: none; }
+.scene-help-secrets summary::before {
+    content: '+';
+    display: inline-block;
+    width: 1.2em;
+}
+.scene-help-secrets[open] summary::before { content: '2'; }
+.scene-help-secrets summary:focus-visible { outline: 1px dotted var(--ink); outline-offset: 2px; }
+.scene-help-secrets ul {
+    margin: 8px 0 0;
+    padding: 0 0 0 1.1em;
+}
+.scene-help-secrets li { margin: 5px 0; }
+.scene-help-try-note { margin: 8px 0 0; color: #bbc7c1; }
+.scene-help .scene-help-try {
+    display: inline-block; min-width: 0; min-height: 22px; margin: 2px 0 0; padding: 1px 8px 1px 10px;
+    border: 0; border-radius: 0; background: #fff; color: #000; box-shadow: inset 3px 0 0 #000;
+    font: 700 11px/18px "Courier New", Courier, monospace; text-transform: uppercase; letter-spacing: .04em;
+    cursor: pointer; vertical-align: baseline;
+}
+.scene-help .scene-help-try:hover { background: #d9d9d9; }
+.scene-help .scene-help-try:focus-visible { outline: 1px dotted #fff; outline-offset: 2px; }
+@media (pointer: coarse) { .scene-help .scene-help-try { min-height: 36px; padding: 6px 12px; } }
+.scene-help-secrets kbd {
+    padding: 0 4px;
+    border: 1px solid var(--hairline);
+    background: #ffffff12;
+    font: inherit;
+}
+.scene-help-secrets b { font-weight: 600; color: var(--ink); }
+
+/* Bottom-right utilities in the nameplate's own style: separate black
+   boxes, white Courier, normal case. Hover lifts to dark grey; a pressed
+   toggle (free camera) inverts, like a terminal selection. */
+.scene-utilities {
+    right: 32px;
+    bottom: 28px;
+    gap: 4px;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.scene-utilities > * + * { border-left: 0; }
+.scene-utilities button,
+.scene-utilities .scene-help-trigger {
+    min-height: 27px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    color: #fff;
+    font: 400 14px/19px "Courier New", Courier, monospace !important;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.scene-utilities button:hover { color: #fff; background: #262626; }
+.scene-utilities button:active { background: #3a3a3a; }
+.scene-utilities button[aria-pressed="true"] { color: #000; background: #fff; }
+.scene-utilities button:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+.scene-utilities button[aria-pressed="true"]:focus-visible { outline-color: #000; }
+.scene-utilities svg { filter: none; }
+.scene-help {
+    border: 0;
+    background: #000;
+    color: #fff;
+    font: 400 13px/1.5 "Courier New", Courier, monospace;
+}
+.scene-help dt { color: #fff; font-weight: 700; }
+.scene-help dd { color: #d8d8d8; }
+.scene-help-secrets { border-top-color: #ffffff33; }
+.scene-help-secrets summary { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.scene-help-secrets summary::before { content: "+"; }
+.scene-help-secrets[open] summary::before { content: "-"; }
+.scene-help-secrets kbd { border-color: #ffffff4d; background: #1a1a1a; }
+.scene-help-secrets b { color: #fff; }
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-utilities { right: 14px; bottom: 14px; }
+    .scene-utilities button,
+    .scene-utilities .scene-help-trigger { min-width: 44px; min-height: 44px; padding: 7px; }
+}
+
+/* Hints and secret captions in the same black Courier box */
+.scene-hint,
+.scene-secret {
+    border: 0;
+    background: #000;
+    color: #fff;
+    font: 400 13px/1.45 "Courier New", Courier, monospace;
+    letter-spacing: 0;
+}
+
+/* ---- Nameplate: the black Courier boxes, made its own ----------------------
+   A larger name, a golden-hour amber rule down the left edge, a caret that
+   stays after the typing, and (when an email is set) a third line on hover
+   that copies it. */
+.scene-introduction { --plate-amber: #fff; }
+.scene-introduction .scene-type-reveal { box-shadow: inset 3px 0 0 var(--plate-amber); padding-left: 16px; }
+/* Each line is exactly as tall as its box, so the two boxes sit an even
+   4 px apart and share one left edge and bar */
+.scene-introduction-name .scene-type-reveal { font-size: 19px; line-height: 22px; padding-top: 5px; padding-bottom: 5px; font-weight: 700; letter-spacing: .01em; }
+.scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 32px; }
+.scene-introduction[data-typed="true"] .scene-introduction-detail .scene-type-reveal::after {
+    content: ''; display: inline-block; width: .55em; height: 1em; margin-left: 4px;
+    vertical-align: -2px; background: var(--plate-amber);
+    animation: plate-caret 1.1s steps(1) infinite;
+}
+@keyframes plate-caret { 50% { opacity: 0; } }
+.scene-introduction-plate {
+    display: grid; justify-items: start; row-gap: 4px; padding: 0; margin: 0;
+    border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+    pointer-events: auto;
+}
+.scene-introduction[aria-hidden="true"] .scene-introduction-plate { pointer-events: none; }
+.scene-introduction-action {
+    padding: 3px 12px 3px 16px; background: var(--plate-amber); color: #000;
+    font: 700 12px/16px "Courier New", Courier, monospace; letter-spacing: .04em; text-transform: uppercase;
+    opacity: 0; transform: translateY(-3px); transition: opacity .16s ease, transform .16s ease;
+}
+.scene-introduction-plate:hover .scene-introduction-action,
+.scene-introduction-plate:focus-visible .scene-introduction-action { opacity: 1; transform: none; }
+.scene-introduction-plate:focus-visible { outline: 1px dotted #fff; outline-offset: 4px; }
+@media (hover: none) { .scene-introduction-action { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+    .scene-introduction-name .scene-type-reveal { font-size: 13px; line-height: 16px; padding-top: 4px; padding-bottom: 4px; }
+    .scene-introduction .scene-introduction-line.scene-introduction-name { min-height: 24px; }
+    .scene-introduction .scene-type-reveal { padding-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-introduction[data-typed="true"] .scene-introduction-detail .scene-type-reveal::after { animation: none; }
+    .scene-introduction-action { transition: none; }
+}
+
+/* ---- Camera shutter flash (DeskPhoto) --------------------------------------- */
+.scene-flash {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none;
+    background: #fff; opacity: 0; animation: scene-flash .75s ease-out forwards;
+}
+.scene-flash.is-gentle { background: #000; animation-name: scene-flash-gentle; }
+@keyframes scene-flash { 0% { opacity: .95; } 12% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes scene-flash-gentle { 0% { opacity: .35; } 100% { opacity: 0; } }
+
+/* ---- Loading screen: plain black, white Courier, a hairline bar ------------- */
+.loader { background: #000; color: #fff; font: 400 14px/1.4 "Courier New", Courier, monospace; letter-spacing: 0; text-transform: none; }
+.loader-text { color: #fff !important; }
+.loader-pct { color: rgba(255, 255, 255, .55) !important; font-variant-numeric: tabular-nums; }
+.loader-bar { background: rgba(255, 255, 255, .14); height: 1px; }
+.loader-bar span { background: #fff; }
+.loader-box { width: min(260px, 78vw); }
+.loader.is-ready { cursor: pointer; }
+/* ?perf readout (Utils/PerfReport.ts) */
+.perf-report { position: fixed; top: 8px; left: 8px; z-index: 60; pointer-events: auto; max-width: calc(100vw - 16px); padding: 8px 10px; background: rgba(0, 0, 0, .78); color: #fff; font: 11px/1.45 "Courier New", Courier, monospace; }
+.perf-report pre { margin: 0 0 6px; font: inherit; white-space: pre-wrap; }
+.perf-report button { font: inherit; color: #000; background: #fff; border: 0; padding: 2px 10px; cursor: pointer; }
+.loader-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Boot log: finished groups dim back, the current one stays bright */
+.loader-log { list-style: none; margin: 0 0 14px; padding: 0; min-height: calc(6 * 1.6em); display: flex; flex-direction: column; justify-content: flex-end; }
+.loader-log li { display: flex; justify-content: space-between; line-height: 1.6; white-space: pre; animation: loader-line .18s ease-out both; }
+.loader-log li.is-done { color: rgba(255, 255, 255, .5); }
+.loader-log li.is-done .loader-status { color: #fff; }
+.loader-status { font-variant-numeric: tabular-nums; }
+.loader-foot { min-height: 1.6em; margin-top: 10px; }
+.loader-enter { all: unset; cursor: pointer; color: #fff; }
+.loader-enter:focus-visible { outline: 1px solid rgba(255, 255, 255, .6); outline-offset: 4px; }
+.loader-caret { animation: loader-caret 1s steps(1) infinite; }
+@keyframes loader-line { from { opacity: 0; transform: translateY(3px); } }
+@keyframes loader-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .loader-log li, .loader-caret { animation: none; }
+}
+
+/* ---- Bottom-right controls: the same boxes as the name and college ---------- */
+.scene-utilities { bottom: 28px; gap: 4px; align-items: flex-end; }
+.scene-utilities button,
+.scene-utilities .scene-help-trigger {
+    min-height: 27px; padding: 4px 14px 4px 16px;
+    background: #000; color: #fff;
+    box-shadow: inset 3px 0 0 #fff;
+    font: 400 16px/19px "Courier New", Courier, monospace !important;
+    letter-spacing: 0; text-transform: none;
+}
+.scene-utilities svg { display: none; }
+.scene-utilities button span { display: inline !important; }
+.scene-utilities button:hover { background: #1c1c1c; }
+.scene-utilities button[aria-pressed="true"] { color: #000; background: #fff; box-shadow: inset 3px 0 0 #000; }
+@media (max-width: 600px) {
+    .scene-utilities button, .scene-utilities .scene-help-trigger { font-size: 11px !important; line-height: 16px; padding: 4px 10px 4px 12px; min-height: 24px; }
+}
+@media (pointer: coarse) {
+    .scene-utilities button, .scene-utilities .scene-help-trigger { min-height: 44px; }
+}
+
+/* ---- Picked-up objects (Inspector): caption above, actions below ----------- */
+.scene-inspect {
+    position: fixed; inset: auto 0 28px 0; z-index: 40; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    font: 400 16px/19px "Courier New", Courier, monospace; color: #fff;
+}
+.scene-inspect[hidden] { display: none; }
+.scene-inspect-caption {
+    position: fixed; left: 50%; top: 24px; transform: translateX(-50%); margin: 0;
+    width: max-content; max-width: calc(100vw - 32px); padding: 4px 14px 4px 16px;
+    background: #000; box-shadow: inset 3px 0 0 #fff; text-align: center;
+}
+.scene-inspect-caption[hidden] { display: none; }
+.scene-inspect-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: calc(100vw - 32px); pointer-events: auto; }
+.scene-inspect-actions button {
+    min-height: 27px; padding: 4px 14px 4px 16px; border: 0; border-radius: 0;
+    background: #000; color: #fff; box-shadow: inset 3px 0 0 #fff; cursor: pointer;
+    font: inherit;
+}
+.scene-inspect-actions button:hover:not(:disabled) { background: #1c1c1c; }
+.scene-inspect-actions button:disabled { color: #6b6b6b; box-shadow: inset 3px 0 0 #6b6b6b; cursor: default; }
+.scene-inspect-actions button:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+body.scene-inspecting #drawer-controls, body.scene-inspecting .scene-utilities, body.scene-inspecting .scene-introduction, body.scene-inspecting .scene-hotspots { visibility: hidden; }
+@media (max-width: 600px) { .scene-inspect, .scene-inspect-actions button { font-size: 12px; line-height: 16px; } }
+@media (pointer: coarse) { .scene-inspect-actions button { min-height: 44px; } }
+
+/* ---- Faint pick-up markers over the drawer cubes (DrawerCubes) -------------- */
+.drawer-pickups { position: fixed; inset: 0; z-index: 24; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.drawer-pickups.is-visible { opacity: 1; visibility: visible; }
+.drawer-pickup {
+    position: absolute; left: 0; top: 0; margin: -9px 0 0 -9px; padding: 0; border: 0; background: none;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; pointer-events: auto; opacity: .55;
+    transition: opacity .2s ease;
+}
+.drawer-pickup[hidden] { display: none; }
+.drawer-pickup:hover, .drawer-pickup:focus-visible { opacity: 1; }
+.drawer-pickup:focus-visible { outline: 1px dotted #fff; outline-offset: 3px; }
+.drawer-pickup-ring {
+    position: relative; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+    border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+}
+.drawer-pickup-ring::after {
+    content: ''; position: absolute; inset: -1.5px; border-radius: 50%; border: 1px solid #fff;
+    animation: hotspot-breathe 3.2s ease infinite;
+}
+.drawer-pickup + .drawer-pickup .drawer-pickup-ring::after { animation-delay: 1.6s; }
+.drawer-pickup-label {
+    padding: 2px 8px 2px 10px; background: #000; color: #fff; box-shadow: inset 2px 0 0 #fff;
+    font: 400 12px/15px "Courier New", Courier, monospace; white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .drawer-pickup-ring::after { animation: none; opacity: 0; } }
+
+/* ---- "New here?" pointer: sits just above the "?" button it names ---------- */
+.scene-hint.scene-hint--guide {
+    left: auto;
+    right: 32px;
+    bottom: 66px;
+    transform: translateY(6px);
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+}
+.scene-hint.scene-hint--guide.is-visible { transform: none; }
+/* A small notch down towards the "?" (the right-most button) */
+.scene-hint.scene-hint--guide::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    bottom: -6px;
+    border: 6px solid transparent;
+    border-bottom: 0;
+    border-top-color: #000;
+}
+@media only screen and (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+    .scene-hint.scene-hint--guide { right: 14px; bottom: 68px; max-width: calc(100vw - 28px); }
+    .scene-hint.scene-hint--guide::after { right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-hint.scene-hint--guide, .scene-hint.scene-hint--guide.is-visible { transform: none; }
+}
+
+/* ---- Loader exit: the boot text lifts away first, then the black dissolves
+   slowly into the camera's opening move, one continuous shot ----------------- */
+.loader { transition: opacity 1.05s cubic-bezier(.45, 0, .2, 1) .12s; }
+.loader .loader-box { transition: opacity .3s var(--ease), transform .4s var(--ease); }
+.loader.is-leaving .loader-box { opacity: 0; transform: translateY(-8px); }
+@media (prefers-reduced-motion: reduce) {
+    .loader { transition: opacity .2s linear; }
+    .loader.is-leaving .loader-box { transform: none; }
+}
+
+/* ---- The room is a scene, not a document: double-clicking a prop must never
+   select (and highlight) the name plate or other overlay text ---------------- */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }

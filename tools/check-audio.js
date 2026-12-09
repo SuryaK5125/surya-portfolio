@@ -47,6 +47,9 @@ function scenario({ unavailable = false, reject = false, deferred = false } = {}
     const sandbox = { window, document, navigator, CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } } };
     const api = {};
     vm.runInNewContext(recipes, { ...sandbox, exports: api });
+    // The room tone is a long-lived bed; counted here, kept out of the cue counts below
+    const room = { started: 0, stopped: 0, birds: [] };
+    api.roomTone = () => { room.started++; return { stop: () => { room.stopped++; }, setBirds: on => room.birds.push(on) }; };
     const exports = {};
     vm.runInNewContext(manager, { ...sandbox, exports, require: name => { assert.equal(name, './AudioSources'); return api; } });
     const instance = new exports.default();
@@ -56,7 +59,7 @@ function scenario({ unavailable = false, reject = false, deferred = false } = {}
     const scene = (cue, event = input) => dispatch('sceneSound', { cue, input: event });
     const desktop = (data = { type: 'portfolio-sound', cue: 'tap' }, extra = {}) => window.dispatchEvent({ type: 'message', data, origin: window.location.origin, source: frame.contentWindow, ...extra });
     const sources = () => contexts.flatMap(c => c.nodes.filter(n => n.kind === 'noise' || n.kind === 'oscillator'));
-    return { ...sandbox, instance, contexts, input, toggle, scene, desktop, dispatch, sources, api };
+    return { ...sandbox, instance, contexts, input, toggle, scene, desktop, dispatch, sources, api, room };
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
 async function run() {
@@ -69,7 +72,8 @@ async function run() {
     s.toggle(false, { isTrusted: true, type: 'mousemove' });
     assert.equal(s.contexts.length, 0, 'synthetic input/hover must not enable audio');
     s.toggle(false); await flush();
-    assert.equal(s.contexts.length, 1); assert.equal(s.sources().length, 0, 'enable must be silent');
+    assert.equal(s.contexts.length, 1); assert.equal(s.sources().length, 0, 'enable must play no cue');
+    assert.equal(s.room.started, 1, 'enable starts the quiet room tone'); assert.equal(s.room.birds.at(-1), true);
     const c = s.contexts[0], master = c.nodes[0];
     assert.equal(master.gain.value, 0.55); assert.equal(states.at(-1), false);
     s.scene('drawer-open'); assert.equal(s.sources().length, 2);
@@ -90,6 +94,7 @@ async function run() {
     assert(s.sources().filter(n => !n.disconnected).length <= 8, 'voice cap failed (4 voices x 2 sources)');
     s.toggle(true);
     assert.equal(master.gain.value, 0); assert(s.sources().every(n => n.disconnected), 'mute left active sources');
+    assert.equal(s.room.stopped, s.room.started, 'mute left the room tone playing');
     const stoppedCount = s.sources().length; c.currentTime += 1; s.desktop(); s.scene('drawer-close');
     assert.equal(s.sources().length, stoppedCount);
     s.toggle(false); await flush(); assert.equal(s.contexts.length, 1, 'toggle created a second context');

@@ -4,6 +4,7 @@ import LoadingScreen from './components/LoadingScreen';
 import SceneHints from './components/SceneHints';
 import InterfaceUI from './components/InterfaceUI';
 import './style.css';
+import './design-pass.css';
 
 const App = () => (
     <div id="ui-app">

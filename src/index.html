@@ -41,6 +41,40 @@
       cursor: inherit;
     }
 
+    @font-face {
+      font-family: 'Inter Tight';
+      src: url('fonts/inter-tight-400_700-normal.woff2') format('woff2');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('fonts/jetbrains-mono-400_600-normal.woff2') format('woff2');
+      font-weight: 400 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    /* Cinematic grade over the room: a soft warm vignette. A DOM layer, not a
+       WebGL pass, because the laptop screen is live HTML under the canvas. */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 115% 100% at 46% 42%, rgba(20, 14, 8, 0) 52%, rgba(20, 14, 8, 0.34) 100%),
+        linear-gradient(180deg, rgba(255, 214, 160, 0.035), rgba(10, 14, 18, 0.06));
+      transition: opacity 0.9s cubic-bezier(.22, .61, .36, 1);
+    }
+
+    body.scene-in-monitor #overlay,
+    body.mobile-desktop-active #overlay {
+      opacity: 0;
+    }
+
     #ui-interactive {
       position: absolute;
       top: 0;

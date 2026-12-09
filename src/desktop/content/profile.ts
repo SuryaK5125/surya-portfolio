@@ -21,7 +21,7 @@ export const profile: Profile = {
         {
             title: 'Where It Started',
             paragraphs: [
-                'I was born in a small town near Madurai, but grew up in Muscat, Oman. We went back to Tamil Nadu every summer, so my childhood was split between the two. In Muscat, it was mostly school, playing outside with friends, and probably too many video games.',
+                'I was born in Srivilliputhur, Tamil Nadu, but grew up in Muscat, Oman. We went back to Tamil Nadu every summer, so my childhood was split between the two. In Muscat, it was mostly school, playing outside with friends, and probably too many video games.',
                 'I got into LEGO pretty young. I’d build the sets normally at first, but eventually take them apart and use the pieces to make my own things. I usually enjoyed that more than building the actual set. Looking back, that’s probably where my interest in engineering started.',
             ],
             photo: {

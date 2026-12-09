@@ -1,6 +1,7 @@
 /** Geometry/frustum checks for the actual studio sweep and Free Camera limits. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), Module = require('module');
 const ts = require('typescript'), THREE = require('three');
+THREE.ColorManagement.enabled = false; // as in the app (src/Application/Utils/threeSetup.ts)
 const root = path.resolve(__dirname, '../..'), cache = new Map();
 let application;
 function load(relative) {
@@ -25,7 +26,7 @@ function load(relative) {
     cache.set(filename, mod.exports); return mod.exports;
 }
 const { STUDIO, createStudioSweep, studioCoveAt, createStudioBaseboard } = load('src/Application/World/StudioEnvironment.ts');
-const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK, CHAIR } = load('src/Application/World/SceneLayout.ts');
+const { CAMERA, FLOOR_Y, WALL_Z, HENRY_DESK, CHAIR, RUG } = load('src/Application/World/SceneLayout.ts');
 const Camera = load('src/Application/Camera/Camera.ts').default;
 const sweep = createStudioSweep(), geometry = sweep.geometry;
 assert(sweep.receiveShadow && !sweep.castShadow);
@@ -41,7 +42,7 @@ for (let row = 0; row < rows; row++) for (let column = 0; column < columns; colu
     if (row) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - columns)) <= Math.PI / 2 / STUDIO.curveSegments + .00001, 'hard normal discontinuity along cove');
     if (column) assert(n.angleTo(new THREE.Vector3().fromBufferAttribute(normals, index - 1)) < .15, 'hard normal discontinuity across cove');
     assert(positions.getY(index) >= FLOOR_Y);
-    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .085 && value <= .53, 'surface palette outside the restrained sage/charcoal range');
+    for (const value of [colors.getX(index),colors.getY(index),colors.getZ(index)]) assert(value >= .018 && value <= .53, 'surface palette outside the smoked sage/charcoal range (DESIGN.md)');
     assert(Math.abs(colors.getX(index)-colors.getZ(index)) < .15, 'material variation has become over-saturated');
 }
 const board = createStudioBaseboard(); board.updateMatrixWorld(true);
@@ -90,7 +91,9 @@ for (const def of POSTERS) {
     assert(sheet && sheet.position.x === def.x && sheet.position.y === def.bottom + def.paper.height/2, 'authored poster layout changed');
 }
 posterGroup.children.forEach(p => {
-    assert(p.position.z > WALL_Z && p.position.z < WALL_Z + 5, 'poster floats away from studio display plane');
+    // A framed print stands off the wall by its moulding's depth; pinned ones sit within 5 mm
+    const framed = POSTERS.find(def => def.frame && p.name.startsWith(`Poster ${def.id}:`));
+    assert(p.position.z > WALL_Z && p.position.z < WALL_Z + (framed ? framed.frame.depth : 5), 'poster floats away from studio display plane');
     if (p.name.endsWith(': print')) assert(p.material.polygonOffset && p.material.polygonOffsetUnits < 0, 'thin poster print risks z-fighting at studio distances');
 });
 const inertHits = []; sweep.raycast(new THREE.Raycaster(), inertHits); assert.equal(inertHits.length, 0, 'scenery must not intercept object interactions');
@@ -178,7 +181,7 @@ assert(feet.material.map && !feet.material.depthWrite && feet.material.opacity<.
 for(let i=0;i<feet.count;i++) {
     const m=new THREE.Matrix4();feet.getMatrixAt(i,m);
     const p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();m.decompose(p,q,scale);
-    assert(Math.abs(p.y-(FLOOR_Y+1.2))<.01,'contact shadow floats');
+    assert(Math.abs(p.y-(FLOOR_Y+RUG.thickness+1.2))<.01,'contact shadow floats off the rug');
     assert(p.z-scale.y/2>=WALL_Z+STUDIO.radius-.1,'foot contact intersects backdrop fillet');
 }
 delete global.document;

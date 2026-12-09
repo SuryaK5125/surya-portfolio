@@ -3,13 +3,9 @@ import { CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import Application from '../Application';
 import Camera, { CameraKey } from '../Camera/Camera';
 import EventEmitter from '../Utils/EventEmitter';
+import type Lighting from './Lighting';
 import { ScreenFrame } from './ScreenFrame';
-
-// Inlined so this module stays loadable by the Node checks in tools/model-pipeline.
-const prefersReducedMotion = () =>
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { STATS_REPLY, STATS_REQUEST } from '../../desktop/rendererStats';
 
 // CSS resolution of the desktop. The height follows the panel's aspect ratio,
 // and the CSS plane is scaled to the panel's physical size (mm).
@@ -17,14 +13,15 @@ const SCREEN_CSS_WIDTH = 1600;
 
 // Lift the screen layers off the lid's display surface to avoid z-fighting (mm)
 const SURFACE_OFFSET = 0.35;
-const GLASS_OFFSET = 0.6;
+const LCD_OFFSET = 0.6;
+const REFLECTION_WHITE = new THREE.Color(0xf5f3ed);
 
 // Same-origin desktop app (src/desktop), emitted at public/desktop/index.html.
 // Relative so it stays same-origin on localhost, a LAN IP or a subpath.
 const DESKTOP_SRC = 'desktop/';
 
 // Input events the desktop bridge (src/desktop/bridge.ts) may forward.
-const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup', 'portfolio-leave'];
+const BRIDGE_EVENT_TYPES = ['mousemove', 'mousedown', 'mouseup', 'keydown', 'keyup', 'portfolio-leave', STATS_REQUEST];
 const MAX_KEY_LENGTH = 32;
 
 type BridgeMessage = {
@@ -74,8 +71,7 @@ function validateBridgeMessage(
     return null;
 }
 
-/** Soft, static reflection on the panel glass: a faint diagonal sheen. */
-const GLASS_VERTEX = /* glsl */ `
+const LCD_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
     vUv = uv;
@@ -83,76 +79,77 @@ void main() {
 }
 `;
 
-/**
- * Additive "live panel" layer: diagonal sheen, faint fingerprint smudges,
- * very faint static grain and a slow refresh shimmer. All procedural (original),
- * in the spirit of the layered screen in the original project.
- */
-const GLASS_FRAGMENT = /* glsl */ `
-uniform float uStrength;
-uniform float uTime;
-uniform vec2 uResolution;
+// This translucent layer sits over the CSS desktop in the browser's compositing order.
+const LCD_FRAGMENT = /* glsl */ `
+uniform vec2 uPanelSize;
+uniform vec3 uView;
+uniform vec3 uWindow;
+uniform vec3 uGlareColor;
+uniform float uSunStrength;
+uniform float uEffect;
 varying vec2 vUv;
 
-float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+float softPatch(vec2 position) {
+    return exp(-dot(position, position));
 }
-float vnoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-    float v = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
-    return v;
+
+float dustSpeck(vec2 center, float radius, float footprint) {
+    return (1.0 - smoothstep(radius * 0.45, radius, length(vUv - center)))
+        * (1.0 - smoothstep(radius * 0.5, radius, footprint));
 }
 
 void main() {
-    float band = smoothstep(0.0, 0.55, vUv.x + vUv.y * 0.6 - 0.15)
-        * (1.0 - smoothstep(0.55, 1.25, vUv.x + vUv.y * 0.6));
-    float edge = smoothstep(0.75, 1.0, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0);
+    vec3 surface = vec3((vUv - 0.5) * uPanelSize, 0.0);
+    vec3 view = normalize(uView - surface);
+    vec3 lightDir = normalize(uWindow - surface);
+    vec3 halfway = normalize(lightDir + view);
 
-    // Smudges: soft, low-frequency blotches, strongest where the sheen catches them
-    float smudge = smoothstep(0.55, 0.85, fbm(vUv * vec2(5.0, 3.2) + 7.3));
+    // A broad matte reflection follows the window, with no sharp reflected image.
+    vec2 slope = halfway.xy / max(halfway.z, 0.15);
+    float reflection = softPatch(slope / vec2(0.38, 0.28))
+        * smoothstep(0.0, 0.45, lightDir.z) * uSunStrength;
 
-    // Static, sub-percent grain is confined to the physical display glass.
-    // It never covers the room/UI, and does not crawl over text while reading.
-    float grain = hash(floor(vUv * uResolution));
+    // Modest cool wash from the sides and a darker, warmer response from below.
+    float oblique = 1.0 - smoothstep(0.30, 0.97, view.z);
+    float below = smoothstep(0.05, 0.65, -view.y);
+    vec3 wash = mix(vec3(0.30, 0.38, 0.46), vec3(0.23, 0.19, 0.17), below);
+    float washAlpha = 0.16 * oblique + 0.08 * below;
+    float cornerLift = 0.014 * softPatch((vUv - vec2(0.89, 0.12)) / vec2(0.25, 0.32));
+    float cornerShade = 0.015 * softPatch((vUv - vec2(0.16, 0.82)) / vec2(0.30, 0.36));
 
-    // Slow refresh shimmer travelling down the panel
-    float roll = fract(vUv.y * 0.6 + uTime * 0.035);
-    float shimmer = smoothstep(0.0, 0.08, roll) * (1.0 - smoothstep(0.08, 0.22, roll));
+    // The neutral pixel seams disappear as soon as the raster can no longer resolve them.
+    vec2 cells = vUv * vec2(1366.0, 768.0);
+    vec2 cellWidth = fwidth(cells);
+    float resolved = 1.0 - smoothstep(0.34, 0.72, max(cellWidth.x, cellWidth.y));
+    vec2 cellEdge = abs(fract(cells) - 0.5);
+    float seams = resolved * smoothstep(0.38, 0.49, max(cellEdge.x, cellEdge.y));
 
-    float alpha = uStrength * (0.55 * band + 0.25 * edge)
-        + smudge * (0.004 + 0.012 * band)
-        + grain * 0.004
-        + shimmer * 0.003;
-    gl_FragColor = vec4(vec3(1.0), alpha);
-}
-`;
+    vec2 smudge = vUv - vec2(0.87, 0.20);
+    smudge.x += smudge.y * 0.55;
+    float marks = 0.018 * softPatch(smudge / vec2(0.055, 0.10))
+        + 0.009 * softPatch((vUv - vec2(0.15, 0.86)) / vec2(0.08, 0.048));
+    vec2 uvWidth = fwidth(vUv);
+    float footprint = max(uvWidth.x, uvWidth.y);
+    marks += 0.012 * (dustSpeck(vec2(0.79, 0.13), 0.0018, footprint)
+        + dustSpeck(vec2(0.12, 0.76), 0.0015, footprint)
+        + dustSpeck(vec2(0.66, 0.87), 0.0016, footprint));
 
-/** Inner-bezel shadow and vignette: gives the panel depth under the glass. */
-const SHADOW_FRAGMENT = /* glsl */ `
-uniform float uAspect;
-varying vec2 vUv;
-void main() {
-    vec2 d = abs(vUv - 0.5) * 2.0;
-    // Thin shadow cast by the bezel lip along every edge
-    float lip = max(smoothstep(1.0 - 0.035, 1.0, d.x), smoothstep(1.0 - 0.035 * uAspect, 1.0, d.y));
-    // Broad, gentle vignette towards the corners
-    float vig = smoothstep(0.45, 1.45, length(d * vec2(1.0, 0.85)));
-    gl_FragColor = vec4(vec3(0.0), 0.42 * lip + 0.22 * vig);
+    vec2 edgeMM = min(vUv, 1.0 - vUv) * uPanelSize;
+    float lip = 0.22 * (1.0 - smoothstep(0.0, 2.0, min(edgeMM.x, edgeMM.y)));
+    float shade = lip + uEffect * (0.045 * oblique + 0.05 * below + cornerShade + 0.022 * seams);
+    washAlpha *= uEffect;
+    float glareAlpha = uEffect * (cornerLift + 0.155 * reflection + marks * (0.2 + reflection));
+
+    float alpha = shade + washAlpha + glareAlpha;
+    vec3 color = wash * washAlpha + uGlareColor * glareAlpha;
+    gl_FragColor = vec4(color / max(alpha, 0.0001), alpha);
 }
 `;
 
 /**
  * The laptop display: the same-origin desktop in a CSS3D iframe, placed
  * exactly on the model's "Screen" frame, with a WebGL occluder (so the
- * laptop correctly hides it), a glass sheen and a viewing-angle dimmer.
+ * laptop correctly hides it) and a camera-dependent matte LCD finish.
  */
 export default class MonitorScreen extends EventEmitter {
     application: Application;
@@ -169,16 +166,27 @@ export default class MonitorScreen extends EventEmitter {
     shouldLeaveMonitor: boolean;
     inComputer: boolean;
     mouseClickInProgress: boolean;
-    dimmer: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-    glassUniforms: { uStrength: { value: number }; uTime: { value: number }; uResolution: { value: THREE.Vector2 } };
+    private readonly inverseFrame = new THREE.Quaternion();
+    private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    private readonly lcdUniforms = {
+        uPanelSize: { value: new THREE.Vector2() },
+        uView: { value: new THREE.Vector3() },
+        uWindow: { value: new THREE.Vector3() },
+        uGlareColor: { value: new THREE.Color() },
+        uSunStrength: { value: 1 },
+        uEffect: { value: 1 },
+    };
 
-    constructor(frame: ScreenFrame) {
+    constructor(frame: ScreenFrame, private readonly lighting: Lighting) {
         super();
         this.application = new Application();
         this.scene = this.application.scene;
         this.cssScene = this.application.cssScene;
         this.camera = this.application.camera;
         this.frame = frame;
+        this.inverseFrame.copy(frame.quaternion).invert();
+        this.lcdUniforms.uPanelSize.value.set(frame.width, frame.height);
+        this.lcdUniforms.uWindow.value.copy(lighting.window.position).sub(frame.position).applyQuaternion(this.inverseFrame);
         this.mouseClickInProgress = false;
         this.shouldLeaveMonitor = false;
 
@@ -197,8 +205,7 @@ export default class MonitorScreen extends EventEmitter {
         this.initializeScreenEvents();
         this.initializeExitControls();
         this.createIframe();
-        this.createGlass();
-        this.createDimmer();
+        this.createLCD();
 
         this.camera.setScreenFrame(frame);
         // Reuse the same iframe (and its state) in a readable phone viewport.
@@ -254,11 +261,12 @@ export default class MonitorScreen extends EventEmitter {
                 const key = this.camera.targetKeyframe || this.camera.currentKeyframe;
                 // Drawer focus is a scene view too. Allow an explicit screen click
                 // during its opening glide, while retaining the intro/Free Camera locks.
-                const ready = !this.camera.targetKeyframe || this.camera.targetKeyframe === CameraKey.DRAWER;
+                const ready = !this.camera.targetKeyframe || [CameraKey.DRAWER, CameraKey.LOWER_DRAWER].includes(this.camera.targetKeyframe);
                 if (isScreen && !this.monitorActive && !this.camera.freeCam && !this.camera.introPlaying && ready &&
-                    (key === CameraKey.DESK || key === CameraKey.IDLE || key === CameraKey.DRAWER)) {
+                    (key === CameraKey.DESK || key === CameraKey.IDLE || key === CameraKey.DRAWER || key === CameraKey.LOWER_DRAWER)) {
                     const drawer = this.application.world?.deskAndChair?.drawer;
                     if (drawer?.open) drawer.setOpen(false, event, false);
+                    if (drawer?.lowerOpen) drawer.setLowerOpen(false, event, false);
                     this.monitorActive = true;
                     this.camera.trigger('enterMonitor');
                 }
@@ -313,11 +321,19 @@ export default class MonitorScreen extends EventEmitter {
      * the desktop's viewport to the page.
      */
     initializeMessageBridge(iframe: HTMLIFrameElement) {
+        let lastStatsRequest = -Infinity;
         window.addEventListener('message', (event) => {
             const message = validateBridgeMessage(event, iframe);
             if (!message) return;
             // Escape inside the desktop with nothing left for it to close
             if (message.type === 'portfolio-leave') { this.leaveMonitor(); return; }
+            if (message.type === STATS_REQUEST) {
+                const now = performance.now();
+                if (now - lastStatsRequest < 500) return;
+                lastStatsRequest = now;
+                iframe.contentWindow?.postMessage({ type: STATS_REPLY, stats: this.application.renderer.readStats() }, event.origin);
+                return;
+            }
 
             const evt = new CustomEvent(message.type, {
                 bubbles: true,
@@ -410,66 +426,28 @@ export default class MonitorScreen extends EventEmitter {
             })
         );
         occluder.name = 'ScreenOccluder';
-        // Explicit order: occluder, shadow, glass, then dimmer (they're < 1 mm apart)
+        // Clear the canvas over the iframe before drawing the LCD finish.
         occluder.renderOrder = 1;
         occluder.position.z = SURFACE_OFFSET;
         this.group.add(occluder);
     }
 
-    createGlass() {
-        const shadow = new THREE.Mesh(
+    private createLCD() {
+        const panel = new THREE.Mesh(
             new THREE.PlaneGeometry(this.frame.width, this.frame.height),
             new THREE.ShaderMaterial({
-                vertexShader: GLASS_VERTEX,
-                fragmentShader: SHADOW_FRAGMENT,
-                uniforms: { uAspect: { value: this.frame.width / this.frame.height } },
+                vertexShader: LCD_VERTEX,
+                fragmentShader: LCD_FRAGMENT,
+                uniforms: this.lcdUniforms,
                 transparent: true,
                 depthWrite: false,
             })
         );
-        shadow.name = 'ScreenShadow';
-        shadow.renderOrder = 2;
-        shadow.position.z = (SURFACE_OFFSET + GLASS_OFFSET) / 2;
-        this.group.add(shadow);
-
-        this.glassUniforms = {
-            uStrength: { value: 0.07 },
-            uTime: { value: 0 },
-            uResolution: { value: new THREE.Vector2(this.cssSize.w, this.cssSize.h) },
-        };
-        const glass = new THREE.Mesh(
-            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
-            new THREE.ShaderMaterial({
-                vertexShader: GLASS_VERTEX,
-                fragmentShader: GLASS_FRAGMENT,
-                uniforms: this.glassUniforms,
-                transparent: true,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending,
-            })
-        );
-        glass.name = 'ScreenGlass';
-        glass.renderOrder = 3;
-        glass.position.z = GLASS_OFFSET;
-        this.group.add(glass);
-    }
-
-    /** Darkens the panel when viewed off-axis or from far away. */
-    createDimmer() {
-        this.dimmer = new THREE.Mesh(
-            new THREE.PlaneGeometry(this.frame.width, this.frame.height),
-            new THREE.MeshBasicMaterial({
-                color: 0x000000,
-                transparent: true,
-                opacity: 0,
-                depthWrite: false,
-                fog: false,
-            })
-        );
-        this.dimmer.name = 'ScreenDimmer';
-        this.dimmer.renderOrder = 4;
-        this.dimmer.position.z = GLASS_OFFSET + 0.1;
-        this.group.add(this.dimmer);
+        panel.name = 'ScreenLCDFinish';
+        panel.renderOrder = 2;
+        panel.position.z = LCD_OFFSET;
+        panel.raycast = () => {};
+        this.group.add(panel);
     }
 
     private updateMobileSurface() {
@@ -482,19 +460,15 @@ export default class MonitorScreen extends EventEmitter {
     }
 
     update() {
-        if (!this.dimmer) return;
-        // Gentle glass shimmer; held still for visitors who prefer reduced motion
-        if (this.glassUniforms && !prefersReducedMotion()) {
-            this.glassUniforms.uTime.value = this.application.time.elapsed / 1000;
-        }
-        const cameraPosition = this.camera.instance.position;
-        const toCamera = cameraPosition.clone().sub(this.frame.position);
-        const distance = toCamera.length();
-        const facing = Math.max(toCamera.normalize().dot(this.frame.normal), 0);
+        const { uView, uGlareColor, uSunStrength, uEffect } = this.lcdUniforms;
+        uView.value.copy(this.camera.instance.position).sub(this.frame.position).applyQuaternion(this.inverseFrame);
+        uGlareColor.value.copy(this.lighting.key.color).lerp(REFLECTION_WHITE, 0.62);
+        uSunStrength.value = this.lighting.sunStrength;
 
-        const angleDim = Math.pow(1 - facing, 1.5) * 0.85;
-        const distanceDim =
-            THREE.MathUtils.smoothstep(distance, 600, 1800) * 0.12;
-        this.dimmer.material.opacity = Math.min(0.85, angleDim + distanceDim);
+        const target = this.monitorActive ? 0.045 : 1;
+        const seconds = Math.min(this.application.time.delta, 50) / 1000;
+        uEffect.value = this.reducedMotion.matches
+            ? target
+            : THREE.MathUtils.damp(uEffect.value, target, 6, seconds);
     }
 }

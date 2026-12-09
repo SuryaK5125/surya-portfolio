@@ -3,6 +3,14 @@ import Application from '../Application';
 import { LAPTOP } from './SceneLayout';
 import { ScreenFrame, readScreenFrame } from './ScreenFrame';
 
+// Soften the highlights on the molded plastics without rebaking the model.
+const matteRoughness: Record<string, number> = {
+    Chassis: 0.56,
+    LidShell: 0.59,
+    Bezel: 0.63,
+    Keycaps: 0.57,
+};
+
 /**
  * Dell Latitude 5400 model (CC-BY-4.0, see ASSETS.md), prepared by
  * tools/model-pipeline/build-laptop.js: millimetres, base on y = 0, screen
@@ -25,6 +33,10 @@ export default class Laptop {
             if (child instanceof THREE.Mesh) {
                 child.castShadow = true;
                 child.receiveShadow = true;
+                const material = child.material;
+                if (material instanceof THREE.MeshStandardMaterial && matteRoughness[material.name] !== undefined) {
+                    material.roughness = matteRoughness[material.name];
+                }
             }
         });
 

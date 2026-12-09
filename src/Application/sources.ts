@@ -1,9 +1,11 @@
 import { POSTERS, POSTER_FOLDER } from './World/PosterLayout';
 
 const sources: Resource[] = [
-    { name: 'cube2Model', type: 'gltfModel', path: 'models/Props/cube-2x2.glb', phase: 'background' },
-    { name: 'cube3Model', type: 'gltfModel', path: 'models/Props/cube-3x3.glb', phase: 'background' },
     { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.glb', phase: 'background' },
+    { name: 'megaminxModel', type: 'gltfModel', path: 'models/Props/megaminx.glb', phase: 'background', optional: true },
+    { name: 'mirrorCubeModel', type: 'gltfModel', path: 'models/Props/mirror-cube.glb', phase: 'background', optional: true },
+    { name: 'digitalCameraModel', type: 'gltfModel', path: 'models/Props/digital-camera.glb', phase: 'background', optional: true },
+    { name: 'notepadModel', type: 'gltfModel', path: 'models/Props/notepad.glb', phase: 'background', optional: true },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.meshopt.glb' },
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.meshopt.glb' },
     // "Office Chair Modern" by thethieme, CC-BY-4.0 (tools/model-pipeline/build-chair.js)
@@ -42,6 +44,9 @@ const sources: Resource[] = [
         type: 'texture',
         path: 'models/World/baked_environment_desk.jpg',
     },
+    { name: 'floorPlantsModel', type: 'gltfModel', path: 'models/Props/floor-plants.glb', optional: true },
+    { name: 'lunarColor', type: 'texture', path: 'textures/moon-lamp/lunar-color.jpg', optional: true },
+    { name: 'lunarNormal', type: 'texture', path: 'textures/moon-lamp/lunar-normal.jpg', optional: true },
     // Visible artwork is part of the first complete frame, not a late pop-in.
     ...POSTERS.map(poster => ({ name: `poster:${poster.id}`, type: 'texture' as const, path: `${POSTER_FOLDER}${poster.file}`, optional: true })),
 ];
@@ -55,5 +60,17 @@ sources.sort((a, b) => {
     };
     return rank(a) - rank(b);
 });
+
+/** The loading screen's boot log lists the room in these broad groups, in this order. */
+export const LOAD_GROUPS = ['desk', 'electronics', 'vehicles', 'posters', 'plants', 'lighting'] as const;
+export type LoadGroup = typeof LOAD_GROUPS[number];
+export const loadGroup = (name: string): LoadGroup => {
+    if (name.startsWith('poster:')) return 'posters';
+    if (name === 'porscheModel') return 'vehicles';
+    if (name === 'floorPlantsModel') return 'plants';
+    if (name.startsWith('lunar')) return 'lighting';
+    if (['laptopModel', 'mouseModel', 'headphoneModel', 'speakerModel'].includes(name)) return 'electronics';
+    return 'desk';
+};
 
 export default sources;

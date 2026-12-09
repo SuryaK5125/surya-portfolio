@@ -3,6 +3,7 @@ import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
 import CubingDrawer from './CubingDrawer';
 import { CHAIR, HENRY_DESK } from './SceneLayout';
+import { prefersReducedMotion } from '../Utils/motion';
 import createDeskFinish, { gradeBakedMaterial } from './DeskFinish';
 
 /**
@@ -58,6 +59,18 @@ export default class DeskAndChair {
         const desk = model.getObjectByName('desk');
         if (!(desk instanceof THREE.Mesh)) throw new Error('Henry desk mesh not found');
         this.drawer = new CubingDrawer(desk);
+    }
+
+    /**
+     * Someone just got up: the chair keeps turning a little on its own, a slow
+     * drift of a degree or two each way that never quite repeats. Held still
+     * under reduced motion.
+     */
+    swivel() {
+        if (!this.chair) return;
+        const t = prefersReducedMotion() ? 0 : this.application.time.elapsed / 1000;
+        const drift = Math.sin(t * 0.21) * (0.65 + 0.35 * Math.sin(t * 0.053 + 1.3)) + 0.25 * Math.sin(t * 0.47 + 0.6);
+        this.chair.rotation.y = CHAIR.rotationY + THREE.MathUtils.degToRad(1.8) * drift;
     }
 
     /** "Office Chair Modern" by thethieme (CC-BY-4.0), lit and shadowed in real time. */

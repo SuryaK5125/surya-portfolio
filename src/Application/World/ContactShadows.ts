@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { FLOOR_Y, HENRY_DESK, WALL_Z } from './SceneLayout';
+import { FLOOR_PLANTS, FLOOR_Y as FLOOR, HENRY_DESK, RUG, WALL_Z } from './SceneLayout';
+
+// Floor contacts sit on the rug's top (a few mm above the bare floor elsewhere: unseen)
+const FLOOR_Y = FLOOR + RUG.thickness;
 import { STUDIO } from './StudioEnvironment';
 
 /**
@@ -73,8 +76,11 @@ function shadowMaterial(texture: THREE.Texture, opacity: number) {
         depthWrite: false,
         toneMapped: false,
         fog: false,
+        // A constant, depth-resolution-sized nudge only. A slope-scaled factor
+        // grows with distance and pulled footprints millimetres forward, so
+        // the mouse's footprint showed through the felt pad when zoomed out.
         polygonOffset: true,
-        polygonOffsetFactor: -2,
+        polygonOffsetFactor: 0,
         polygonOffsetUnits: -2,
     });
 }
@@ -126,10 +132,22 @@ export default class ContactShadows {
             [world.speakers?.left, 0.46, 0.17],
             [world.speakers?.right, 0.46, 0.17],
             [world.porsche?.model, 0.38, 0.13],
-            [scene.getObjectByName('BloodyV7Mouse'), 0.36, 0.13],
+            [scene.getObjectByName('CoffeeMug'), 0.42, 0.14],
+            [scene.getObjectByName('MoonLampBase'), 0.38, 0.12],
         ];
         for (const [object, contact, spread] of onDesk) {
             if (object) this.addFootprint(footprintOf(object), deskY, contact, spread, 1.6, deskTop);
+        }
+
+        // The mouse rests on the felt pad, so its footprint lies on the pad's top
+        const mouse = scene.getObjectByName('BloodyV7Mouse');
+        const pad = scene.getObjectByName('FeltMousepad');
+        if (mouse && pad) {
+            const padBounds = new THREE.Box3().setFromObject(pad);
+            const padClip: Clip = { minX: padBounds.min.x + 4, maxX: padBounds.max.x - 4, minZ: padBounds.min.z + 4, maxZ: padBounds.max.z - 4 };
+            this.addFootprint(footprintOf(mouse), padBounds.max.y, 0.36, 0.13, 1.6, padClip);
+        } else if (mouse) {
+            this.addFootprint(footprintOf(mouse), deskY, 0.36, 0.13, 1.6, deskTop);
         }
 
         // Headphone stand: only its feet touch the desk, so a lighter, rounder pool
@@ -160,10 +178,11 @@ export default class ContactShadows {
             const s = Math.min(f.width, f.depth) * 0.95;
             this.addFootprint({ ...f, width: s, depth: s }, FLOOR_Y, 0.3, 0.12, 1.6, floorClip);
         }
-        this.addFloorContacts([world.deskAndChair?.group, chair].filter(Boolean) as THREE.Object3D[]);
+        const pots = Object.keys(FLOOR_PLANTS).map(name => scene.getObjectByName(`${name}Pot`));
+        this.addFloorContacts([world.deskAndChair?.group, chair, ...pots].filter(Boolean) as THREE.Object3D[]);
     }
 
-    /** Low vertices locate the actual feet/casters. One instanced draw adds
+    /** Low vertices locate furniture feet, casters and pot bases. One instanced draw adds
      * tight grounding without another texture or a screen-space AO pass. */
     private addFloorContacts(objects: THREE.Object3D[]) {
         const patches: THREE.Box3[] = [];
@@ -176,7 +195,7 @@ export default class ContactShadows {
                 const vertices = child.geometry.getAttribute('position');
                 for (let i = 0; i < vertices.count; i++) {
                     const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(child.matrixWorld);
-                    if (point.y > low + 14 || point.y < FLOOR_Y - 2 || point.y > FLOOR_Y + 30) continue;
+                    if (point.y > low + 14 || point.y < FLOOR - 2 || point.y > FLOOR + 30) continue;
                     const patch = local.find(bounds => bounds.getCenter(new THREE.Vector3()).distanceToSquared(point) < 70 * 70);
                     if (patch) patch.expandByPoint(point);
                     else if (local.length < 10) local.push(new THREE.Box3(point.clone(), point.clone()));

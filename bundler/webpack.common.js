@@ -19,6 +19,10 @@ module.exports = {
         new CopyWebpackPlugin({
             patterns: [
                 {
+                    from: path.resolve(__dirname, '../LICENSE.md'),
+                    to: 'licenses/portfolio-MIT.txt',
+                },
+                {
                     from: path.resolve(__dirname, '../static'),
                     globOptions: {
                         // Files kept in the repo but never requested at

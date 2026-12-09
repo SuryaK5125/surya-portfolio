@@ -8,24 +8,29 @@ import {
     IconProps,
     InfoIcon,
     MusicIcon,
+    SystemMonitorIcon,
     ExplorerIcon,
     TerminalIcon,
     WallpaperIcon,
+    WeatherIcon,
 } from './icons';
-const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects" */ './apps/ProjectsApp'));
-const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience" */ './apps/ExperienceApp'));
-const BrowserApp = React.lazy(() => import(/* webpackChunkName: "app-browser" */ './apps/BrowserApp'));
-const ResumeApp = React.lazy(() => import(/* webpackChunkName: "app-resume" */ './apps/ResumeApp'));
-const ContactApp = React.lazy(() => import(/* webpackChunkName: "app-contact" */ './apps/ContactApp'));
-const CreditsApp = React.lazy(() => import(/* webpackChunkName: "app-credits" */ './apps/CreditsApp'));
-const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music" */ './apps/MusicApp'));
-const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio" */ './apps/WallpaperStudioApp'));
-const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer" */ './apps/ExplorerApp'));
-const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal" */ './apps/TerminalApp'));
+const ProjectsApp = React.lazy(() => import(/* webpackChunkName: "app-projects", webpackPrefetch: true */ './apps/ProjectsApp'));
+const ExperienceApp = React.lazy(() => import(/* webpackChunkName: "app-experience", webpackPrefetch: true */ './apps/ExperienceApp'));
+const BrowserApp = React.lazy(() => import(/* webpackChunkName: "app-browser", webpackPrefetch: true */ './apps/BrowserApp'));
+const ResumeApp = React.lazy(() => import(/* webpackChunkName: "app-resume", webpackPrefetch: true */ './apps/ResumeApp'));
+const ContactApp = React.lazy(() => import(/* webpackChunkName: "app-contact", webpackPrefetch: true */ './apps/ContactApp'));
+const CreditsApp = React.lazy(() => import(/* webpackChunkName: "app-credits", webpackPrefetch: true */ './apps/CreditsApp'));
+const MusicApp = React.lazy(() => import(/* webpackChunkName: "app-music", webpackPrefetch: true */ './apps/MusicApp'));
+const WallpaperStudioApp = React.lazy(() => import(/* webpackChunkName: "app-wallpaperstudio", webpackPrefetch: true */ './apps/WallpaperStudioApp'));
+const ExplorerApp = React.lazy(() => import(/* webpackChunkName: "app-explorer", webpackPrefetch: true */ './apps/ExplorerApp'));
+const TerminalApp = React.lazy(() => import(/* webpackChunkName: "app-terminal", webpackPrefetch: true */ './apps/TerminalApp'));
+const WeatherApp = React.lazy(() => import(/* webpackChunkName: "app-weather", webpackPrefetch: true */ './apps/WeatherApp'));
+const SystemMonitorApp = React.lazy(() => import(/* webpackChunkName: "app-system-monitor", webpackPrefetch: true */ './apps/SystemMonitorApp'));
 
 export type AppId =
     | 'explorer'
     | 'terminal'
+    | 'system-monitor'
     | 'projects'
     | 'experience'
     | 'about'
@@ -33,6 +38,7 @@ export type AppId =
     | 'contact'
     | 'music'
     | 'wallpapers'
+    | 'weather'
     | 'credits';
 
 export type AppDef = {
@@ -41,7 +47,7 @@ export type AppDef = {
     Icon: React.FC<IconProps>;
     /** Preferred window size in CSS px; clamped to the screen. */
     size: { w: number; h: number };
-    Component: React.ComponentType;
+    Component: React.ComponentType<{ minimized?: boolean }>;
     /** Shown as a desktop icon (all apps are listed in the start menu). */
     onDesktop: boolean;
     /**
@@ -129,11 +135,29 @@ const ALL_APPS: AppDef[] = [
         hidden: true,
     },
     {
+        id: 'weather',
+        title: 'Weather',
+        Icon: WeatherIcon,
+        size: { w: 560, h: 420 },
+        Component: WeatherApp,
+        onDesktop: true,
+        locationBar: false,
+    },
+    {
         id: 'wallpapers',
         title: 'Wallpaper Studio',
         Icon: WallpaperIcon,
         size: { w: 940, h: 600 },
         Component: WallpaperStudioApp,
+        onDesktop: true,
+        locationBar: false,
+    },
+    {
+        id: 'system-monitor',
+        title: 'System Monitor',
+        Icon: SystemMonitorIcon,
+        size: { w: 640, h: 505 },
+        Component: SystemMonitorApp,
         onDesktop: true,
         locationBar: false,
     },
