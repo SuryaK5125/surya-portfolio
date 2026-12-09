@@ -86,15 +86,17 @@ export const CHAIR = {
     rotationY: deg(-3),
 };
 
-// A flat-woven rug reaching half under the desk (mm): the chair rolls on it
-// at any position and the desk's front legs stand on it, its back legs on
-// the bare floor by the wall (the usual way under a desk). Thin, so casters and legs sink into
-// its pile; floor contact shadows sit on its top.
+// A flat-woven rug, 2.0 x 1.4 m, centred on the chair and laptop (the axis
+// the room is composed on). It reaches 40 cm under the desk, so the chair
+// rolls on it at any position and the desk's front legs stand on it, the
+// back legs on the bare floor by the wall (the usual way under a desk).
+// Thin, so casters and legs sink into its pile; floor contact shadows sit
+// on its top. Both plant pots stand on the bare floor behind it.
 export const RUG = {
-    minX: -1120,
-    maxX: 770,
-    minZ: -270,
-    maxZ: 1260,
+    minX: -1080,
+    maxX: 920,
+    minZ: -150,
+    maxZ: 1250,
     thickness: 3,
 };
 

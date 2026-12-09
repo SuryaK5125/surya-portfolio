@@ -5,7 +5,9 @@ const { spawnSync } = require('child_process');
 const { MeshoptEncoder } = require('meshoptimizer');
 const root = path.resolve(__dirname, '../..');
 const ext = 'EXT_meshopt_compression';
-const files = ['Props/headphones', 'Props/mouse', 'Props/chair', 'Laptop/laptop', 'Porsche/porsche', 'Speaker/speaker'];
+const files = ['Props/headphones', 'Props/mouse', 'Props/chair', 'Laptop/laptop', 'Porsche/porsche', 'Speaker/speaker',
+  // Drawer props (background-loaded)
+  'Props/notepad', 'Props/digital-camera', 'Props/megaminx', 'Props/mirror-cube', 'Props/cube-4x4'];
 function readGlb(bytes) {
   assert.equal(bytes.readUInt32LE(0), 0x46546c67);
   const n = bytes.readUInt32LE(12);

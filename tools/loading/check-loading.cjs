@@ -19,6 +19,7 @@ m.require=name=>{
  if(name==='../Application')return {default:class {constructor(){return app;}}};
  if(name==='./EventEmitter')return {default:Emitter};
  if(name==='../UI/EventBus')return {default:{dispatch(name,detail){events.push({name,detail});}}};
+ if(name==='../sources')return {LOAD_GROUPS:['desk'],loadGroup:()=>'desk'};
  return require(name);
 };
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2018,module:ts.ModuleKind.CommonJS}}).outputText,file);

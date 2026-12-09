@@ -56,6 +56,12 @@ module.exports = {
                             '**/models/Laptop/laptop.glb',
                             '**/models/Porsche/porsche.glb',
                             '**/models/Speaker/speaker.glb',
+                            // Drawer props: delivered as lossless .meshopt.glb (tools/loading)
+                            '**/models/Props/notepad.glb',
+                            '**/models/Props/digital-camera.glb',
+                            '**/models/Props/megaminx.glb',
+                            '**/models/Props/mirror-cube.glb',
+                            '**/models/Props/cube-4x4.glb',
                             '**/models/Props/cartier.glb',
                             '**/models/Props/tom-ford.glb',
                             // Original (uncleaned) baked texture; the scene uses

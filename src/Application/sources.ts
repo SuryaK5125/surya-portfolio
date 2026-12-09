@@ -1,11 +1,11 @@
 import { POSTERS, POSTER_FOLDER } from './World/PosterLayout';
 
 const sources: Resource[] = [
-    { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.glb', phase: 'background' },
-    { name: 'megaminxModel', type: 'gltfModel', path: 'models/Props/megaminx.glb', phase: 'background', optional: true },
-    { name: 'mirrorCubeModel', type: 'gltfModel', path: 'models/Props/mirror-cube.glb', phase: 'background', optional: true },
-    { name: 'digitalCameraModel', type: 'gltfModel', path: 'models/Props/digital-camera.glb', phase: 'background', optional: true },
-    { name: 'notepadModel', type: 'gltfModel', path: 'models/Props/notepad.glb', phase: 'background', optional: true },
+    { name: 'cube4Model', type: 'gltfModel', path: 'models/Props/cube-4x4.meshopt.glb', phase: 'background' },
+    { name: 'megaminxModel', type: 'gltfModel', path: 'models/Props/megaminx.meshopt.glb', phase: 'background', optional: true },
+    { name: 'mirrorCubeModel', type: 'gltfModel', path: 'models/Props/mirror-cube.meshopt.glb', phase: 'background', optional: true },
+    { name: 'digitalCameraModel', type: 'gltfModel', path: 'models/Props/digital-camera.meshopt.glb', phase: 'background', optional: true },
+    { name: 'notepadModel', type: 'gltfModel', path: 'models/Props/notepad.meshopt.glb', phase: 'background', optional: true },
     { name: 'headphoneModel', type: 'gltfModel', path: 'models/Props/headphones.meshopt.glb' },
     { name: 'mouseModel', type: 'gltfModel', path: 'models/Props/mouse.meshopt.glb' },
     // "Office Chair Modern" by thethieme, CC-BY-4.0 (tools/model-pipeline/build-chair.js)

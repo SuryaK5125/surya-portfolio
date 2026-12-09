@@ -164,5 +164,83 @@
         "pixels": "identical"
       }
     ]
+  },
+  {
+    "model": "Props/notepad",
+    "sourceSha256": "8c7e2be35a0095212e7809d5023553b944521fb346ae8e2c7e3ec6ae87fb741a",
+    "deliverySha256": "14c222f7d6f2f674f889fa31bc8640027cdcda14091e0ec97cfd5575d5aac353",
+    "before": 2203920,
+    "after": 1645584,
+    "compressedViews": 16,
+    "images": [
+      {
+        "image": 2,
+        "before": 81,
+        "after": 38,
+        "pixels": "identical"
+      }
+    ]
+  },
+  {
+    "model": "Props/digital-camera",
+    "sourceSha256": "7a931d920228445a5ff45873b9005c7cf62ceef9a3c4b318acae5bd39d96a463",
+    "deliverySha256": "3fd8a4d35b2e98fd2455779e63469f6e0f10965f2c774248d2a65e5c0ecd3664",
+    "before": 1499868,
+    "after": 957156,
+    "compressedViews": 5,
+    "images": [
+      {
+        "image": 0,
+        "before": 589693,
+        "after": 369916,
+        "pixels": "identical"
+      },
+      {
+        "image": 1,
+        "before": 89665,
+        "after": 58582,
+        "pixels": "identical"
+      },
+      {
+        "image": 2,
+        "before": 792536,
+        "after": 506960,
+        "pixels": "identical"
+      }
+    ]
+  },
+  {
+    "model": "Props/megaminx",
+    "sourceSha256": "150b5e05fa9d6a7cdec80b51a63c3253fbe9d756c8d4ce173cc3cbf32a426c0a",
+    "deliverySha256": "1381721e6ebd314994cf4cdac63d7a7057b9a1284ffb2ecac8c5240318784cfc",
+    "before": 1189996,
+    "after": 788984,
+    "compressedViews": 39,
+    "images": []
+  },
+  {
+    "model": "Props/mirror-cube",
+    "sourceSha256": "e2c5439e1bac91df50271faab7b9b6bd1ad5ea2935d6dbe0948867599637eba8",
+    "deliverySha256": "69be67693a7993ea0c65037f232868c6b408db6db650dab08ca3feaea10ef00e",
+    "before": 898280,
+    "after": 608552,
+    "compressedViews": 8,
+    "images": [
+      {
+        "image": 1,
+        "before": 86952,
+        "after": 55088,
+        "pixels": "identical"
+      }
+    ]
+  },
+  {
+    "model": "Props/cube-4x4",
+    "sourceSha256": "844711dcb5fd63ebbfa742ac8bea9c081e2931eb17c38da39f7086f6fea9b655",
+    "deliverySha256": "9ac0a3cf75cae16dde7503fc8e2bce13b89aeea4ebb453cd07dd971c4cc48b9d",
+    "before": 166188,
+    "after": 44656,
+    "compressedViews": 4,
+    "images": []
   }
 ]
